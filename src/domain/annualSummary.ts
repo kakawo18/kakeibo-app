@@ -31,6 +31,13 @@ export interface AnnualSummary {
   netIncome: number;
   /** 給与の推定額面（= salaryIncome + 控除合計）。その他収入は含まない */
   estimatedGross: number;
+  /** 給与収入を記録した月の数 */
+  salaryMonths: number;
+  /**
+   * 記録が1年分そろっていない年（今年と、記録を始めた年が1月からでない場合）。
+   * 額面の推定では、給与のあった月数から年額に換算した税率で控除を見積もる
+   */
+  isPartialYear: boolean;
   /** 額面推定の内訳。すべて概算（domain/tax/estimateGross.ts 参照） */
   deductions: AnnualDeductions;
   /** 年間支出（投資・立替金などを除く） */
@@ -71,22 +78,59 @@ export const getAvailableYears = (transactions: Transaction[]): number[] => {
   return Array.from(years).sort((a, b) => b - a);
 };
 
+export interface AnnualSummaryOptions extends Omit<GrossEstimateOptions, 'priorGross'> {
+  /** 今月（YYYY-MM）。テストで固定できるよう引数で受け取る */
+  currentMonth?: string;
+  /**
+   * 記録を始めた月（YYYY-MM）。省略すると渡した取引の最も古い月。
+   * 一部の期間の取引だけを渡すとき（Claude 連携）は、全期間の最初の月を渡す
+   */
+  recordStartMonth?: string;
+}
+
+interface YearBucket {
+  salaryIncome: number;
+  otherIncome: number;
+  expense: number;
+  investment: number;
+  salaryMonths: Set<number>;
+}
+
 /**
  * 年ごとの収支サマリーを古い順に返す
  *
- * @param options 額面推定のオプション（40歳以上かどうかなど）
+ * 【額面の推定】税と社会保険料は年額で累進するため、次の2点を補正する。
+ * - 記録が1年分そろっていない年（今年・記録を始めた年）は、給与の手取りを
+ *   給与のあった月数で年額に換算して控除の率を求め、月数分に戻す。
+ *   そのまま推定すると、数か月分の手取りを「その額の年収」とみなして
+ *   税率を低く見積もり、額面が実際より小さく出る。
+ *   ※ 換算する月に賞与が入っていると、年額を多めに見積もる（概算）
+ * - 住民税は前年・2年前の所得で決まるので、記録のある年はその年の推定額面を使う
+ *   （estimateGross.ts の priorGross）。過去の年の額面はその年だけから推定した値
+ *   （住民税を定常状態とみなしたもの）を使い、推定の誤差が年をまたいで積み重ならないようにする。
  */
 export const calculateAnnualSummaries = (
   transactions: Transaction[],
   rules: TransactionRules,
-  options: GrossEstimateOptions = {}
+  options: AnnualSummaryOptions = {}
 ): AnnualSummary[] => {
-  const byYear = new Map<number, { salaryIncome: number; otherIncome: number; expense: number; investment: number }>();
+  const { currentMonth = getCurrentMonth(), recordStartMonth, ...taxOptions } = options;
+  const byYear = new Map<number, YearBucket>();
+  let earliestMonth: string | undefined;
 
   transactions.forEach((t) => {
+    const month = formatMonthLocal(t.date);
+    if (earliestMonth === undefined || month < earliestMonth) earliestMonth = month;
+
     const year = t.date.getFullYear();
     if (!byYear.has(year)) {
-      byYear.set(year, { salaryIncome: 0, otherIncome: 0, expense: 0, investment: 0 });
+      byYear.set(year, {
+        salaryIncome: 0,
+        otherIncome: 0,
+        expense: 0,
+        investment: 0,
+        salaryMonths: new Set(),
+      });
     }
     const bucket = byYear.get(year)!;
 
@@ -94,6 +138,7 @@ export const calculateAnnualSummaries = (
       if (rules.isExcludedFromIncome(t)) return;
       if (rules.isSalaryIncome(t)) {
         bucket.salaryIncome += t.amount;
+        bucket.salaryMonths.add(t.date.getMonth());
       } else {
         bucket.otherIncome += t.amount;
       }
@@ -110,9 +155,46 @@ export const calculateAnnualSummaries = (
     }
   });
 
+  const startMonth = recordStartMonth ?? earliestMonth ?? currentMonth;
+  const currentYear = Number(currentMonth.slice(0, 4));
+
+  const isPartialYear = (year: number): boolean =>
+    year >= currentYear || `${year}-01` < startMonth;
+
+  /** 年額に換算した給与の手取り（記録が1年分そろっていない年だけ換算する） */
+  const annualizedSalary = (year: number, bucket: YearBucket): number => {
+    const months = bucket.salaryMonths.size;
+    return isPartialYear(year) && months > 0 && months < 12
+      ? (bucket.salaryIncome * 12) / months
+      : bucket.salaryIncome;
+  };
+
+  // 住民税の元にする、各年の額面（年額）。その年の手取りだけから推定する
+  const standaloneGross = new Map<number, number>();
+  byYear.forEach((bucket, year) => {
+    standaloneGross.set(
+      year,
+      estimateGrossFromNet(annualizedSalary(year, bucket), year, taxOptions).gross
+    );
+  });
+
   return Array.from(byYear.entries())
     .map(([year, bucket]) => {
-      const estimate = estimateGrossFromNet(bucket.salaryIncome, year, options);
+      const annualNet = annualizedSalary(year, bucket);
+      const annual = estimateGrossFromNet(annualNet, year, {
+        ...taxOptions,
+        priorGross: {
+          oneYearBefore: standaloneGross.get(year - 1),
+          twoYearsBefore: standaloneGross.get(year - 2),
+        },
+      });
+      // 年額で求めた控除を、記録のある月の分に戻す
+      const share = annualNet > 0 ? bucket.salaryIncome / annualNet : 0;
+      const deductions: AnnualDeductions = {
+        socialInsurance: Math.round(annual.socialInsurance * share),
+        incomeTax: Math.round(annual.incomeTax * share),
+        residentTax: Math.round(annual.residentTax * share),
+      };
       const netIncome = bucket.salaryIncome + bucket.otherIncome;
 
       return {
@@ -120,12 +202,14 @@ export const calculateAnnualSummaries = (
         salaryIncome: bucket.salaryIncome,
         otherIncome: bucket.otherIncome,
         netIncome,
-        estimatedGross: estimate.gross,
-        deductions: {
-          socialInsurance: estimate.socialInsurance,
-          incomeTax: estimate.incomeTax,
-          residentTax: estimate.residentTax,
-        },
+        estimatedGross:
+          bucket.salaryIncome +
+          deductions.socialInsurance +
+          deductions.incomeTax +
+          deductions.residentTax,
+        salaryMonths: bucket.salaryMonths.size,
+        isPartialYear: isPartialYear(year),
+        deductions,
         expense: bucket.expense,
         investment: bucket.investment,
         remaining: netIncome - bucket.expense - bucket.investment,

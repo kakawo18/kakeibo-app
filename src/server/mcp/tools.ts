@@ -199,11 +199,20 @@ export const registerKakeiboTools = (server: McpServer): void => {
     },
     async ({ year = new Date().getFullYear() }, ctx) =>
       runTool('get_annual_review', ctx, async (uid) => {
-        const [settings, transactions] = await Promise.all([
+        // 住民税は前年・2年前の所得で決まるので、額面の推定のために2年前から読む
+        const [settings, transactions, period] = await Promise.all([
           readSettings(uid),
-          readTransactions(uid, { from: new Date(year - 1, 0, 1), before: new Date(year + 1, 0, 1) }),
+          readTransactions(uid, { from: new Date(year - 2, 0, 1), before: new Date(year + 1, 0, 1) }),
+          // 失敗しても振り返りは返す（記録を始めた月は読んだ取引の最も古い月で代用する）
+          readRecordedPeriod(uid).catch((error: unknown) => {
+            console.error(
+              'MCP tool get_annual_review: recorded period unavailable:',
+              error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error'
+            );
+            return null;
+          }),
         ]);
-        return buildAnnualReview(transactions, settings, year);
+        return buildAnnualReview(transactions, settings, year, period?.first);
       })
   );
 

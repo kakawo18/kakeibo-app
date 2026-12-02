@@ -21,6 +21,8 @@ export interface AnnualValueColumn {
 
 export interface AnnualValueRow {
   year: number;
+  /** 年の欄の表示。省略すると「2026年」 */
+  yearLabel?: string;
   values: Record<string, number>;
 }
 
@@ -64,7 +66,7 @@ export const AnnualValueTable: React.FC<AnnualValueTableProps> = ({ columns, row
         <Table.Tbody>
           {rows.map((row) => (
             <Table.Tr key={row.year} style={{ borderTop: '1px solid var(--hairline)' }}>
-              <Table.Td fw={700} style={{ whiteSpace: 'nowrap' }}>{row.year}年</Table.Td>
+              <Table.Td fw={700} style={{ whiteSpace: 'nowrap' }}>{row.yearLabel ?? `${row.year}年`}</Table.Td>
               {columns.map((column) => {
                 const value = row.values[column.key] ?? 0;
                 return (
