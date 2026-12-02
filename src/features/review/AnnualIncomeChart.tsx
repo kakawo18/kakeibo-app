@@ -40,9 +40,14 @@ const formatTotalLabel = (value: number): string =>
 /**
  * 年収の推移
  *
- * 積み上げの合計が「額面」になる:
+ * 積み上げの合計:
  *   手取り(給与) + その他収入 + 社会保険料 + 所得税 + 住民税
  * 下2つが実際に受け取った額、上3つが引かれた額。
+ * 額面（推定）は給与の分だけ（手取り(給与) + 控除）。その他収入（配当など）は
+ * 受け取った額のまま積んでいるので、その他収入がある年は「合計」と「額面」を分けて出す。
+ *
+ * 記録が1年分そろっていない年（今年・記録を始めた年）は年の後ろに＊を付け、
+ * 何か月分かを注記する（domain/annualSummary.ts の isPartialYear）。
  *
  * ※ 額面ベースの「収支」は作れない。収支 = 収入 − 支出 なので、額面を収入に
  *   すると控除を支出に数えることになり、結果は手取りベースの収支と必ず一致する。
@@ -66,16 +71,22 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
 
   // 給与以外の収入が1円も無いなら、常にゼロの系列を凡例に出しても紛らわしいだけなので隠す
   const hasOtherIncome = summaries.some((summary) => summary.otherIncome > 0);
+  const partialYears = summaries.filter((summary) => summary.isPartialYear);
+  const partialYearSet = new Set(partialYears.map((summary) => summary.year));
+  const formatYear = (year: number): string =>
+    `${year}年${partialYearSet.has(year) ? '＊' : ''}`;
 
-  const chartData = summaries.map((summary) => ({
-    year: summary.year,
+  const valuesOf = (summary: AnnualSummary): Record<string, number> => ({
     手取り: summary.salaryIncome,
     その他収入: summary.otherIncome,
     社会保険料: summary.deductions.socialInsurance,
     所得税: summary.deductions.incomeTax,
     住民税: summary.deductions.residentTax,
+    額面: summary.estimatedGross,
     合計: summary.estimatedGross + summary.otherIncome,
-  }));
+  });
+
+  const chartData = summaries.map((summary) => ({ year: summary.year, ...valuesOf(summary) }));
 
   const columns: AnnualValueColumn[] = [
     { key: '手取り', label: '手取り', color: 'var(--income)' },
@@ -85,7 +96,12 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
     { key: '社会保険料', label: '社会保険料', color: 'var(--series-social-insurance)' },
     { key: '所得税', label: '所得税', color: 'var(--series-income-tax)' },
     { key: '住民税', label: '住民税', color: 'var(--series-resident-tax)' },
-    { key: '合計', label: '合計(額面)', emphasize: true },
+    ...(hasOtherIncome
+      ? [
+          { key: '額面', label: '額面(給与)', emphasize: true },
+          { key: '合計', label: '合計' },
+        ]
+      : [{ key: '合計', label: '合計(額面)', emphasize: true }]),
   ];
 
   return (
@@ -93,7 +109,11 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
       <Group justify="space-between" mb="md">
         <Stack gap={2}>
           <Text className="section-title">年収の推移</Text>
-          <Text size="xs" c="dimmed">棒全体の高さが額面。上3つが税・社会保険料で引かれた分</Text>
+          <Text size="xs" c="dimmed">
+            {hasOtherIncome
+              ? '給与の手取りと上3つ（税・社会保険料で引かれた分）を足すと給与の額面。棒全体はそれにその他収入を足した額'
+              : '棒全体の高さが額面。上3つが税・社会保険料で引かれた分'}
+          </Text>
         </Stack>
       </Group>
 
@@ -103,7 +123,7 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
             <CartesianGrid stroke="var(--grid-line)" strokeWidth={1} vertical={false} />
             <XAxis
               dataKey="year"
-              tickFormatter={(value) => `${value}年`}
+              tickFormatter={formatYear}
               tick={{ fontSize: 11, fill: 'var(--ink-3)' }}
               tickLine={false}
               axisLine={{ stroke: 'var(--hairline-strong)' }}
@@ -117,7 +137,7 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
             />
             <Tooltip
               cursor={{ fill: 'var(--accent-soft)' }}
-              labelFormatter={(label) => `${label}年`}
+              labelFormatter={formatYear}
               formatter={(value: number, name: string) => [`¥${value.toLocaleString()}`, name]}
               contentStyle={{
                 background: 'var(--app-surface)',
@@ -183,20 +203,21 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
         </ResponsiveContainer>
       </Box>
 
+      {partialYears.length > 0 && (
+        <Text size="xs" c="dimmed" mt="xs">
+          ＊{partialYears.map((summary) => `${summary.year}年は給与${summary.salaryMonths}か月分`).join('、')}
+          （記録が1年分そろっていない年。控除は年額に換算した税率で見積もっています）
+        </Text>
+      )}
+
       <AnnualValueTable
         columns={columns}
         rows={summaries.map((summary) => ({
           year: summary.year,
-          values: {
-            手取り: summary.salaryIncome,
-            その他収入: summary.otherIncome,
-            社会保険料: summary.deductions.socialInsurance,
-            所得税: summary.deductions.incomeTax,
-            住民税: summary.deductions.residentTax,
-            合計: summary.estimatedGross + summary.otherIncome,
-          },
+          yearLabel: formatYear(summary.year),
+          values: valuesOf(summary),
         }))}
-        minWidth={hasOtherIncome ? 640 : 560}
+        minWidth={hasOtherIncome ? 720 : 560}
       />
     </Paper>
   );

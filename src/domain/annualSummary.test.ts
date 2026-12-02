@@ -8,6 +8,7 @@ import {
   calculateYearlySavings,
   getAvailableYears,
 } from '@/domain/annualSummary';
+import { estimateGrossFromNet } from '@/domain/tax/estimateGross';
 
 const transactions = [
   tx('2025-06-25', 'income', 250_000, '給与', { subcategory: '給料' }),
@@ -30,7 +31,7 @@ describe('getAvailableYears', () => {
 });
 
 describe('calculateAnnualSummaries', () => {
-  const [y2025, y2026] = calculateAnnualSummaries(transactions, rules);
+  const [y2025, y2026] = calculateAnnualSummaries(transactions, rules, { currentMonth: '2026-12' });
 
   it('給与とそれ以外の収入を分け、立替回収は収入に含めない', () => {
     expect(y2026.salaryIncome).toBe(800_000);
@@ -55,9 +56,133 @@ describe('calculateAnnualSummaries', () => {
     ).toBe(estimatedGross);
   });
 
+  it('給与のあった月数と、記録が1年分そろっていない年かを返す', () => {
+    // 2025年は6月から記録を始めた年、2026年は今年
+    expect(y2025).toMatchObject({ salaryMonths: 1, isPartialYear: true });
+    expect(y2026).toMatchObject({ salaryMonths: 2, isPartialYear: true });
+  });
+
   it('古い年から順に返す', () => {
     expect(y2025.year).toBe(2025);
     expect(y2025.expense).toBe(50_000);
+  });
+});
+
+describe('calculateAnnualSummaries の額面推定', () => {
+  /** 毎月25日に同じ手取りの給与が入る */
+  const monthlySalary = (year: number, net: number, months = 12) =>
+    Array.from({ length: months }, (_, i) =>
+      tx(`${year}-${String(i + 1).padStart(2, '0')}-25`, 'income', net, '給与', { subcategory: '給料' })
+    );
+  const fullYear = (summaries: ReturnType<typeof calculateAnnualSummaries>, year: number) =>
+    summaries.find((s) => s.year === year)!;
+
+  it('記録が1年分そろった年は、手取りの年額から推定する', () => {
+    const [summary] = calculateAnnualSummaries(monthlySalary(2025, 300_000), rules, {
+      currentMonth: '2026-12',
+    });
+    expect(summary.isPartialYear).toBe(false);
+    expect(summary.salaryMonths).toBe(12);
+    expect(summary.estimatedGross).toBe(estimateGrossFromNet(3_600_000, 2025).gross);
+  });
+
+  it('記録の途中の年は、年額に換算した率で控除を見積もる（数か月分を年収とみなして税を少なく見積もらない）', () => {
+    // 2025年9月から記録を始めた。月の手取りは1年分そろった年と同じ
+    const partial = fullYear(
+      calculateAnnualSummaries(monthlySalary(2025, 300_000).slice(8), rules, { currentMonth: '2026-12' }),
+      2025
+    );
+    const full = fullYear(
+      calculateAnnualSummaries(monthlySalary(2025, 300_000), rules, { currentMonth: '2026-12' }),
+      2025
+    );
+    expect(partial).toMatchObject({ isPartialYear: true, salaryMonths: 4, salaryIncome: 1_200_000 });
+    // 4か月分の額面は、1年分の額面のほぼ 4/12（丸めの差だけ）
+    expect(Math.abs(partial.estimatedGross - full.estimatedGross / 3)).toBeLessThan(10);
+    // 120万円を年収とみなした推定（以前の計算）より大きい
+    expect(partial.estimatedGross).toBeGreaterThan(estimateGrossFromNet(1_200_000, 2025).gross);
+  });
+
+  it('今年は、給与のあった月数で換算する（今月の給与がまだでも少なく見積もらない）', () => {
+    const summaries = calculateAnnualSummaries(
+      [...monthlySalary(2025, 300_000), ...monthlySalary(2026, 300_000, 11)],
+      rules,
+      { currentMonth: '2026-12' }
+    );
+    const current = fullYear(summaries, 2026);
+    expect(current).toMatchObject({ isPartialYear: true, salaryMonths: 11 });
+    expect(fullYear(summaries, 2025).isPartialYear).toBe(false);
+    // 11か月分の控除の率は、12か月分と同じ年額で求めた率
+    const annual = estimateGrossFromNet(3_600_000, 2026, {
+      priorGross: { oneYearBefore: fullYear(summaries, 2025).estimatedGross },
+    });
+    expect(current.deductions.socialInsurance).toBe(Math.round((annual.socialInsurance * 11) / 12));
+  });
+
+  it('記録を始めた月を渡せば、取引の一部だけを渡しても同じ結果になる（Claude 連携）', () => {
+    const all = [...monthlySalary(2024, 250_000).slice(3), ...monthlySalary(2025, 300_000)];
+    const whole = fullYear(calculateAnnualSummaries(all, rules, { currentMonth: '2026-12' }), 2025);
+    const partOnly = fullYear(
+      calculateAnnualSummaries(all.filter((t) => t.date.getFullYear() >= 2025), rules, {
+        currentMonth: '2026-12',
+        recordStartMonth: '2024-04',
+      }),
+      2025
+    );
+    // 2024年が無いので住民税の元にする前年は分からず推定は変わるが、途中の年とはみなさない
+    expect(partOnly.isPartialYear).toBe(false);
+    expect(whole.isPartialYear).toBe(false);
+  });
+
+  it('住民税は前年の所得で決まる: 昇給した年は、同じ手取りでも前年が低いほど額面が小さい', () => {
+    const steady = fullYear(
+      calculateAnnualSummaries(
+        [...monthlySalary(2024, 400_000), ...monthlySalary(2025, 400_000), ...monthlySalary(2026, 400_000)],
+        rules,
+        { currentMonth: '2027-01' }
+      ),
+      2026
+    );
+    const raised = fullYear(
+      calculateAnnualSummaries(
+        [...monthlySalary(2024, 250_000), ...monthlySalary(2025, 250_000), ...monthlySalary(2026, 400_000)],
+        rules,
+        { currentMonth: '2027-01' }
+      ),
+      2026
+    );
+    // 前年の住民税が少ない分、同じ手取りを得るのに必要な額面は小さい
+    expect(raised.deductions.residentTax).toBeLessThan(steady.deductions.residentTax);
+    expect(raised.estimatedGross).toBeLessThan(steady.estimatedGross);
+    // 社会保険料と所得税はその年の額面で決まるので、額面の差の分しか変わらない
+    expect(raised.estimatedGross - raised.deductions.residentTax).toBeCloseTo(
+      steady.estimatedGross - steady.deductions.residentTax,
+      -5
+    );
+  });
+
+  it('前年に給与が無ければ、その分の住民税は0', () => {
+    const summaries = calculateAnnualSummaries(
+      [
+        tx('2024-03-01', 'expense', 1_000, '食費'),
+        tx('2025-03-01', 'expense', 1_000, '食費'),
+        ...monthlySalary(2026, 300_000),
+      ],
+      rules,
+      { currentMonth: '2027-01' }
+    );
+    expect(fullYear(summaries, 2026).deductions.residentTax).toBe(0);
+  });
+
+  it('額面の内訳を足すと額面に一致する（換算した年も）', () => {
+    for (const summary of calculateAnnualSummaries(
+      [...monthlySalary(2025, 333_333).slice(5), ...monthlySalary(2026, 345_678, 7)],
+      rules,
+      { currentMonth: '2026-08' }
+    )) {
+      const { socialInsurance, incomeTax, residentTax } = summary.deductions;
+      expect(summary.salaryIncome + socialInsurance + incomeTax + residentTax).toBe(summary.estimatedGross);
+    }
   });
 });
 

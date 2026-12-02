@@ -32,4 +32,29 @@ describe('estimateGrossFromNet', () => {
     expect(net).toBeGreaterThan(3_800_000);
     expect(net).toBeLessThan(4_000_000);
   });
+
+  it('前年・2年前の額面を渡すと、住民税はそれで決まる（7/12 が前年、5/12 が2年前）', () => {
+    const steady = estimateGrossFromNet(4_000_000, 2026);
+    const prior = estimateGrossFromNet(4_000_000, 2026, {
+      priorGross: { oneYearBefore: 0, twoYearsBefore: 0 },
+    });
+    expect(prior.residentTax).toBe(0);
+    expect(prior.gross).toBeLessThan(steady.gross);
+
+    const onlyTwoYearsBefore = estimateGrossFromNet(4_000_000, 2026, {
+      priorGross: { oneYearBefore: 0, twoYearsBefore: steady.gross },
+    });
+    // 2年前の分だけ（およそ 5/12）
+    expect(onlyTwoYearsBefore.residentTax / steady.residentTax).toBeCloseTo(5 / 12, 1);
+  });
+
+  it('前年の所得が多く住民税が手取りの何倍もあっても、額面を求められる', () => {
+    const e = estimateGrossFromNet(300_000, 2026, {
+      priorGross: { oneYearBefore: 30_000_000, twoYearsBefore: 30_000_000 },
+    });
+    expect(Math.abs(calculateNetFromGross(e.gross, 2026, {
+      priorGross: { oneYearBefore: 30_000_000, twoYearsBefore: 30_000_000 },
+    }).net - 300_000)).toBeLessThan(1_000);
+    expect(e.residentTax).toBeGreaterThan(1_000_000);
+  });
 });

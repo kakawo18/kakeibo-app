@@ -209,6 +209,17 @@ describe('buildAnnualReview', () => {
   it('取引の無い年は hasData が false', () => {
     expect(buildAnnualReview(transactions, testSettings, 2020).hasData).toBe(false);
   });
+
+  it('記録を始めた日を渡すと、読んだ範囲の最初の年でも記録の途中の年とみなさない', () => {
+    const salaries = Array.from({ length: 12 }, (_, i) =>
+      tx(`2025-${String(i + 1).padStart(2, '0')}-25`, 'income', 300_000, '給与')
+    );
+    // 2024年から記録しているが、読んだのは2025年から
+    expect(buildAnnualReview(salaries, testSettings, 2025, new Date(2024, 0, 10))).toMatchObject({
+      isPartialYear: false,
+      salaryMonths: 12,
+    });
+  });
 });
 
 describe('buildRecurringList', () => {

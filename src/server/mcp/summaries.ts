@@ -324,11 +324,20 @@ export const buildTrend = (
 // ============================================================
 
 /**
- * @param transactions 前年の1月1日から翌年の1月1日の前までの取引（前年比のため前年も含める）
+ * @param transactions 2年前の1月1日から翌年の1月1日の前までの取引
+ *   （前年比のため前年を、住民税の推定のため2年前を含める）
+ * @param recordStart 全期間で最も古い取引の日付。記録を始めた年かどうかの判定に使う
  */
-export const buildAnnualReview = (transactions: Transaction[], settings: UserSettings, year: number) => {
+export const buildAnnualReview = (
+  transactions: Transaction[],
+  settings: UserSettings,
+  year: number,
+  recordStart?: Date
+) => {
   const rules = createTransactionRules(settings);
-  const summary = calculateAnnualSummaries(transactions, rules).find((s) => s.year === year);
+  const summary = calculateAnnualSummaries(transactions, rules, {
+    recordStartMonth: recordStart ? formatMonthLocal(recordStart) : undefined,
+  }).find((s) => s.year === year);
 
   return {
     year,
@@ -342,7 +351,11 @@ export const buildAnnualReview = (transactions: Transaction[], settings: UserSet
     savingsRate: round1(summary?.savingsRate ?? 0),
     estimatedGrossSalary: summary?.estimatedGross ?? 0,
     estimatedDeductions: summary?.deductions ?? { socialInsurance: 0, incomeTax: 0, residentTax: 0 },
-    grossIncomeNote: '額面年収は給与の手取りから逆算した概算。考慮していない控除がある',
+    salaryMonths: summary?.salaryMonths ?? 0,
+    isPartialYear: summary?.isPartialYear ?? false,
+    grossIncomeNote:
+      '額面年収は給与の手取りから逆算した概算。考慮していない控除がある。' +
+      'isPartialYear が true の年（今年・記録を始めた年）は記録のある月の分だけで、控除は年額に換算した率で見積もっている',
     monthly: calculateMonthlyDetail(transactions, year, rules),
     expenseByCategoryVsPreviousYear: calculateCategoryYoY(transactions, year, rules).map((c) => ({
       ...c,

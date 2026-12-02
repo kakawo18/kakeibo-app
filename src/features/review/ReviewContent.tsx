@@ -187,7 +187,9 @@ export const ReviewContent = () => {
             <Text size="xs" c="dimmed">
               このアプリが記録しているのは口座に入った金額（手取り）だけなので、額面は税と社会保険料から
               逆算した概算です。協会けんぽ・一般の事業・40歳未満・扶養なしを前提に、健康保険・厚生年金・
-              雇用保険・所得税・住民税を年分ごとの料率で計算しています。介護保険料、扶養控除、生命保険料控除、
+              雇用保険・所得税・住民税を年分ごとの料率で計算しています。住民税は前年と2年前の所得で
+              決まるため、記録のある年はその年の推定額面から計算します。今年や記録を始めた年など、1年分の
+              記録がそろっていない年は、給与のあった月数で年額に換算した税率で控除を見積もります。介護保険料、扶養控除、生命保険料控除、
               住宅ローン控除、iDeCo、ふるさと納税、財形貯蓄や社宅費などの天引きは含みません。
               対象は「給与収入」の役割を付けたカテゴリの収入だけです。
             </Text>
@@ -231,7 +233,11 @@ export const ReviewContent = () => {
             <ReviewTile
               label="年収(額面・推定)"
               value={formatYen(selectedSummary.estimatedGross)}
-              note="給与のみ"
+              note={
+                selectedSummary.isPartialYear
+                  ? `給与のみ・${selectedSummary.salaryMonths}か月分`
+                  : '給与のみ'
+              }
             />
             <ReviewTile
               label="年収(手取り)"
