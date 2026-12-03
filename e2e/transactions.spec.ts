@@ -25,6 +25,16 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await expect(row).toBeVisible();
   await expect(page.getByText('E2E のテスト')).toBeVisible();
 
+  // 検索欄でメモから探せる（全期間の検索）。一致しない語では出ない
+  const search = page.getByRole('searchbox', { name: '取引を検索' });
+  await search.fill('e2e');
+  await expect(page.getByText('検索結果（全期間）')).toBeVisible();
+  await expect(row).toBeVisible();
+  await search.fill('見つからない語');
+  await expect(page.getByText('「見つからない語」に一致する取引はありません')).toBeVisible();
+  await page.getByRole('button', { name: '検索をやめる' }).click();
+  await expect(page.getByText('取引履歴')).toBeVisible();
+
   // 金額を直す
   await row.click();
   const editForm = page.getByRole('dialog');

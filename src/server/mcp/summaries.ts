@@ -26,6 +26,7 @@ import {
   calculateMonthlyDetail,
 } from '@/domain/annualSummary';
 import { calculateBudgetUsage } from '@/domain/budget';
+import { matchesSearchText, normalizeForSearch } from '@/domain/transactionSearch';
 import { calculateMonthlyCardRewards } from '@/domain/cardRewards';
 import { isRecurringRecorded } from '@/domain/recurring';
 import { formatDate, formatMonthLocal, getPreviousMonthFromCurrent, monthRange } from '@/utils/dateUtils';
@@ -112,9 +113,6 @@ export interface SearchParams {
   limit: number;
 }
 
-/** 部分一致の比較用。全角と半角・英字の大文字と小文字をそろえる */
-const normalize = (value: string): string => value.normalize('NFKC').toLowerCase();
-
 /** 集計（収入・支出）に含まれる取引か */
 const isCounted = (t: Transaction, rules: TransactionRules): boolean =>
   t.type === 'expense' ? !rules.isExcludedFromExpense(t) : !rules.isExcludedFromIncome(t);
@@ -127,7 +125,7 @@ export const buildSearchResult = (
   const rules = createTransactionRules(settings);
   const categories = params.categories?.length ? new Set(params.categories) : undefined;
   const paymentMethods = params.paymentMethods?.length ? new Set(params.paymentMethods) : undefined;
-  const keyword = params.keyword ? normalize(params.keyword) : undefined;
+  const keyword = params.keyword ? normalizeForSearch(params.keyword) : undefined;
 
   const matched = transactions.filter((t) => {
     if (params.type && t.type !== params.type) return false;
@@ -139,13 +137,8 @@ export const buildSearchResult = (
     if (categories && !categories.has(category) && !(subcategory && categories.has(subcategory))) {
       return false;
     }
-    if (keyword) {
-      // 改名前の名前（t.category）でも引けるようにする
-      const haystack = [t.description, category, subcategory, t.category, t.subcategory]
-        .filter((value): value is string => Boolean(value))
-        .map(normalize);
-      if (!haystack.some((value) => value.includes(keyword))) return false;
-    }
+    // 一致の規則は履歴タブの検索と同じ（改名前の名前でも引ける）
+    if (keyword && !matchesSearchText(t, keyword, rules)) return false;
     return true;
   });
 
