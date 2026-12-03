@@ -64,14 +64,20 @@ export const ReviewContent = () => {
   const searchParams = useSearchParams();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const { transactions } = useTransactions();
-  const { rules } = useSettings();
+  const { rules, settings } = useSettings();
+  const grossEstimate = settings?.grossEstimate;
   // 年ごとの比較・累計投資は全期間を使うので、開いたら過去の取引も読む（#125）
   const history = useHistoryFor(true);
 
   const availableYears = useMemo(() => getAvailableYears(transactions), [transactions]);
   const summaries = useMemo(
-    () => calculateAnnualSummaries(transactions, rules),
-    [transactions, rules]
+    // 額面推定は設定の生まれた年・源泉徴収票の支払金額に合わせる
+    () =>
+      calculateAnnualSummaries(transactions, rules, {
+        birthYear: grossEstimate?.birthYear,
+        actualGrossByYear: grossEstimate?.actualGrossByYear,
+      }),
+    [transactions, rules, grossEstimate]
   );
   const cumulativeInvestment = useMemo(
     () => calculateCumulativeInvestment(transactions, rules),
@@ -192,6 +198,8 @@ export const ReviewContent = () => {
               記録がそろっていない年は、給与のあった月数で年額に換算した税率で控除を見積もります。介護保険料、扶養控除、生命保険料控除、
               住宅ローン控除、iDeCo、ふるさと納税、財形貯蓄や社宅費などの天引きは含みません。
               対象は「給与収入」の役割を付けたカテゴリの収入だけです。
+              設定の「額面の推定」で生まれた年を入れると、40〜64歳の年は介護保険料を含めます。
+              源泉徴収票の「支払金額」を入れた年は、推定の代わりにその額を額面にします（内訳は推定の比率で分けます）。
             </Text>
           </Spoiler>
         </Paper>
@@ -231,7 +239,9 @@ export const ReviewContent = () => {
         {selectedSummary && (
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="sm">
             <ReviewTile
-              label="年収(額面・推定)"
+              label={
+                selectedSummary.grossSource === 'actual' ? '年収(額面・源泉徴収票)' : '年収(額面・推定)'
+              }
               value={formatYen(selectedSummary.estimatedGross)}
               note={
                 selectedSummary.isPartialYear

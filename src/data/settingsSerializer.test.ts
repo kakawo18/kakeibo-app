@@ -74,3 +74,26 @@ describe('serializeSettings / deserializeSettings', () => {
     expect(deserializeSettings(serialized)).toEqual(settings);
   });
 });
+
+describe('額面推定の設定（grossEstimate）', () => {
+  it('往復で内容が変わらず、部分更新では grossEstimate だけを書く', () => {
+    const settings = {
+      ...testSettings,
+      grossEstimate: { birthYear: 1990, actualGrossByYear: { '2025': 4_700_000 } },
+      createdAt: new Date(2026, 0, 1),
+      updatedAt: new Date(2026, 0, 2),
+    };
+    expect(deserializeSettings(serializeSettings(settings))).toEqual(settings);
+    const patch = toSettingsPatchData({ grossEstimate: { birthYear: 1990 } }, at);
+    expect(Object.keys(patch).sort()).toEqual(['grossEstimate', 'updatedAt']);
+    expect(patch.grossEstimate).toEqual({ birthYear: 1990 });
+  });
+
+  it('壊れた値は読まない（推定を狂わせない）', () => {
+    const settings = deserializeSettings({
+      ...serializeSettings({ ...testSettings, createdAt: at, updatedAt: at }),
+      grossEstimate: { birthYear: 'x', actualGrossByYear: { '2025': 4_700_000, abc: 1, '2024': -5, '2023': 1.5 } },
+    });
+    expect(settings.grossEstimate).toEqual({ actualGrossByYear: { '2025': 4_700_000 } });
+  });
+});

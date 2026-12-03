@@ -15,6 +15,7 @@ const settings: UserSettings = {
     c.name === '食費' ? { ...c, aliases: ['食料品'] } : c
   ),
   chartPreferences: { categoryTrendCategories: ['食費'] },
+  grossEstimate: { birthYear: 1990, actualGrossByYear: { '2025': 4_700_000 } },
 };
 
 const rent: RecurringTransaction = {
@@ -55,6 +56,7 @@ describe('buildBackup → parseBackup', () => {
       categories: settings.categories,
       paymentMethods: settings.paymentMethods,
       chartPreferences: { categoryTrendCategories: ['食費'] },
+      grossEstimate: { birthYear: 1990, actualGrossByYear: { '2025': 4_700_000 } },
     });
     expect(backup.recurringTransactions).toEqual([
       { id: 'rec-rent', name: '家賃', amount: 80_000, category: '固定費', subcategory: '家賃', dayOfMonth: 27, isEnabled: true },
@@ -107,6 +109,11 @@ describe('parseBackup の検証', () => {
     expect(errorOf(JSON.stringify({ ...valid(), transactions }))).toBe('2件目の取引の金額が不正です');
     const longMemo = [{ ...(valid().transactions as object[])[0], description: 'あ'.repeat(201) }];
     expect(errorOf(JSON.stringify({ ...valid(), transactions: longMemo }))).toBe('1件目の取引のメモが不正です');
+  });
+
+  it('額面推定の設定の不正な値を断る', () => {
+    const bad = { ...(valid().settings as object), grossEstimate: { actualGrossByYear: { '25': 1 } } };
+    expect(errorOf(JSON.stringify({ ...valid(), settings: bad }))).toBe('源泉徴収票の支払金額が不正です');
   });
 
   it('定期取引の ID はドキュメント ID に使える文字だけ', () => {

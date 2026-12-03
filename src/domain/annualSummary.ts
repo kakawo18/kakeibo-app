@@ -15,6 +15,18 @@ import { formatMonthLocal, getCurrentMonth, monthRange } from '@/utils/dateUtils
 import { TransactionRules } from './transactionRules';
 import { GrossEstimateOptions, estimateGrossFromNet } from './tax/estimateGross';
 
+/** 介護保険料がかかる年齢（40〜64歳。65歳からは年金からの天引きなどに変わる） */
+const LONG_TERM_CARE_AGES = { from: 40, to: 64 };
+
+/** 年額で求めた控除の合計を、推定の内訳の比率で分ける（実額の額面に合わせるとき） */
+const splitDeductions = (total: number, ratio: AnnualDeductions): AnnualDeductions => {
+  const base = ratio.socialInsurance + ratio.incomeTax + ratio.residentTax;
+  if (base <= 0) return { socialInsurance: total, incomeTax: 0, residentTax: 0 };
+  const socialInsurance = Math.round((total * ratio.socialInsurance) / base);
+  const incomeTax = Math.round((total * ratio.incomeTax) / base);
+  return { socialInsurance, incomeTax, residentTax: total - socialInsurance - incomeTax };
+};
+
 export interface AnnualDeductions {
   socialInsurance: number;
   incomeTax: number;
@@ -38,6 +50,14 @@ export interface AnnualSummary {
    * 額面の推定では、給与のあった月数から年額に換算した税率で控除を見積もる
    */
   isPartialYear: boolean;
+  /**
+   * 額面の出どころ。actual = 源泉徴収票の支払金額（記録の途中の年は月数分）。
+   * actual_below_net = 支払金額が手取りより小さく使えなかった（通勤手当など課税されない分が
+   * 手取りに入っていると起きる）ので推定にした
+   */
+  grossSource: 'estimate' | 'actual' | 'actual_below_net';
+  /** 介護保険料を含めて推定した年か（生まれた年から40〜64歳） */
+  includesLongTermCare: boolean;
   /** 額面推定の内訳。すべて概算（domain/tax/estimateGross.ts 参照） */
   deductions: AnnualDeductions;
   /** 年間支出（投資・立替金などを除く） */
@@ -78,7 +98,11 @@ export const getAvailableYears = (transactions: Transaction[]): number[] => {
   return Array.from(years).sort((a, b) => b - a);
 };
 
-export interface AnnualSummaryOptions extends Omit<GrossEstimateOptions, 'priorGross'> {
+export interface AnnualSummaryOptions {
+  /** 生まれた年。その年の年末に40〜64歳なら介護保険料を含める（設定の grossEstimate.birthYear） */
+  birthYear?: number;
+  /** 源泉徴収票の支払金額（キーは年）。設定の grossEstimate.actualGrossByYear */
+  actualGrossByYear?: Record<string, number>;
   /** 今月（YYYY-MM）。テストで固定できるよう引数で受け取る */
   currentMonth?: string;
   /**
@@ -108,13 +132,31 @@ interface YearBucket {
  * - 住民税は前年・2年前の所得で決まるので、記録のある年はその年の推定額面を使う
  *   （estimateGross.ts の priorGross）。過去の年の額面はその年だけから推定した値
  *   （住民税を定常状態とみなしたもの）を使い、推定の誤差が年をまたいで積み重ならないようにする。
+ *
+ * 【自分に合わせる設定】（設定の grossEstimate）
+ * - 生まれた年があれば、年末に40〜64歳の年は介護保険料を含める（実際は40歳になる月から）
+ * - 源泉徴収票の支払金額を入力した年は、それを額面にする（記録の途中の年は月数分に按分）。
+ *   内訳（社会保険料・所得税・住民税）は推定の比率で分ける。翌年・翌々年の住民税の推定にも使う
  */
 export const calculateAnnualSummaries = (
   transactions: Transaction[],
   rules: TransactionRules,
   options: AnnualSummaryOptions = {}
 ): AnnualSummary[] => {
-  const { currentMonth = getCurrentMonth(), recordStartMonth, ...taxOptions } = options;
+  const { currentMonth = getCurrentMonth(), recordStartMonth, birthYear, actualGrossByYear } = options;
+
+  const includesLongTermCare = (year: number): boolean => {
+    if (birthYear === undefined) return false;
+    const age = year - birthYear;
+    return age >= LONG_TERM_CARE_AGES.from && age <= LONG_TERM_CARE_AGES.to;
+  };
+  const taxOptionsFor = (year: number): GrossEstimateOptions => ({
+    includeLongTermCare: includesLongTermCare(year),
+  });
+  const actualGrossOf = (year: number): number | undefined => {
+    const value = actualGrossByYear?.[String(year)];
+    return typeof value === 'number' && value > 0 ? value : undefined;
+  };
   const byYear = new Map<number, YearBucket>();
   let earliestMonth: string | undefined;
 
@@ -169,20 +211,28 @@ export const calculateAnnualSummaries = (
       : bucket.salaryIncome;
   };
 
-  // 住民税の元にする、各年の額面（年額）。その年の手取りだけから推定する
+  // 住民税の元にする、各年の額面（年額）。源泉徴収票の支払金額があればそれ、
+  // 無ければその年の手取りだけから推定する
   const standaloneGross = new Map<number, number>();
   byYear.forEach((bucket, year) => {
     standaloneGross.set(
       year,
-      estimateGrossFromNet(annualizedSalary(year, bucket), year, taxOptions).gross
+      actualGrossOf(year) ??
+        estimateGrossFromNet(annualizedSalary(year, bucket), year, taxOptionsFor(year)).gross
     );
+  });
+  // 記録の無い年でも、支払金額を入力していれば住民税の元に使う
+  Object.keys(actualGrossByYear ?? {}).forEach((key) => {
+    const year = Number(key);
+    const actual = actualGrossOf(year);
+    if (actual !== undefined && !standaloneGross.has(year)) standaloneGross.set(year, actual);
   });
 
   return Array.from(byYear.entries())
     .map(([year, bucket]) => {
       const annualNet = annualizedSalary(year, bucket);
       const annual = estimateGrossFromNet(annualNet, year, {
-        ...taxOptions,
+        ...taxOptionsFor(year),
         priorGross: {
           oneYearBefore: standaloneGross.get(year - 1),
           twoYearsBefore: standaloneGross.get(year - 2),
@@ -190,11 +240,24 @@ export const calculateAnnualSummaries = (
       });
       // 年額で求めた控除を、記録のある月の分に戻す
       const share = annualNet > 0 ? bucket.salaryIncome / annualNet : 0;
-      const deductions: AnnualDeductions = {
+      let deductions: AnnualDeductions = {
         socialInsurance: Math.round(annual.socialInsurance * share),
         incomeTax: Math.round(annual.incomeTax * share),
         residentTax: Math.round(annual.residentTax * share),
       };
+      let grossSource: AnnualSummary['grossSource'] = 'estimate';
+
+      // 源泉徴収票の支払金額があれば、それを額面にする（記録の途中の年は月数分）
+      const actual = actualGrossOf(year);
+      if (actual !== undefined && bucket.salaryIncome > 0) {
+        const actualTotal = Math.round(actual * share) - bucket.salaryIncome;
+        if (actualTotal >= 0) {
+          deductions = splitDeductions(actualTotal, deductions);
+          grossSource = 'actual';
+        } else {
+          grossSource = 'actual_below_net';
+        }
+      }
       const netIncome = bucket.salaryIncome + bucket.otherIncome;
 
       return {
@@ -209,6 +272,8 @@ export const calculateAnnualSummaries = (
           deductions.residentTax,
         salaryMonths: bucket.salaryMonths.size,
         isPartialYear: isPartialYear(year),
+        grossSource,
+        includesLongTermCare: includesLongTermCare(year),
         deductions,
         expense: bucket.expense,
         investment: bucket.investment,

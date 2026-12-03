@@ -2,6 +2,19 @@
 
 変更を入れたら `package.json` の `version` を更新し、このファイルの先頭に節を追加する（運用ルールは `AGENTS.md` の「バージョン管理」を参照）。
 
+## [6.16.0] - 2026-12-04
+
+### 追加
+- **額面の推定を自分に合わせられるようにした**: 設定タブに「額面の推定」を足した
+  - **生まれた年**を入れると、40〜64歳の年は介護保険料を含めて推定する（これまでは常に40歳未満とみなしていた）
+  - 年ごとに**源泉徴収票の「支払金額」**を入れると、推定の代わりにその額を額面にする。内訳は推定の比率で分け、翌年以降の住民税の推定にも使う
+  - 振り返りのタイルとグラフの注記で、実額を使った年が分かるようにした
+- バックアップ（JSON）にこの設定も含める
+
+### 技術的変更
+- 設定ドキュメントに `grossEstimate`（`birthYear` / `actualGrossByYear`）を足し、`firestore.rules` で形と大きさを検査する。**アプリのデプロイより先に `firebase deploy --only firestore:rules` でルールを反映すること**（反映前は保存が拒否される）
+- `calculateAnnualSummaries` のオプションに `birthYear`・`actualGrossByYear` を足し、結果に `grossSource`・`includesLongTermCare` を足した。Claude 連携の `get_annual_review` も設定を使い、`grossSource` を返す
+
 ## [6.15.0] - 2026-12-04
 
 ### 追加

@@ -19,6 +19,7 @@ import {
   CategoryColor,
   CategoryRole,
   CategorySetting,
+  GrossEstimateSettings,
   PaymentMethodSetting,
   RecurringTransaction,
   SubcategorySetting,
@@ -97,6 +98,7 @@ export const buildBackup = (
         categories: settings.categories,
         paymentMethods: settings.paymentMethods,
         chartPreferences: settings.chartPreferences,
+        grossEstimate: settings.grossEstimate,
       })
     : null,
   recurringTransactions: recurringTransactions.map((r) =>
@@ -266,7 +268,31 @@ const parseSettings = (value: unknown): SettingsPatch | null => {
           },
         }
       : {}),
+    // 額面推定の設定も、バックアップにあるときだけ戻す
+    ...(isObject(value.grossEstimate) ? { grossEstimate: parseGrossEstimate(value.grossEstimate) } : {}),
   };
+};
+
+const parseGrossEstimate = (value: Json): GrossEstimateSettings => {
+  const birthYear = value.birthYear;
+  if (birthYear !== undefined && (!Number.isInteger(birthYear) || (birthYear as number) < 1900 || (birthYear as number) > 2100)) {
+    fail('生まれた年が不正です');
+  }
+  const actual: Record<string, number> = {};
+  if (value.actualGrossByYear !== undefined) {
+    if (!isObject(value.actualGrossByYear)) fail('源泉徴収票の支払金額が不正です');
+    const entries = Object.entries(value.actualGrossByYear as Json);
+    if (entries.length > 100) fail('源泉徴収票の支払金額が不正です');
+    entries.forEach(([year, amount]) => {
+      if (!/^\d{4}$/.test(year)) fail('源泉徴収票の支払金額が不正です');
+      requireAmount(amount, `${year}年の源泉徴収票`);
+      if ((amount as number) > 0) actual[year] = amount as number;
+    });
+  }
+  return omitEmpty({
+    birthYear: birthYear as number | undefined,
+    actualGrossByYear: Object.keys(actual).length > 0 ? actual : undefined,
+  });
 };
 
 const parseRecurring = (value: unknown): RecurringTransactionInput & { id: string } => {

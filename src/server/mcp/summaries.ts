@@ -330,6 +330,8 @@ export const buildAnnualReview = (
   const rules = createTransactionRules(settings);
   const summary = calculateAnnualSummaries(transactions, rules, {
     recordStartMonth: recordStart ? formatMonthLocal(recordStart) : undefined,
+    birthYear: settings.grossEstimate?.birthYear,
+    actualGrossByYear: settings.grossEstimate?.actualGrossByYear,
   }).find((s) => s.year === year);
 
   return {
@@ -346,9 +348,11 @@ export const buildAnnualReview = (
     estimatedDeductions: summary?.deductions ?? { socialInsurance: 0, incomeTax: 0, residentTax: 0 },
     salaryMonths: summary?.salaryMonths ?? 0,
     isPartialYear: summary?.isPartialYear ?? false,
+    grossSource: summary?.grossSource ?? 'estimate',
     grossIncomeNote:
       '額面年収は給与の手取りから逆算した概算。考慮していない控除がある。' +
-      'isPartialYear が true の年（今年・記録を始めた年）は記録のある月の分だけで、控除は年額に換算した率で見積もっている',
+      'isPartialYear が true の年（今年・記録を始めた年）は記録のある月の分だけで、控除は年額に換算した率で見積もっている。' +
+      'grossSource が actual の年は、利用者が入力した源泉徴収票の支払金額を額面にしている（内訳は推定の比率で按分）',
     monthly: calculateMonthlyDetail(transactions, year, rules),
     expenseByCategoryVsPreviousYear: calculateCategoryYoY(transactions, year, rules).map((c) => ({
       ...c,

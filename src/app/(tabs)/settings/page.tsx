@@ -10,6 +10,7 @@
  */
 import { Container, Stack } from '@mantine/core';
 import { BudgetSection } from '@/features/settings';
+import { GrossEstimateSection } from '@/features/settings';
 import { CategorySection } from '@/features/settings';
 import { PaymentMethodSection } from '@/features/settings';
 import { RecurringSummarySection } from '@/features/recurring';
@@ -23,6 +24,7 @@ export default function SettingsPage() {
         <BudgetSection />
         <CategorySection />
         <PaymentMethodSection />
+        <GrossEstimateSection />
         <ClaudeConnectionSection />
       </Stack>
     </Container>

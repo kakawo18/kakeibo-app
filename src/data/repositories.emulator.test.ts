@@ -376,6 +376,18 @@ describe('settingsRepository', () => {
     expect(after!.monthlyBudget).toBe(before!.monthlyBudget);
   });
 
+  it('額面推定の設定を保存でき、形の違うものはルールで断る', async () => {
+    await seedSettingsIfMissing(db, UID);
+    await assertSucceeds(
+      patchSettings(db, UID, { grossEstimate: { birthYear: 1990, actualGrossByYear: { '2025': 4700000 } } })
+    );
+    const ref = doc(db, 'users', UID, 'settings', 'app');
+    await assertFails(updateDoc(ref, { grossEstimate: { birthYear: 1990, other: 1 } }));
+    await assertFails(updateDoc(ref, { grossEstimate: { birthYear: 'x' } }));
+    await assertFails(updateDoc(ref, { grossEstimate: { birthYear: 3000 } }));
+    await assertFails(updateDoc(ref, { grossEstimate: { actualGrossByYear: [1] } }));
+  });
+
   it('他人の設定は読めない', async () => {
     await seedSettingsIfMissing(db, UID);
     await expect(
