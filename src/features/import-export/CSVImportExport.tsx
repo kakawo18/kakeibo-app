@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button, Group, FileInput, Text, Alert, Modal, Stack } from '@mantine/core';
+import { Button, Divider, Group, FileInput, Text, Alert, Modal, Stack } from '@mantine/core';
 import { IconDownload, IconUpload, IconFileText } from '@tabler/icons-react';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -15,6 +15,7 @@ import { notifications } from '@mantine/notifications';
 import { ImportWriteError, importIdFromText } from '@/data/transactionImport';
 import { namesOf } from '@/domain/categorySettings';
 import { useHistoryFor } from '@/components/ui/HistoryGate';
+import { BackupSection } from './BackupSection';
 
 interface CSVImportExportProps {
   opened: boolean;
@@ -145,8 +146,16 @@ export const CSVImportExport: React.FC<CSVImportExportProps> = ({ opened, onClos
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="CSV インポート/エクスポート" size="md">
+    <Modal opened={opened} onClose={onClose} title="バックアップ・CSV" size="md">
       <Stack>
+        <BackupSection
+          historyReady={history.ready}
+          historyComplete={history.complete}
+          onDone={onClose}
+        />
+
+        <Divider label="CSV（取引だけ）" labelPosition="center" />
+
         <div>
           <Text size="lg" fw={600} mb="sm">エクスポート</Text>
           <Text size="sm" c="dimmed" mb="md">

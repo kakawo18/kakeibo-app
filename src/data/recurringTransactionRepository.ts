@@ -14,6 +14,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  setDoc,
   updateDoc,
 } from 'firebase/firestore';
 import { RecurringTransaction } from '@/types';
@@ -51,6 +52,25 @@ export const createRecurringTransaction = (
 ): Promise<unknown> => {
   const timestamp = Timestamp.fromDate(now);
   return addDoc(recurringCollection(db, uid), {
+    ...toRecurringCreateData(input),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+};
+
+/**
+ * バックアップから、元の ID のまま定期取引を戻す。
+ * 取引の recurringTransactionId（どの定期取引から記録したか）とのつながりを保つため
+ */
+export const restoreRecurringTransaction = (
+  db: Firestore,
+  uid: string,
+  id: string,
+  input: RecurringTransactionInput,
+  now: Date = new Date()
+): Promise<void> => {
+  const timestamp = Timestamp.fromDate(now);
+  return setDoc(doc(recurringCollection(db, uid), id), {
     ...toRecurringCreateData(input),
     createdAt: timestamp,
     updatedAt: timestamp,

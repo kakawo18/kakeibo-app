@@ -128,19 +128,17 @@ export const buildCSV = (transactions: Transaction[]): string =>
     ),
   ].join('\n');
 
-export const exportToCSV = (transactions: Transaction[]): void => {
+/** 文字列をファイルとしてダウンロードさせる（CSV とバックアップの JSON で共用） */
+export const downloadFile = (content: string, fileName: string, type: string): void => {
   // サーバーサイドレンダリング時は何もしない
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    console.warn('CSV export is not available on server side');
-    return;
-  }
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-  const blob = new Blob(['\uFEFF' + buildCSV(transactions)], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([content], { type });
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
 
   link.setAttribute('href', url);
-  link.setAttribute('download', `家計簿_${new Date().toISOString().split('T')[0]}.csv`);
+  link.setAttribute('download', fileName);
   link.style.visibility = 'hidden';
 
   document.body.appendChild(link);
@@ -148,6 +146,13 @@ export const exportToCSV = (transactions: Transaction[]): void => {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 };
+
+export const exportToCSV = (transactions: Transaction[]): void =>
+  downloadFile(
+    '\uFEFF' + buildCSV(transactions),
+    `家計簿_${new Date().toISOString().split('T')[0]}.csv`,
+    'text/csv;charset=utf-8;'
+  );
 
 // ============================================================
 // インポートの上限値

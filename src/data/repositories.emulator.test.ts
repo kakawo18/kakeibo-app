@@ -38,12 +38,15 @@ import {
 import {
   createRecurringTransaction,
   deleteRecurringTransaction,
+  restoreRecurringTransaction,
   subscribeRecurringTransactions,
   updateRecurringTransaction,
 } from '@/data/recurringTransactionRepository';
 import { patchSettings, seedSettingsIfMissing, subscribeSettings } from '@/data/settingsRepository';
 import { serializeSettings } from '@/data/settingsSerializer';
 import { testSettings } from '@/test/fixtures';
+import { buildBackup, parseBackup, planRestore } from '@/data/backup';
+import { writeTransactionsInBatches } from '@/data/transactionImport';
 
 const UID = 'alice';
 let env: RulesTestEnvironment;
@@ -281,6 +284,59 @@ describe('recurringTransactionRepository', () => {
 
     await deleteRecurringTransaction(db, UID, rent.id);
     await expect(recurringOf((l) => l.length === 1)).resolves.toHaveLength(1);
+  });
+});
+
+describe('バックアップからの復元（data/backup.ts）', () => {
+  it('書き出した設定・定期取引・取引を、ルールを通して別のアカウントに戻せる', async () => {
+    // alice の家計簿を用意して書き出す
+    await seedSettingsIfMissing(db, UID);
+    await patchSettings(db, UID, {
+      monthlyBudget: 150000,
+      categories: testSettings.categories,
+      paymentMethods: testSettings.paymentMethods,
+      chartPreferences: { categoryTrendCategories: ['食費'] },
+    });
+    await restoreRecurringTransaction(db, UID, 'rec-rent', {
+      name: '家賃', amount: 80000, category: '固定費', subcategory: '家賃', dayOfMonth: 27, isEnabled: true,
+    });
+    await createTransaction(db, UID, input({ amount: 80000, category: '固定費', subcategory: '家賃', recurringTransactionId: 'rec-rent', recurringMonth: '2026-03' }));
+    await createTransaction(db, UID, input({ description: 'スタバ', paymentMethod: '楽天カード' }));
+    await createTransaction(db, UID, input({ transactionType: 'card_withdrawal', affectsExpense: false }));
+
+    const settings = await nextValue<UserSettings | null>((h) => subscribeSettings(db, UID, h), (s) => s?.monthlyBudget === 150000);
+    const recurring = await nextValue<RecurringTransaction[]>((h) => subscribeRecurringTransactions(db, UID, h), (l) => l.length === 1);
+    const transactions = await transactionsOf(db, UID, (l) => l.length === 3);
+    const text = JSON.stringify(buildBackup(settings, recurring, transactions));
+
+    // bob の空のアカウントに戻す（アプリと同じ Repository の関数で書く）
+    const bob = 'bob';
+    await seedSettingsIfMissing(otherDb, bob);
+    const plan = planRestore(parseBackup(text), { recurringTransactions: [], transactions: [] });
+    await patchSettings(otherDb, bob, plan.settings!);
+    await Promise.all(plan.recurringToRestore.map(({ id, ...rest }) => restoreRecurringTransaction(otherDb, bob, id, rest)));
+    await writeTransactionsInBatches(otherDb, bob, plan.transactionsToAdd, { importId: 'backup-test' });
+
+    const restoredSettings = await nextValue<UserSettings | null>((h) => subscribeSettings(otherDb, bob, h), (s) => s?.monthlyBudget === 150000);
+    expect(restoredSettings!.categories).toEqual(settings!.categories);
+    expect(restoredSettings!.chartPreferences).toEqual({ categoryTrendCategories: ['食費'] });
+    const restoredRecurring = await nextValue<RecurringTransaction[]>((h) => subscribeRecurringTransactions(otherDb, bob, h), (l) => l.length === 1);
+    expect(restoredRecurring[0].id).toBe('rec-rent');
+    const restored = await transactionsOf(otherDb, bob, (l) => l.length === 3);
+    // 定期取引とのつながり（同じ ID）と、過去の集計フラグが残る
+    expect(restored.find((t) => t.recurringTransactionId)?.recurringTransactionId).toBe('rec-rent');
+    expect(restored.find((t) => t.transactionType === 'card_withdrawal')?.affectsExpense).toBe(false);
+
+    // 同じファイルでもう一度計画すると、何も足さない
+    const again = planRestore(parseBackup(text), { recurringTransactions: restoredRecurring, transactions: restored });
+    expect(again.transactionsToAdd).toEqual([]);
+    expect(again.recurringToRestore).toEqual([]);
+  });
+
+  it('他人の定期取引の場所には戻せない', async () => {
+    await assertFails(
+      restoreRecurringTransaction(otherDb, UID, 'rec-x', { name: '家賃', amount: 1, category: '固定費', dayOfMonth: 1, isEnabled: true })
+    );
   });
 });
 
