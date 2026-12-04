@@ -26,6 +26,7 @@ import { RecurringTransactionInput } from '@/data/recurringTransactionSerializer
 import {
   createRecurringTransaction,
   deleteRecurringTransaction as deleteRecurringTransactionDoc,
+  restoreRecurringTransaction,
   subscribeRecurringTransactions,
   updateRecurringTransaction as updateRecurringTransactionDoc,
 } from '@/data/recurringTransactionRepository';
@@ -37,6 +38,8 @@ type RecurringTransactionsContextType = {
   addRecurringTransaction: (data: RecurringTransactionInput) => Promise<void>;
   updateRecurringTransaction: (id: string, data: Partial<RecurringTransactionInput>) => Promise<void>;
   deleteRecurringTransaction: (id: string) => Promise<void>;
+  /** バックアップから元の ID のまま戻す。サーバーへの保存を待つ（オフラインでは使わない） */
+  restoreRecurringTransactions: (items: (RecurringTransactionInput & { id: string })[]) => Promise<void>;
   getActiveRecurringTransactions: () => RecurringTransaction[];
   shouldShowRecurringTransaction: (
     recurring: RecurringTransaction,
@@ -100,6 +103,16 @@ export const RecurringTransactionsProvider = ({ children }: { children: ReactNod
     await settle(deleteRecurringTransactionDoc(db, user.uid, id));
   }, [user]);
 
+  const restoreRecurringTransactions = useCallback(
+    async (items: (RecurringTransactionInput & { id: string })[]) => {
+      if (!user) throw new Error('User not authenticated');
+      await Promise.all(
+        items.map(({ id, ...input }) => restoreRecurringTransaction(db, user.uid, id, input))
+      );
+    },
+    [user]
+  );
+
   // 参照が安定するよう useCallback で包む（利用側の useMemo が毎レンダー無効化されるのを防ぐ）
   const getActiveRecurringTransactions = useCallback(() => {
     return recurringTransactions.filter((transaction) => transaction.isEnabled);
@@ -120,10 +133,11 @@ export const RecurringTransactionsProvider = ({ children }: { children: ReactNod
       addRecurringTransaction,
       updateRecurringTransaction,
       deleteRecurringTransaction,
+      restoreRecurringTransactions,
       getActiveRecurringTransactions,
       shouldShowRecurringTransaction,
     }),
-    [recurringTransactions, loading, error, addRecurringTransaction, updateRecurringTransaction, deleteRecurringTransaction, getActiveRecurringTransactions, shouldShowRecurringTransaction]
+    [recurringTransactions, loading, error, addRecurringTransaction, updateRecurringTransaction, deleteRecurringTransaction, restoreRecurringTransactions, getActiveRecurringTransactions, shouldShowRecurringTransaction]
   );
 
   return (

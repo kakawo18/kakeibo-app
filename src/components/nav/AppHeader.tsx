@@ -102,7 +102,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   定期取引
                 </Menu.Item>
                 <Menu.Item leftSection={<IconFileImport size={14} />} onClick={onOpenCsvModal}>
-                  CSV インポート/エクスポート
+                  バックアップ・CSV
                 </Menu.Item>
                 <Menu.Divider />
                 <Menu.Item leftSection={<IconLogout size={14} />} onClick={logout}>

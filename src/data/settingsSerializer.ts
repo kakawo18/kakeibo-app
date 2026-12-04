@@ -8,6 +8,7 @@
 import { DocumentData, Timestamp } from 'firebase/firestore';
 import {
   CategorySetting,
+  GrossEstimateSettings,
   PaymentMethodSetting,
   SubcategorySetting,
   UserSettings,
@@ -59,6 +60,36 @@ const serializePaymentMethods = (methods: PaymentMethodSetting[]) =>
     color: method.color,
   }));
 
+/** 額面推定の設定。値のある項目だけ書く（空なら空の map） */
+const serializeGrossEstimate = (value: GrossEstimateSettings): DocumentData => ({
+  ...(value.birthYear !== undefined ? { birthYear: value.birthYear } : {}),
+  ...(value.actualGrossByYear && Object.keys(value.actualGrossByYear).length > 0
+    ? { actualGrossByYear: value.actualGrossByYear }
+    : {}),
+});
+
+/** 年が4桁・金額が正の整数のものだけ読む（壊れた値で推定を狂わせない） */
+const readGrossEstimate = (data: unknown): GrossEstimateSettings | undefined => {
+  if (typeof data !== 'object' || data === null) return undefined;
+  const raw = data as DocumentData;
+  const birthYear =
+    Number.isInteger(raw.birthYear) && raw.birthYear >= 1900 && raw.birthYear <= 2100
+      ? (raw.birthYear as number)
+      : undefined;
+  const actualGrossByYear: Record<string, number> = {};
+  if (typeof raw.actualGrossByYear === 'object' && raw.actualGrossByYear !== null) {
+    Object.entries(raw.actualGrossByYear as Record<string, unknown>).forEach(([year, amount]) => {
+      if (/^\d{4}$/.test(year) && typeof amount === 'number' && Number.isInteger(amount) && amount > 0) {
+        actualGrossByYear[year] = amount;
+      }
+    });
+  }
+  return {
+    ...(birthYear !== undefined ? { birthYear } : {}),
+    ...(Object.keys(actualGrossByYear).length > 0 ? { actualGrossByYear } : {}),
+  };
+};
+
 /** 設定ドキュメントを丸ごと作るとき（初回のシード）用。undefined は書かない */
 export const serializeSettings = (settings: UserSettings): DocumentData => ({
   schemaVersion: settings.schemaVersion,
@@ -72,6 +103,7 @@ export const serializeSettings = (settings: UserSettings): DocumentData => ({
         },
       }
     : {}),
+  ...(settings.grossEstimate ? { grossEstimate: serializeGrossEstimate(settings.grossEstimate) } : {}),
   createdAt: Timestamp.fromDate(settings.createdAt),
   updatedAt: Timestamp.fromDate(settings.updatedAt),
 });
@@ -94,6 +126,10 @@ export const toSettingsPatchData = (patch: SettingsPatch, updatedAt: Date): Docu
   if (patch.chartPreferences?.categoryTrendCategories !== undefined) {
     data['chartPreferences.categoryTrendCategories'] =
       patch.chartPreferences.categoryTrendCategories;
+  }
+  // 生まれた年と支払金額は同じ画面で一緒に変えるので、まとめて書き換える
+  if (patch.grossEstimate !== undefined) {
+    data.grossEstimate = serializeGrossEstimate(patch.grossEstimate);
   }
 
   data.updatedAt = Timestamp.fromDate(updatedAt);
@@ -145,6 +181,9 @@ export const deserializeSettings = (data: DocumentData): UserSettings => ({
           ),
         },
       }
+    : {}),
+  ...(data.grossEstimate !== undefined
+    ? { grossEstimate: readGrossEstimate(data.grossEstimate) ?? {} }
     : {}),
   createdAt: data.createdAt?.toDate() ?? new Date(),
   updatedAt: data.updatedAt?.toDate() ?? new Date(),

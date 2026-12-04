@@ -203,6 +203,19 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
         </ResponsiveContainer>
       </Box>
 
+      {summaries.some((s) => s.grossSource !== 'estimate') && (
+        <Text size="xs" c="dimmed" mt="xs">
+          {summaries
+            .filter((s) => s.grossSource !== 'estimate')
+            .map((s) =>
+              s.grossSource === 'actual'
+                ? `${s.year}年は源泉徴収票の支払金額（内訳は推定の比率）`
+                : `${s.year}年は支払金額が手取りより小さいため推定`
+            )
+            .join('、')}
+        </Text>
+      )}
+
       {partialYears.length > 0 && (
         <Text size="xs" c="dimmed" mt="xs">
           ＊{partialYears.map((summary) => `${summary.year}年は給与${summary.salaryMonths}か月分`).join('、')}

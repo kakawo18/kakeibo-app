@@ -95,7 +95,7 @@ export const registerKakeiboTools = (server: McpServer): void => {
         type: z.enum(['income', 'expense']).optional().describe('収入か支出か。省くと両方'),
         categories: names.optional().describe('カテゴリ名またはサブカテゴリ名（get_kakeibo_overview の今の名前）'),
         paymentMethods: names.optional().describe('支払方法の名前'),
-        keyword: z.string().min(1).max(50).optional().describe('メモ・カテゴリ・サブカテゴリの部分一致'),
+        keyword: z.string().min(1).max(50).optional().describe('メモ・カテゴリ・サブカテゴリ・支払方法の部分一致'),
         minAmount: z.number().int().min(0).optional(),
         maxAmount: z.number().int().min(0).optional(),
         sort: z.enum(['date_desc', 'date_asc', 'amount_desc']).default('date_desc'),

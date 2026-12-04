@@ -116,7 +116,7 @@ service cloud.firestore {
     match /users/{userId}/settings/app {
       function settingsFields() {
         return ['schemaVersion', 'monthlyBudget', 'categories', 'paymentMethods',
-          'chartPreferences', 'createdAt', 'updatedAt'];
+          'chartPreferences', 'grossEstimate', 'createdAt', 'updatedAt'];
       }
 
       function hasValidSettingsFields(keys) {
@@ -132,6 +132,16 @@ service cloud.firestore {
               && (!('categoryTrendCategories' in data.chartPreferences)
                 || (data.chartPreferences.categoryTrendCategories is list
                   && data.chartPreferences.categoryTrendCategories.size() <= 200))))
+          // 額面推定の設定（生まれた年と、年ごとの源泉徴収票の支払金額）
+          && (!('grossEstimate' in keys) || !('grossEstimate' in data)
+            || (data.grossEstimate is map
+              && data.grossEstimate.keys().hasOnly(['birthYear', 'actualGrossByYear'])
+              && (!('birthYear' in data.grossEstimate)
+                || (data.grossEstimate.birthYear is int
+                  && data.grossEstimate.birthYear >= 1900 && data.grossEstimate.birthYear <= 2100))
+              && (!('actualGrossByYear' in data.grossEstimate)
+                || (data.grossEstimate.actualGrossByYear is map
+                  && data.grossEstimate.actualGrossByYear.size() <= 100))))
           && (!('createdAt' in keys) || isTimestampOrAbsent(data, 'createdAt'))
           && (!('updatedAt' in keys) || isTimestampOrAbsent(data, 'updatedAt'));
       }

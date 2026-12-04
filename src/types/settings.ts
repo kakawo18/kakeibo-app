@@ -104,6 +104,19 @@ export interface ChartPreferences {
   categoryTrendCategories?: string[];
 }
 
+/**
+ * 額面年収の推定を自分に合わせる設定（振り返りの「年収の推移」）
+ *
+ * アプリは手取りしか記録しないので、額面は税・社会保険料から逆算する（domain/tax）。
+ * 年齢（介護保険料の有無）と、手元の源泉徴収票の実額を渡すと推定が実際に近づく。
+ */
+export interface GrossEstimateSettings {
+  /** 生まれた年（西暦）。40〜64歳の年は介護保険料を含めて推定する */
+  birthYear?: number;
+  /** 源泉徴収票の「支払金額」。キーは年（'2025'）。入力した年は推定の代わりにこの額を額面にする */
+  actualGrossByYear?: Record<string, number>;
+}
+
 /** ユーザー設定(users/{uid}/settings/app) */
 export interface UserSettings {
   schemaVersion: 1;
@@ -112,6 +125,8 @@ export interface UserSettings {
   paymentMethods: PaymentMethodSetting[];
   /** 未設定なら既定の表示。値を持つ項目だけ保存する */
   chartPreferences?: ChartPreferences;
+  /** 未設定なら推定の既定（40歳未満・実額なし） */
+  grossEstimate?: GrossEstimateSettings;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -186,6 +186,76 @@ describe('calculateAnnualSummaries の額面推定', () => {
   });
 });
 
+describe('calculateAnnualSummaries の額面推定を自分に合わせる（設定の grossEstimate）', () => {
+  const salaries = (year: number, net: number, months = 12) =>
+    Array.from({ length: months }, (_, i) =>
+      tx(`${year}-${String(i + 1).padStart(2, '0')}-25`, 'income', net, '給与', { subcategory: '給料' })
+    );
+  const yearOf = (summaries: ReturnType<typeof calculateAnnualSummaries>, year: number) =>
+    summaries.find((s) => s.year === year)!;
+  const base = { currentMonth: '2027-01' };
+  const data = [...salaries(2024, 300_000), ...salaries(2025, 300_000), ...salaries(2026, 300_000)];
+
+  it('生まれた年から40〜64歳の年だけ介護保険料を含める（同じ手取りなら額面が大きい）', () => {
+    // 1985年生まれ: 2024年は39歳、2025年は40歳
+    const plain = calculateAnnualSummaries(data, rules, base);
+    const withAge = calculateAnnualSummaries(data, rules, { ...base, birthYear: 1985 });
+    expect(yearOf(withAge, 2024).includesLongTermCare).toBe(false);
+    expect(yearOf(withAge, 2025).includesLongTermCare).toBe(true);
+    expect(yearOf(withAge, 2024).deductions.socialInsurance).toBe(yearOf(plain, 2024).deductions.socialInsurance);
+    expect(yearOf(withAge, 2025).deductions.socialInsurance).toBeGreaterThan(yearOf(plain, 2025).deductions.socialInsurance);
+    expect(yearOf(withAge, 2025).estimatedGross).toBeGreaterThan(yearOf(plain, 2025).estimatedGross);
+    // 65歳以上は含めない
+    expect(yearOf(calculateAnnualSummaries(data, rules, { ...base, birthYear: 1960 }), 2025).includesLongTermCare).toBe(false);
+  });
+
+  it('源泉徴収票の支払金額を入れた年は、その額を額面にし、内訳は推定の比率で分ける', () => {
+    const estimated = yearOf(calculateAnnualSummaries(data, rules, base), 2025);
+    const summary = yearOf(
+      calculateAnnualSummaries(data, rules, { ...base, actualGrossByYear: { '2025': 4_700_000 } }),
+      2025
+    );
+    expect(summary.grossSource).toBe('actual');
+    expect(summary.estimatedGross).toBe(4_700_000);
+    const { socialInsurance, incomeTax, residentTax } = summary.deductions;
+    expect(summary.salaryIncome + socialInsurance + incomeTax + residentTax).toBe(4_700_000);
+    const ratio = (d: typeof summary.deductions) => d.socialInsurance / (d.socialInsurance + d.incomeTax + d.residentTax);
+    expect(ratio(summary.deductions)).toBeCloseTo(ratio(estimated.deductions), 3);
+  });
+
+  it('支払金額は翌年の住民税の推定にも使う', () => {
+    const plain = yearOf(calculateAnnualSummaries(data, rules, base), 2026);
+    const higherLastYear = yearOf(
+      calculateAnnualSummaries(data, rules, { ...base, actualGrossByYear: { '2025': 6_000_000 } }),
+      2026
+    );
+    expect(higherLastYear.grossSource).toBe('estimate');
+    expect(higherLastYear.deductions.residentTax).toBeGreaterThan(plain.deductions.residentTax);
+  });
+
+  it('記録の途中の年は、支払金額を給与のあった月数分に按分する', () => {
+    const summary = yearOf(
+      calculateAnnualSummaries(salaries(2025, 300_000).slice(8), rules, {
+        ...base,
+        actualGrossByYear: { '2025': 4_800_000 },
+      }),
+      2025
+    );
+    expect(summary).toMatchObject({ isPartialYear: true, salaryMonths: 4, grossSource: 'actual' });
+    expect(summary.estimatedGross).toBe(1_600_000);
+  });
+
+  it('支払金額が手取りより小さい（通勤手当などが手取りに入っている）ときは推定のまま', () => {
+    const estimated = yearOf(calculateAnnualSummaries(data, rules, base), 2025);
+    const summary = yearOf(
+      calculateAnnualSummaries(data, rules, { ...base, actualGrossByYear: { '2025': 3_000_000 } }),
+      2025
+    );
+    expect(summary.grossSource).toBe('actual_below_net');
+    expect(summary.estimatedGross).toBe(estimated.estimatedGross);
+  });
+});
+
 describe('calculateMonthlyDetail', () => {
   it('1〜12月を必ず返し、取引の無い月は0', () => {
     const detail = calculateMonthlyDetail(transactions, 2026, rules);

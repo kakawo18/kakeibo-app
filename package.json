@@ -1,6 +1,6 @@
 {
   "name": "kakeibo-app",
-  "version": "6.13.0",
+  "version": "6.16.0",
   "engines": {
     "node": "22.x"
   },

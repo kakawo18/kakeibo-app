@@ -7,6 +7,7 @@ import {
   Stack,
   Paper,
   Box,
+  Button,
   Chip,
   SegmentedControl,
 } from '@mantine/core';
@@ -17,11 +18,27 @@ import { TransactionRow } from './TransactionRow';
 interface TransactionListProps {
   transactions: Transaction[];
   onEditTransaction: (transaction: Transaction) => void;
+  /** 見出し（既定は「取引履歴」） */
+  title?: string;
+  /** 取引が無いときの文言 */
+  emptyText?: string;
+  /** 日付の見出しに年も出す（複数の年にまたがる検索結果など） */
+  showYear?: boolean;
+  /**
+   * 一度に描く件数。超えた分は「さらに表示」で足す。
+   * 全期間の検索では数千件になりうるので、描画を軽くする。合計は全件で計算する
+   */
+  pageSize?: number;
 }
 
-/** 日付を「7月2日（火）」形式にフォーマット */
-const formatDayHeader = (date: Date): string =>
-  date.toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', weekday: 'short' });
+/** 日付を「7月2日（火）」（showYear なら「2025年7月2日（火）」）形式にフォーマット */
+const formatDayHeader = (date: Date, showYear: boolean): string =>
+  date.toLocaleDateString('ja-JP', {
+    ...(showYear ? { year: 'numeric' as const } : {}),
+    month: 'long',
+    day: 'numeric',
+    weekday: 'short',
+  });
 
 /**
  * 取引履歴 — 日付グループ型の台帳リスト
@@ -31,9 +48,17 @@ const formatDayHeader = (date: Date): string =>
  * - 日付ごとにグループ化し、日次合計を右肩に表示
  * - 行の描画は TransactionRow（カレンダーの日別内訳と共用）
  */
-export const TransactionList: React.FC<TransactionListProps> = ({ transactions, onEditTransaction }) => {
+export const TransactionList: React.FC<TransactionListProps> = ({
+  transactions,
+  onEditTransaction,
+  title = '取引履歴',
+  emptyText = '取引がありません',
+  showYear = false,
+  pageSize,
+}) => {
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [visibleCount, setVisibleCount] = useState(pageSize ?? Infinity);
   const { rules } = useSettings();
 
   // 利用可能なカテゴリ（表示中の月の取引から）
@@ -61,9 +86,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
 
   // 日付ごとにグループ化（新しい日付順、同日内は作成順を保持）
   const groupedByDay = useMemo(() => {
-    const sorted = [...filteredTransactions].sort(
-      (a, b) => b.date.getTime() - a.date.getTime()
-    );
+    const sorted = [...filteredTransactions]
+      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .slice(0, visibleCount);
     const groups = new Map<string, { date: Date; items: Transaction[] }>();
     sorted.forEach((t) => {
       const key = `${t.date.getFullYear()}-${t.date.getMonth()}-${t.date.getDate()}`;
@@ -73,7 +98,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
       groups.get(key)!.items.push(t);
     });
     return Array.from(groups.values());
-  }, [filteredTransactions]);
+  }, [filteredTransactions, visibleCount]);
+
+  const hiddenCount = Math.max(0, filteredTransactions.length - visibleCount);
 
   // フィルター後の合計
   const totals = useMemo(() => {
@@ -92,7 +119,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
       <Stack gap="md">
         {/* ヘッダー */}
         <Group justify="space-between" align="center">
-          <Text className="section-title">取引履歴</Text>
+          <Text className="section-title">{title}</Text>
           <SegmentedControl
             value={filterType}
             onChange={(v) => setFilterType(v as 'all' | 'income' | 'expense')}
@@ -138,7 +165,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
         {/* 日付グループ */}
         {groupedByDay.length === 0 ? (
           <Text ta="center" c="dimmed" py="xl" size="sm">
-            取引がありません
+            {emptyText}
           </Text>
         ) : (
           <Stack gap="sm">
@@ -160,7 +187,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
                     style={{ borderBottom: '1px solid var(--hairline)' }}
                   >
                     <Text className="overline-label">
-                      {formatDayHeader(date)}
+                      {formatDayHeader(date, showYear)}
                     </Text>
                     <Group gap="sm">
                       {dayIncome > 0 && (
@@ -192,11 +219,21 @@ export const TransactionList: React.FC<TransactionListProps> = ({ transactions, 
           </Stack>
         )}
 
+        {hiddenCount > 0 && pageSize && (
+          <Button
+            variant="subtle"
+            size="sm"
+            onClick={() => setVisibleCount((count) => count + pageSize)}
+          >
+            さらに表示（残り{hiddenCount.toLocaleString()}件）
+          </Button>
+        )}
+
         {/* 合計フッター */}
         {filteredTransactions.length > 0 && (
           <Group justify="space-between" pt={4}>
             <Text size="xs" c="dimmed">
-              {filteredTransactions.length}件を表示
+              {filteredTransactions.length.toLocaleString()}件
             </Text>
             <Group gap="md">
               <Text size="xs" c="dimmed">
