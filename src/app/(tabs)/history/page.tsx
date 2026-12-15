@@ -35,7 +35,7 @@ import { AddTransactionFab } from '@/features/transactions';
 import { TransactionForm } from '@/features/transactions';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { searchTransactions } from '@/domain/transactionSearch';
+import { parseSearchQuery, searchTransactions } from '@/domain/transactionSearch';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
 import { formatMonthLocal } from '@/utils/dateUtils';
 import { monthNeedsHistory } from '@/data/transactionWindow';
@@ -76,6 +76,7 @@ function HistoryContent() {
     () => (searching ? searchTransactions(transactions, debouncedQuery, rules) : []),
     [searching, transactions, debouncedQuery, rules]
   );
+  const highlightTerms = useMemo(() => parseSearchQuery(debouncedQuery).textTerms, [debouncedQuery]);
 
   // カレンダーには選択月の1日を渡す。月内の日付が選ばれても表示月は変えない
   const calendarValue = useMemo(() => new Date(`${selectedMonth}-01T00:00:00`), [selectedMonth]);
@@ -143,6 +144,7 @@ function HistoryContent() {
                 emptyText={`「${debouncedQuery}」に一致する取引はありません`}
                 showYear
                 pageSize={SEARCH_PAGE_SIZE}
+                highlightTerms={highlightTerms}
               />
             </Box>
           ) : !history.ready ? (

@@ -16,13 +16,40 @@ import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { pressable } from '@/components/ui/pressable';
+import { findMatchRanges } from '@/domain/transactionSearch';
 
 interface TransactionRowProps {
   transaction: Transaction;
   onEdit: (transaction: Transaction) => void;
+  /** 検索語（正規化済み）。メモと支払方法の一致した部分を強調する */
+  highlightTerms?: string[];
 }
 
-export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onEdit }) => {
+/** 一致の手前に残す文字数。長いメモでは、一致した所が1行に収まるよう前を省く */
+const EXCERPT_LEAD = 8;
+
+/** 一致した部分を <mark> で強調する。一致が後ろにある長いメモは手前を「…」で省く */
+const HighlightedText: React.FC<{ text: string; terms?: string[] }> = ({ text, terms }) => {
+  const ranges = terms ? findMatchRanges(text, terms) : [];
+  if (ranges.length === 0) return <>{text}</>;
+
+  const start = ranges[0][0] > EXCERPT_LEAD * 2 ? ranges[0][0] - EXCERPT_LEAD : 0;
+  const parts: React.ReactNode[] = start > 0 ? ['…'] : [];
+  let cursor = start;
+  ranges.forEach(([from, to]) => {
+    if (from > cursor) parts.push(text.slice(cursor, from));
+    parts.push(
+      <mark key={from} className="search-hit">
+        {text.slice(from, to)}
+      </mark>
+    );
+    cursor = to;
+  });
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
+};
+
+export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onEdit, highlightTerms }) => {
   const { getColor, rules } = useSettings();
   const { deleteTransaction } = useTransactions();
   const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
@@ -102,7 +129,13 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({ transaction, onE
           </Group>
           {(transaction.description || transaction.paymentMethod) && (
             <Text size="xs" c="dimmed" truncate>
-              {[transaction.description, transaction.paymentMethod].filter(Boolean).join(' · ')}
+              {transaction.description && (
+                <HighlightedText text={transaction.description} terms={highlightTerms} />
+              )}
+              {transaction.description && transaction.paymentMethod && ' · '}
+              {transaction.paymentMethod && (
+                <HighlightedText text={transaction.paymentMethod} terms={highlightTerms} />
+              )}
             </Text>
           )}
         </Box>

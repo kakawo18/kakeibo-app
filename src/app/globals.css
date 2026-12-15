@@ -412,3 +412,11 @@ a,
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* 検索結果で、メモ・支払方法の一致した部分 */
+mark.search-hit {
+  background: var(--accent-soft);
+  color: var(--ink-1);
+  border-radius: 2px;
+  padding: 0 1px;
+}

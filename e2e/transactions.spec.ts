@@ -30,6 +30,8 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await search.fill('e2e');
   await expect(page.getByText('検索結果（全期間）')).toBeVisible();
   await expect(row).toBeVisible();
+  // 一致した部分を強調する（大文字と小文字は区別しない）
+  await expect(page.locator('mark.search-hit')).toHaveText('E2E');
   await search.fill('見つからない語');
   await expect(page.getByText('「見つからない語」に一致する取引はありません')).toBeVisible();
   await page.getByRole('button', { name: '検索をやめる' }).click();

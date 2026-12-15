@@ -29,6 +29,8 @@ interface TransactionListProps {
    * 全期間の検索では数千件になりうるので、描画を軽くする。合計は全件で計算する
    */
   pageSize?: number;
+  /** 検索語（正規化済み）。行のメモ・支払方法の一致した部分を強調する */
+  highlightTerms?: string[];
 }
 
 /** 日付を「7月2日（火）」（showYear なら「2025年7月2日（火）」）形式にフォーマット */
@@ -55,6 +57,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   emptyText = '取引がありません',
   showYear = false,
   pageSize,
+  highlightTerms,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -210,6 +213,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         key={transaction.id}
                         transaction={transaction}
                         onEdit={onEditTransaction}
+                        highlightTerms={highlightTerms}
                       />
                     ))}
                   </Stack>
