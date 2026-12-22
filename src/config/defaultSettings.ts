@@ -7,6 +7,7 @@
  *   ※カテゴリ名が1文字でも旧定数とズレると既存取引が色・役割を失うため、
  *     手書き転記は厳禁。必ず定数から生成する。
  */
+import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
 import {
   UserSettings,
   CategorySetting,
@@ -74,8 +75,6 @@ const LEGACY_CARD_COLORS: Record<string, string> = {
   'amazonカード': '#ff9900',
   '三井住友カード': '#009639',
 };
-
-const DEFAULT_MONTHLY_BUDGET = 100000;
 
 const newId = (): string => crypto.randomUUID();
 

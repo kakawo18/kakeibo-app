@@ -7,6 +7,9 @@
 import { Transaction } from '@/types';
 import { TransactionRules } from './transactionRules';
 
+/** 予算を設定していない人の月間予算 */
+export const DEFAULT_MONTHLY_BUDGET = 100_000;
+
 /**
  * 予算と比べる支出に入るか
  *

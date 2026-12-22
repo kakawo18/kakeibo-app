@@ -247,7 +247,8 @@ export const PaymentMethodSection = () => {
         <Text className="section-title">支払い方法・カード</Text>
         <Button
           variant="light"
-          size="xs"
+          size="sm"
+          h={40}
           leftSection={<IconPlus size={14} />}
           onClick={handleAdd}
         >

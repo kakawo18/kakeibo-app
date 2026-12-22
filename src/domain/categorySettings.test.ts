@@ -107,7 +107,7 @@ describe('カテゴリの改名で過去の集計が変わらない（#97）', (
     expect(monthOf(settings)).toEqual(before);
   });
 
-  it('旧名の取引は今の名前で分類する（円グラフで旧名と新名に分かれない）', () => {
+  it('旧名の取引は今の名前で分類する（内訳で旧名と新名に分かれない）', () => {
     const renamed = editCategory(testSettings, 'food', (c) => ({ ...c, name: '食料品' }), transactions);
     const rules = createTransactionRules(renamed);
     expect(rules.categoryName(transactions[3])).toBe('食料品');

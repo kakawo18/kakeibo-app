@@ -81,7 +81,7 @@ export interface MonthlyDetail {
 }
 
 export interface CategoryYoY {
-  /** サブカテゴリがあればサブカテゴリ名（円グラフと同じ粒度） */
+  /** サブカテゴリがあればサブカテゴリ名（内訳と同じ粒度） */
   name: string;
   current: number;
   previous: number;

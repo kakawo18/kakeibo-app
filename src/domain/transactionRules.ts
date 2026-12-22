@@ -33,7 +33,7 @@ export interface TransactionRules {
   categoryName(t: CategoryLike): string;
   /** 取引のサブカテゴリの今の名前。無ければ undefined */
   subcategoryName(t: CategoryLike): string | undefined;
-  /** 円グラフ・年間集計の分類キー（サブカテゴリ優先、今の名前） */
+  /** 内訳・年間集計の分類キー（サブカテゴリ優先、今の名前） */
   chartKey(t: CategoryLike): string;
 }
 

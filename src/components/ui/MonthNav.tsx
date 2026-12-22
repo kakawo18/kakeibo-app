@@ -3,7 +3,7 @@
 /**
  * 月ナビゲーション（‹ 2026年08月 ›）
  *
- * ホームと履歴で共用する。表示月は URL クエリに持つので、このコンポーネントは
+ * ホームと履歴で共用し、共通ヘッダー（AppHeader）に置く。表示月は URL クエリに持つので、このコンポーネントは
  * useSelectedMonth を直接使い、親から値を受け取らない。
  *
  * スワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
@@ -50,15 +50,20 @@ export const MonthNav = () => {
       // 記録のある最古の月まで選べるようにする（#125）
       onDropdownOpen={ensureHistory}
       searchable={!isMobile}
-      w={isMobile ? 132 : 160}
-      size={isMobile ? 'sm' : 'md'}
+      // 320px 幅でも、履歴の「カレンダー」と「⋮」が同じ行に収まる幅にする
+      w={isMobile ? 'clamp(92px, 28vw, 112px)' : 130}
+      rightSection={null}
+      rightSectionWidth={0}
+      withCheckIcon={false}
+      size="sm"
       variant="unstyled"
       aria-label="表示する年月"
       styles={{
         input: {
-          fontSize: isMobile ? '16px' : '19px',
+          fontSize: 18,
           fontWeight: 700,
           textAlign: 'center',
+          padding: 0,
           letterSpacing: '-0.02em',
           cursor: 'pointer',
         },
@@ -69,18 +74,17 @@ export const MonthNav = () => {
   );
 
   return (
-    <Group gap={isMobile ? 0 : 2} wrap="nowrap" justify="center">
+    <Group gap={0} wrap="nowrap" justify="center">
       <ActionIcon
         variant="subtle"
         color="gray"
-        // スマホは指で押すので高さ 44px を確保する（#111）。幅は、履歴タブで表示の切り替えと
-        // 1行に並べても年月が欠けず、375px 幅でも折り返さない 34px にとどめる
-        size={isMobile ? 44 : 40}
-        style={isMobile ? { width: 34, minWidth: 34 } : undefined}
+        // 指で押すので 44px を確保する（#111）
+        size={44}
+        c="var(--ink-1)"
         onClick={goPreviousMonth}
         aria-label="前の月へ"
       >
-        <IconChevronLeft size={isMobile ? 18 : 20} />
+        <IconChevronLeft size={20} />
       </ActionIcon>
 
       {monthSelector}
@@ -88,14 +92,13 @@ export const MonthNav = () => {
       <ActionIcon
         variant="subtle"
         color="gray"
-        // スマホは指で押すので高さ 44px を確保する（#111）。幅は、履歴タブで表示の切り替えと
-        // 1行に並べても年月が欠けず、375px 幅でも折り返さない 34px にとどめる
-        size={isMobile ? 44 : 40}
-        style={isMobile ? { width: 34, minWidth: 34 } : undefined}
+        // 指で押すので 44px を確保する（#111）
+        size={44}
+        c="var(--ink-1)"
         onClick={goNextMonth}
         aria-label="次の月へ"
       >
-        <IconChevronRight size={isMobile ? 18 : 20} />
+        <IconChevronRight size={20} />
       </ActionIcon>
     </Group>
   );

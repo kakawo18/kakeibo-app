@@ -22,12 +22,12 @@ import { useTransactions } from '@/contexts/TransactionsContext';
 
 const DISPLAY_MONTHS = 6; // 一度に表示する月数
 
-interface LineChartProps {
+interface CategoryTrendChartProps {
   title: string;
   transactions?: Transaction[]; // カテゴリ分析用
 }
 
-export const LineChart: React.FC<LineChartProps> = ({ title, transactions = [] }) => {
+export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, transactions = [] }) => {
   // 'auto' を実際の light/dark に解決する。useMantineColorScheme().colorScheme は
   // ユーザーが明示的に選ぶまで 'auto' のままなので、そのまま比較すると
   // OS がダークでも isDark が false になる
@@ -175,8 +175,7 @@ export const LineChart: React.FC<LineChartProps> = ({ title, transactions = [] }
         <Group justify="center" mb="sm" gap="xs">
           <ActionIcon
             variant="default"
-            size="md"
-            radius={8}
+            size={44}
             onClick={handlePrev}
             disabled={!canGoPrev}
             loading={historyStatus === 'loading' && displayStartIndex === 0}
@@ -189,8 +188,7 @@ export const LineChart: React.FC<LineChartProps> = ({ title, transactions = [] }
           </Text>
           <ActionIcon
             variant="default"
-            size="md"
-            radius={8}
+            size={44}
             onClick={handleNext}
             disabled={!canGoNext}
             aria-label="次の期間へ"

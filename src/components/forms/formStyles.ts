@@ -11,7 +11,9 @@
  */
 export const getInputStyles = (isMobile: boolean) => ({
   input: isMobile
-    ? { fontSize: '16px', padding: '12px', minHeight: '48px' }
+    ? // 行の高さと上下の余白は Mantine の既定（--input-height から計算）に任せる。
+      // 上下に余白を足すと、選択欄の文字の下が切れる
+      { fontSize: '16px', paddingInline: '12px', height: '48px', minHeight: '48px' }
     : {},
   label: {
     fontSize: isMobile ? '14px' : undefined,

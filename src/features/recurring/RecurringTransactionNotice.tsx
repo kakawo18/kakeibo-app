@@ -1,7 +1,6 @@
 'use client';
 
-import { Paper, Text, Group, Button, Stack, Badge, Box } from '@mantine/core';
-import { IconRepeat } from '@tabler/icons-react';
+import { Box, Button, Group, Stack, Text } from '@mantine/core';
 import { RecurringTransaction } from '@/types';
 
 interface RecurringTransactionNoticeProps {
@@ -9,39 +8,21 @@ interface RecurringTransactionNoticeProps {
   onRecord: (transaction: RecurringTransaction) => void;
 }
 
-/**
- * 今月の定期取引の記録を促す通知カード
- *
- * 【デザイン方針】
- * - 通常カードと同じ ledger-card をベースに、左のアクセントストライプで
- *   「アクションが必要」であることだけを静かに示す（グラデーション・絵文字は使わない）
- * - 行は台帳リストと同じ構造（名前 + 補足 | アクション）で統一
- */
+/** 今月まだ記録していない定期取引。1件につき1行で、その場で記録できる */
 export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProps> = ({
   recurringTransactions,
   onRecord,
 }) => {
-  if (recurringTransactions.length === 0) {
-    return null;
-  }
+  if (recurringTransactions.length === 0) return null;
 
   return (
-    <Paper
-      className="ledger-card"
-      p="lg"
-      style={{ borderLeft: '3px solid var(--accent)' }}
+    <Box
+      component="section"
+      aria-label="まだ記録していない定期取引"
+      pl="lg"
+      pr={10}
+      style={{ background: 'var(--accent-soft)', borderRadius: 'var(--radius-card)' }}
     >
-      <Group gap={8} mb={4}>
-        <IconRepeat size={15} stroke={1.8} style={{ color: 'var(--accent)' }} />
-        <Text className="section-title">今月の定期取引</Text>
-        <Badge size="sm" variant="light" color="indigo" circle>
-          {recurringTransactions.length}
-        </Badge>
-      </Group>
-      <Text size="xs" c="dimmed" mb="sm">
-        未記録の定期取引があります
-      </Text>
-
       <Stack gap={0}>
         {recurringTransactions.map((transaction, index) => (
           <Group
@@ -52,26 +33,21 @@ export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProp
             style={index > 0 ? { borderTop: '1px solid var(--hairline)' } : undefined}
           >
             <Box style={{ minWidth: 0, flex: 1 }}>
-              <Group gap={8} wrap="nowrap">
-                <Text size="sm" fw={600} truncate>
-                  {transaction.name}
-                </Text>
-                <Text size="xs" c="dimmed" style={{ flexShrink: 0 }}>
-                  毎月{transaction.dayOfMonth}日
-                </Text>
-              </Group>
-              <Text size="xs" c="dimmed" truncate>
-                <Text component="span" fw={600} className="tabular-nums" style={{ color: 'var(--ink-2)' }}>
+              <Text fz={14} truncate>
+                <Text component="span" fz={14} fw={700}>{transaction.name}</Text>
+                <Text component="span" fz={14} className="tabular-nums" ml={8}>
                   ¥{transaction.amount.toLocaleString()}
                 </Text>
-                {' '}· {transaction.category}
-                {transaction.subcategory && ` / ${transaction.subcategory}`}
+              </Text>
+              <Text fz={13} c="dimmed">
+                毎月{transaction.dayOfMonth}日、まだ記録していません
               </Text>
             </Box>
             <Button
-              size="xs"
-              variant="light"
+              h={44}
+              px="md"
               onClick={() => onRecord(transaction)}
+              aria-label={`${transaction.name}を記録する`}
               style={{ flexShrink: 0 }}
             >
               記録する
@@ -79,6 +55,6 @@ export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProp
           </Group>
         ))}
       </Stack>
-    </Paper>
+    </Box>
   );
 };

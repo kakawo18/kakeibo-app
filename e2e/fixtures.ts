@@ -76,14 +76,3 @@ export const signUp = async (page: Page, account: TestAccount) => {
   await page.getByRole('button', { name: '登録する' }).click();
   await expectSignedIn(page);
 };
-
-/** カテゴリなどのセレクトで選ぶ。モバイルは OS のピッカー（select 要素）、デスクトップは Mantine の Select */
-export const chooseOption = async (page: Page, label: RegExp, option: string, isMobile: boolean) => {
-  const dialog = page.getByRole('dialog');
-  if (isMobile) {
-    await dialog.getByLabel(label).selectOption({ label: option });
-    return;
-  }
-  await dialog.getByLabel(label).click();
-  await page.getByRole('option', { name: option, exact: true }).click();
-};

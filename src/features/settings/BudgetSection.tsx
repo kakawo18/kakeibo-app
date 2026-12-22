@@ -3,7 +3,7 @@
 /**
  * 月間予算セクション
  *
- * 支出ペースチャートで使う月間予算を設定する。
+ * ホームの「今月あと使えるお金」と支出ペースのグラフで使う月間予算を設定する。
  * 入力が止まってから少し待って自動保存する（デバウンス）。
  *
  * - 入力欄から離れたとき・画面を離れたときは待たずに保存する（#106）。
@@ -17,6 +17,7 @@ import { Paper, Text, NumberInput } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useSettings } from '@/contexts/SettingsContext';
+import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
 import { validateAmount } from '@/utils/validation';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -29,7 +30,7 @@ const STATUS_TEXT: Record<Exclude<SaveStatus, 'idle'>, string> = {
 
 export const BudgetSection = () => {
   const { settings, updateSettings } = useSettings();
-  const savedBudget = settings?.monthlyBudget ?? 100000;
+  const savedBudget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;
 
   // 入力中の値。null のあいだは保存済みの値を表示する
   const [draft, setDraft] = useState<number | string | null>(null);
@@ -86,7 +87,7 @@ export const BudgetSection = () => {
     <Paper className="ledger-card" p="lg">
       <Text className="section-title" mb={4}>月間予算</Text>
       <Text size="xs" c="dimmed" mb="md">
-        支出ペースチャートの基準になる1ヶ月の予算です
+        ホームの「今月あと使えるお金」の基準になる1か月の予算です
       </Text>
       <NumberInput
         value={value}

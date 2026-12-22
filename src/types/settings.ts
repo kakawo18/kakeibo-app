@@ -56,7 +56,7 @@ export interface SubcategorySetting {
   id: string;                // 安定ID(crypto.randomUUID)。名前変更に耐える
   name: string;              // 取引データはこの文字列を保持する(表示名=保存名)
   roles: CategoryRole[];
-  color?: CategoryColor;     // 円グラフはサブカテゴリ優先で集計するため個別色を持てる
+  color?: CategoryColor;     // 内訳はサブカテゴリ優先で集計するため個別色を持てる
   /** 以前の名前。これらの名前で記録された取引も、このサブカテゴリとして扱う（#97） */
   aliases?: string[];
   /** 取引で使われたまま削除されたもの。入力の選択肢には出さず、役割と色は残す（#97） */

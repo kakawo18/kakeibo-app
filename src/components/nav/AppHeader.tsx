@@ -3,116 +3,131 @@
 /**
  * 全タブ共通のヘッダー
  *
- * ブランド表示とアカウント操作だけを持つ。画面固有の操作（月の切り替えなど）は
- * 各ページ側に置く。タブ間の移動は AppTabBar が担うので、ここに遷移用のアイコンは置かない。
+ * モバイル: 月の切り替え（月を持たないタブでは画面の名前）と「⋮」の1行だけ。
+ * デスクトップ: ブランド・タブ・月の切り替え・追加ボタン・「⋮」を1行に並べる。
+ *
+ * 出し分けは JS のメディアクエリではなく CSS（hiddenFrom / visibleFrom）で行う。
+ * useMediaQuery は初回の描画で undefined になり、一瞬だけ別の幅の見た目が出るため。
+ * 表示していないほうは display:none なので、支援技術からも見えない。
+ *
+ * 履歴のリストとカレンダーの切り替えもここに置く。表示の種類は URL の ?view=calendar に持つ。
  */
-import {
-  ActionIcon,
-  Box,
-  Container,
-  Group,
-  Menu,
-  Text,
-  useComputedColorScheme,
-  useMantineColorScheme,
-} from '@mantine/core';
-import {
-  IconDotsVertical,
-  IconFileImport,
-  IconLogout,
-  IconMoon,
-  IconRepeat,
-  IconSun,
-} from '@tabler/icons-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Anchor, Box, Button, Container, Group, Text, UnstyledButton } from '@mantine/core';
+import { IconPlus } from '@tabler/icons-react';
+import { MonthNav } from '@/components/ui/MonthNav';
+import { TABS, findActiveTab, tabHref } from './tabs';
+import { AppMenu, AppMenuProps } from './AppMenu';
 
-interface AppHeaderProps {
-  onOpenRecurringManager: () => void;
-  onOpenCsvModal: () => void;
+interface AppHeaderProps extends AppMenuProps {
+  onAddTransaction: () => void;
 }
 
-export const AppHeader: React.FC<AppHeaderProps> = ({
-  onOpenRecurringManager,
-  onOpenCsvModal,
-}) => {
-  const { user, logout } = useAuth();
-  const { setColorScheme } = useMantineColorScheme();
-  // useMantineColorScheme().colorScheme は、ユーザーが明示的に選ぶまで 'auto' のまま。
-  // これを 'dark' と比較すると OS がダークでも false になり、
-  // 1回目のタップが「すでにその見た目」への切り替えになって何も起きない（初回だけ2回押す必要があった）。
-  // useComputedColorScheme は 'auto' を実際の light/dark に解決する。
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+/** 履歴の「カレンダー」「リスト」の切り替え。見ている月などのクエリはそのまま残す */
+const HistoryViewLink = ({ params }: { params: URLSearchParams }) => {
+  const isCalendar = params.get('view') === 'calendar';
+  const next = new URLSearchParams(params);
+  if (isCalendar) next.delete('view');
+  else next.set('view', 'calendar');
+  return (
+    <Anchor
+      component={Link}
+      href={`/history?${next.toString()}`}
+      replace
+      scroll={false}
+      underline="never"
+      px={8}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        minHeight: 44,
+        fontSize: 14,
+        fontWeight: 700,
+        color: 'var(--accent)',
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {isCalendar ? 'リスト' : 'カレンダー'}
+    </Anchor>
+  );
+};
+
+const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchParams | null }) => {
+  const pathname = usePathname() ?? '/';
+  const activeTab = findActiveTab(pathname);
+  const showMonth = Boolean(activeTab?.carriesMonth && params);
+  const month = params?.get('month') ?? null;
+  const viewLink = activeTab?.href === '/history' && params ? <HistoryViewLink params={params} /> : null;
 
   return (
-    <Box className="app-header">
-      <Container size="lg">
-        <Group justify="space-between" h={52} wrap="nowrap">
-          <Group gap={10} wrap="nowrap">
-            <Box
-              w={26}
-              h={26}
-              style={{
-                borderRadius: 8,
-                background: 'var(--accent)',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 14,
-                lineHeight: 1,
-                flexShrink: 0,
-              }}
-              aria-hidden
-            >
-              ¥
-            </Box>
-            <div style={{ minWidth: 0 }}>
-              <Text fw={700} size="sm" style={{ letterSpacing: '-0.01em', lineHeight: 1 }}>
-                家計簿
-              </Text>
-              {user?.email && (
-                <Text size="10px" c="dimmed" truncate style={{ lineHeight: 1.5 }}>
-                  {user.email}
-                </Text>
-              )}
-            </div>
+    <Box className="app-header" component="header">
+      {/* モバイル */}
+      <Group hiddenFrom="sm" justify="space-between" wrap="nowrap" h={52} pl={showMonth ? 4 : 16} pr={4} gap={0}>
+        {showMonth ? <MonthNav /> : <Text fw={700} fz={18}>{activeTab?.label}</Text>}
+        <Group gap={0} wrap="nowrap">
+          {viewLink}
+          <AppMenu {...props} />
+        </Group>
+      </Group>
+
+      {/* デスクトップ */}
+      <Container size="lg" visibleFrom="sm">
+        <Group justify="space-between" wrap="nowrap" h={60} gap="sm">
+          <Group gap={2} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
+            {TABS.map((tab) => {
+              const active = tab.href === activeTab?.href;
+              const Icon = tab.icon;
+              return (
+                <UnstyledButton
+                  key={tab.href}
+                  component={Link}
+                  href={tabHref(tab, month)}
+                  aria-current={active ? 'page' : undefined}
+                  px={12}
+                  h={40}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 7,
+                    whiteSpace: 'nowrap',
+                    borderRadius: 'var(--radius-control)',
+                    color: active ? 'var(--accent)' : 'var(--ink-2)',
+                    background: active ? 'var(--accent-soft)' : 'transparent',
+                  }}
+                >
+                  <Icon size={18} stroke={active ? 2.1 : 1.7} />
+                  <Text fz={14} fw={active ? 700 : 500} style={{ color: 'inherit' }}>
+                    {tab.label}
+                  </Text>
+                </UnstyledButton>
+              );
+            })}
           </Group>
 
-          <Group gap={4} wrap="nowrap">
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size={44}
-              onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
-              aria-label="テーマ切り替え"
-            >
-              {isDark ? <IconSun size={18} /> : <IconMoon size={18} />}
-            </ActionIcon>
-
-            {/* 使用頻度の低い操作はまとめる */}
-            <Menu shadow="md" width={220} position="bottom-end" radius={12}>
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" size={44} aria-label="メニュー">
-                  <IconDotsVertical size={18} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item leftSection={<IconRepeat size={14} />} onClick={onOpenRecurringManager}>
-                  定期取引
-                </Menu.Item>
-                <Menu.Item leftSection={<IconFileImport size={14} />} onClick={onOpenCsvModal}>
-                  バックアップ・CSV
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item leftSection={<IconLogout size={14} />} onClick={logout}>
-                  ログアウト
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
+          <Group gap={8} wrap="nowrap">
+            {viewLink}
+            {showMonth && <MonthNav />}
+            <Button leftSection={<IconPlus size={17} stroke={2.2} />} h={40} onClick={props.onAddTransaction}>
+              追加
+            </Button>
+            <AppMenu {...props} />
           </Group>
         </Group>
       </Container>
     </Box>
   );
 };
+
+const HeaderWithParams = (props: AppHeaderProps) => {
+  const searchParams = useSearchParams();
+  return <HeaderView {...props} params={new URLSearchParams(searchParams)} />;
+};
+
+export const AppHeader = (props: AppHeaderProps) => (
+  // useSearchParams は Suspense 境界を要求する。待つ間は月の切り替えだけを出さない
+  <Suspense fallback={<HeaderView {...props} params={null} />}>
+    <HeaderWithParams {...props} />
+  </Suspense>
+);

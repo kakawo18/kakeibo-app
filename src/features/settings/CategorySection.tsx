@@ -182,7 +182,8 @@ export const CategorySection = () => {
         <Text className="section-title">カテゴリ</Text>
         <Button
           variant="light"
-          size="xs"
+          size="sm"
+          h={40}
           leftSection={<IconPlus size={14} />}
           onClick={handleAdd}
         >
