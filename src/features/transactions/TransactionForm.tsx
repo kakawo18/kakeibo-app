@@ -1,32 +1,40 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+/**
+ * 取引の追加・編集フォーム
+ *
+ * 金額 → カテゴリ → 保存の3つだけで記録が終わるように、よく使う項目を1画面に収める。
+ * モバイルは全画面で、金額は画面の中のテンキーで入れる（OS のキーボードが出入りして
+ * 画面が動かないように）。デスクトップはモーダルで、金額はキーボードで打つ。
+ *
+ * 項目の並びと見た目はどちらも同じ（見た目は globals.css の「取引の入力フォーム」）。
+ */
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  Modal,
+  ActionIcon,
   Button,
-  NumberInput,
-  Stack,
-  Group,
+  Modal,
   SegmentedControl,
-  Textarea,
-  TextInput,
+  Text,
+  useComputedColorScheme,
 } from '@mantine/core';
-import { DateInput } from '@mantine/dates';
-import { useForm } from '@mantine/form';
-import { notifications } from '@mantine/notifications';
 import { useMediaQuery } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import { IconTrash, IconX } from '@tabler/icons-react';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Transaction, TransactionKind } from '@/types';
-import { formatDateJa } from '@/utils/dateUtils';
-import { resolveFlagsOnEdit } from '@/domain/transactionRules';
-import { MobileCalendar } from './MobileCalendar';
 import { SwipeArea } from '@/components/ui/SwipeArea';
-import { ResponsiveSelect } from '@/components/forms/ResponsiveSelect';
-import { getInputStyles, getTextareaStyles } from '@/components/forms/formStyles';
-import { validateAmount, validateDescription } from '@/utils/validation';
+import { Transaction, TransactionKind } from '@/types';
+import { resolveFlagsOnEdit } from '@/domain/transactionRules';
+import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
+import { calculateRemainingAfter } from '@/domain/monthOverview';
+import { suggestPaymentMethod } from '@/domain/paymentSuggestion';
 import { activeCategories } from '@/domain/categorySettings';
+import { validateAmount, validateDescription } from '@/utils/validation';
 import { notifySaved } from '@/contexts/writeResult';
+import { appendDigits, formatAmount, parseAmountText } from './amountInput';
+import { EntryDateRow } from './EntryDateRow';
+import { useDeleteTransaction } from './useDeleteTransaction';
 
 interface TransactionFormProps {
   opened: boolean;
@@ -34,356 +42,416 @@ interface TransactionFormProps {
   editingTransaction?: Transaction | null;
 }
 
-interface TransactionFormValues {
-  type: TransactionKind;
-  amount: string | number;
-  category: string;
-  subcategory: string;
-  paymentMethod: string;
-  date: Date;
-  description: string;
+const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'];
+
+/** これより長いメモは左寄せにする（右寄せのまま折り返すと行頭がそろわない） */
+const LONG_MEMO_LENGTH = 16;
+
+/** 選択肢に今の値が無ければ末尾に足す（設定から消した名前でも、編集で今の値を失わないように） */
+const withCurrent = (names: string[], current: string | undefined): string[] =>
+  current && !names.includes(current) ? [...names, current] : names;
+
+interface RowSelectProps {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
 }
 
-const emptyValues: TransactionFormValues = {
-  type: 'expense',
-  amount: '',
-  category: '',
-  subcategory: '',
-  paymentMethod: '',
-  date: new Date(),
-  description: '',
+/** 「項目名 … 値」の1行。押すと OS の選択画面が開く */
+const RowSelect = ({ label, value, options, onChange }: RowSelectProps) => {
+  const id = useId();
+  return (
+    <div className="entry-row">
+      <label className="entry-row-label" htmlFor={id}>{label}</label>
+      <select
+        id={id}
+        value={value}
+        data-empty={value === '' || undefined}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      >
+        <option value="">選択なし</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+    </div>
+  );
 };
 
-export const TransactionForm: React.FC<TransactionFormProps> = ({
-  opened,
+/** フォームの中身。開くたびに作り直されるので、初期値は useState の初期値だけで決まる */
+const EntryForm = ({
   onClose,
-  editingTransaction,
+  editing,
+  isMobile,
+}: {
+  onClose: () => void;
+  editing: Transaction | null;
+  isMobile: boolean;
 }) => {
   const { addTransaction, updateTransaction, transactions } = useTransactions();
-  const { expenseCategories, incomeCategories, paymentMethods, rules } = useSettings();
-  const [loading, setLoading] = useState(false);
-  const [mobileCalendarOpened, setMobileCalendarOpened] = useState(false);
+  const { settings, expenseCategories, incomeCategories, paymentMethods, rules, getColor } = useSettings();
+  const confirmDelete = useDeleteTransaction();
+  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
 
-  // モバイル表示判定
-  const isMobile = useMediaQuery('(max-width: 768px)');
-  const inputStyles = getInputStyles(isMobile ?? false);
-  const textareaStyles = getTextareaStyles(isMobile ?? false);
+  // 改名前の名前で記録された取引は今の名前で開く（#97）
+  const editingCategory = editing ? rules.categoryName(editing) : undefined;
+  const editingSubcategory = (editing && rules.subcategoryName(editing)) || undefined;
 
-  // uncontrolledモードでは form.values が再レンダリングをトリガーしないため、
-  // 画面内で直接参照する項目（種別・カテゴリ・日付）のみローカルstateで管理する
-  const [selectedType, setSelectedType] = useState<TransactionKind>('expense');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [type, setType] = useState<TransactionKind>(editing?.type ?? 'expense');
+  const [amount, setAmount] = useState(editing ? parseAmountText(String(editing.amount)) : '');
+  const [category, setCategory] = useState(editingCategory ?? '');
+  const [subcategory, setSubcategory] = useState(editingSubcategory ?? '');
+  const [paymentMethod, setPaymentMethod] = useState(editing?.paymentMethod ?? '');
+  // 自分で選んだ（または編集中の）支払方法は、カテゴリを変えても上書きしない
+  const [paymentTouched, setPaymentTouched] = useState(Boolean(editing));
+  const [date, setDate] = useState(() => editing?.date ?? new Date());
+  // メモは React に値を持たせない。1文字ごとにフォーム全体を描き直すと、
+  // 描画の遅い端末（PWA）で入力に追いつかず文字が重複することがあったため
+  const memoRef = useRef<HTMLTextAreaElement>(null);
+  const [memoLong, setMemoLong] = useState((editing?.description?.length ?? 0) > LONG_MEMO_LENGTH);
+  const [memoFocused, setMemoFocused] = useState(false);
 
-  const form = useForm<TransactionFormValues>({
-    // controlledモードだと金額・メモの1文字入力ごとにフォーム全体が再レンダリングされ、
-    // スマホ(PWA)など描画が遅延する環境で入力イベントに追いつかず数字が重複することがあるため、
-    // uncontrolledモードにして入力欄の再レンダリングを避ける
-    mode: 'uncontrolled',
-    initialValues: emptyValues,
-    validate: {
-      // 数値にならない値・無限大・上限超えも弾く（取引・定期取引・CSVで共通の基準。#117）
-      amount: (value) => validateAmount(value),
-      category: (value) => (!value || value.trim() === '' ? 'カテゴリを選択してください' : null),
-      // firestore.rules と同じ上限（#163）
-      description: (value) => validateDescription(value),
-    },
-  });
+  const [errors, setErrors] = useState<{ amount?: string; category?: string; memo?: string }>({});
+  const [saving, setSaving] = useState(false);
+  const amountId = useId();
+  const memoId = useId();
 
-  // モーダルが開いたタイミングでフォーム値を初期化する
-  // （編集時は既存の取引内容を、新規作成時は空の値をセット）
-  useEffect(() => {
-    if (!opened) return;
-
-    const values: TransactionFormValues = editingTransaction
-      ? {
-          type: editingTransaction.type,
-          amount: editingTransaction.amount.toString(),
-          // 改名前の名前で記録された取引は今の名前で開く（#97）
-          category: rules.categoryName(editingTransaction),
-          subcategory: rules.subcategoryName(editingTransaction) || '',
-          paymentMethod: editingTransaction.paymentMethod || '',
-          date: editingTransaction.date,
-          description: editingTransaction.description || '',
-        }
-      : { ...emptyValues, date: new Date() };
-
-    form.setValues(values);
-    setSelectedType(values.type);
-    setSelectedCategory(values.category);
-    setSelectedDate(values.date);
-    form.resetDirty();
-
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, editingTransaction]);
+  // 開いたときにメモの全文が見える高さにする
+  const fitMemo = () => {
+    const memo = memoRef.current;
+    if (!memo) return;
+    memo.style.height = 'auto';
+    memo.style.height = `${memo.scrollHeight}px`;
+  };
+  useEffect(fitMemo, []);
 
   // アーカイブしたカテゴリは選択肢に出さない（#97）
-  const categories = useMemo(() => {
-    return activeCategories(selectedType === 'expense' ? expenseCategories : incomeCategories);
-  }, [selectedType, expenseCategories, incomeCategories]);
+  const categories = useMemo(
+    () => activeCategories(type === 'expense' ? expenseCategories : incomeCategories),
+    [type, expenseCategories, incomeCategories]
+  );
+  const categoryNames = withCurrent(
+    categories.map((item) => item.name),
+    editing?.type === type ? editingCategory : undefined
+  );
+  const subcategoryNames = withCurrent(
+    (categories.find((item) => item.name === category)?.subcategories ?? []).map((item) => item.name),
+    editingCategory === category ? editingSubcategory : undefined
+  );
+  const paymentNames = withCurrent(
+    paymentMethods.map((method) => method.name),
+    editing?.paymentMethod
+  );
 
-  // 編集中の取引のカテゴリ・サブカテゴリ（今の名前）
-  const editingCategory = editingTransaction ? rules.categoryName(editingTransaction) : undefined;
-  const editingSubcategory = editingTransaction ? rules.subcategoryName(editingTransaction) : undefined;
+  const budget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;
 
-  // 編集時: 設定から削除されたカテゴリ/サブカテゴリ/支払方法でも
-  // 現在の値が選択肢から消えないよう、選択肢の末尾に注入する
-  const categoryOptions = useMemo(() => {
-    const options = categories.map(cat => ({ value: cat.name, label: cat.name }));
-    const current = editingCategory;
-    if (
-      current &&
-      editingTransaction?.type === selectedType &&
-      !options.some(o => o.value === current)
-    ) {
-      options.push({ value: current, label: current });
+  /** 記録したあとの予算の残り。予算に関わらない取引では null */
+  const remainingAfter = useMemo(() => {
+    const flags = rules.deriveTransactionFlags(category, paymentMethod || undefined);
+    const draft: Transaction = {
+      id: 'draft',
+      userId: '',
+      createdAt: date,
+      updatedAt: date,
+      type,
+      amount: Number(amount),
+      category,
+      subcategory: subcategory || undefined,
+      date,
+      ...flags,
+    };
+    return calculateRemainingAfter(
+      editing ? transactions.filter((t) => t.id !== editing.id) : transactions,
+      draft,
+      budget,
+      rules
+    );
+  }, [transactions, editing, type, amount, category, subcategory, paymentMethod, date, budget, rules]);
+
+  const hint =
+    remainingAfter === null || budget <= 0
+      ? null
+      : (editing ? '保存すると、' : amount ? '記録すると、' : '') +
+        (remainingAfter < 0
+          ? `今月は予算を ¥${(-remainingAfter).toLocaleString()} ${editing || amount ? '超えます' : '超えています'}`
+          : `今月はあと ¥${remainingAfter.toLocaleString()}`);
+
+  const changeAmount = (update: (current: string) => string) => {
+    setAmount(update);
+    setErrors((current) => ({ ...current, amount: undefined }));
+  };
+
+  const changeType = (next: TransactionKind) => {
+    // 同じ種別のままなら、カテゴリが消えるだけの空振りになるので何もしない
+    if (next === type) return;
+    setType(next);
+    setCategory('');
+    setSubcategory('');
+    // 収入に支払方法は無い
+    if (next === 'income') setPaymentMethod('');
+    setErrors({});
+  };
+
+  const changeCategory = (next: string) => {
+    setCategory(next);
+    if (next !== category) setSubcategory('');
+    setErrors((current) => ({ ...current, category: undefined }));
+    if (type === 'expense' && !paymentTouched) {
+      setPaymentMethod(
+        suggestPaymentMethod(transactions, next, paymentMethods.map((method) => method.name), rules)
+      );
     }
-    return options;
-  }, [categories, editingTransaction, editingCategory, selectedType]);
+  };
 
-  const subcategoryOptions = useMemo(() => {
-    const selected = categories.find(cat => cat.name === selectedCategory);
-    const options = (selected?.subcategories ?? []).map(sub => ({ value: sub.name, label: sub.name }));
-    const current = editingSubcategory;
-    if (
-      current &&
-      editingCategory === selectedCategory &&
-      !options.some(o => o.value === current)
-    ) {
-      options.push({ value: current, label: current });
-    }
-    return options;
-  }, [selectedCategory, categories, editingCategory, editingSubcategory]);
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
 
-  const paymentMethodOptions = useMemo(() => {
-    const options = paymentMethods.map(method => ({ value: method.name, label: method.name }));
-    const current = editingTransaction?.paymentMethod;
-    if (current && !options.some(o => o.value === current)) {
-      options.push({ value: current, label: current });
-    }
-    return options;
-  }, [paymentMethods, editingTransaction]);
+    const description = memoRef.current?.value.trim() ?? '';
+    // 取引・定期取引・CSV で共通の基準（#117）。メモの上限は firestore.rules と同じ（#163）
+    const nextErrors = {
+      amount: validateAmount(amount) ?? undefined,
+      category: category ? undefined : 'カテゴリを選択してください',
+      memo: validateDescription(description) ?? undefined,
+    };
+    setErrors(nextErrors);
+    if (nextErrors.amount || nextErrors.category || nextErrors.memo) return;
 
-  const handleSubmit = async (values: TransactionFormValues) => {
-    setLoading(true);
+    setSaving(true);
     try {
-      const category = values.category;
-      const subcategory = values.subcategory.trim();
-      // 収入に支払方法は無い（種別を切り替えた時点でも空にしている）
-      const paymentMethod = values.type === 'income' ? '' : values.paymentMethod.trim();
-
       // 編集ではメモを直しただけで集計が変わらないよう、既存の会計上の意味を保つ（#99）
-      const flags = editingTransaction
-        ? resolveFlagsOnEdit(editingTransaction, { category, paymentMethod }, rules)
+      const flags = editing
+        ? resolveFlagsOnEdit(editing, { category, paymentMethod }, rules)
         : rules.deriveTransactionFlags(category, paymentMethod || undefined);
 
-      const transactionData = {
-        type: values.type,
-        amount: Math.floor(Number(values.amount)), // 小数点切り捨て
+      const data = {
+        type,
+        amount: Number(amount),
         category,
-        date: values.date,
+        date,
         ...flags,
         // 空文字は「その項目を消す」。新規作成では書かず、編集では Firestore から削除する（#98）
         subcategory,
-        paymentMethod,
-        description: values.description.trim(),
+        paymentMethod: type === 'income' ? '' : paymentMethod,
+        description,
       };
 
       // オフラインでは端末に保存した時点で返ってくる（通信が戻ると送信される。#126）
-      const result = editingTransaction
-        ? await updateTransaction(editingTransaction.id, transactionData)
-        : await addTransaction(transactionData);
-
+      const result = editing ? await updateTransaction(editing.id, data) : await addTransaction(data);
       onClose();
-
-      notifySaved(result, editingTransaction ? '取引を更新しました' : '取引を追加しました');
+      notifySaved(result, editing ? '取引を更新しました' : '取引を追加しました');
     } catch (error) {
       console.error('Error saving transaction:', error);
-
       notifications.show({
         title: 'エラー',
         message: '取引の保存に失敗しました。もう一度お試しください。',
         color: 'red',
       });
-    } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleTypeChange = (value: string) => {
-    const type = value as TransactionKind;
-    form.setFieldValue('type', type);
-    form.setFieldValue('category', '');
-    form.setFieldValue('subcategory', '');
-    setSelectedType(type);
-    setSelectedCategory('');
-    // 収入に切り替えた場合は支払方法をクリア
-    if (type === 'income') {
-      form.setFieldValue('paymentMethod', '');
-    }
-  };
+  return (
+    <form
+      className="entry-form"
+      data-desktop={!isMobile || undefined}
+      onSubmit={handleSubmit}
+      noValidate
+    >
+      {/* 種別 */}
+      <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center' }}>
+        <ActionIcon variant="subtle" color="gray" size={44} c="var(--ink-1)" ml={-10} onClick={onClose} aria-label="閉じる">
+          <IconX size={22} />
+        </ActionIcon>
+        <SegmentedControl
+          data={[
+            { label: '支出', value: 'expense' },
+            { label: '収入', value: 'income' },
+          ]}
+          value={type}
+          onChange={(value) => changeType(value as TransactionKind)}
+          aria-label="種別"
+          radius={10}
+          w={176}
+          mx="auto"
+          fullWidth
+          styles={{ label: { height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+        />
+        {editing && (
+          <ActionIcon
+            variant="subtle"
+            color="red"
+            size={44}
+            onClick={() => confirmDelete(editing.id, onClose)}
+            aria-label="この取引を削除"
+          >
+            <IconTrash size={20} />
+          </ActionIcon>
+        )}
+      </div>
 
-  // スワイプでの切り替え。すでにその種別のときは何もしない
-  // （カテゴリが消えるだけの空振りになるため）
-  const handleSwipeToType = (type: TransactionKind) => {
-    if (selectedType === type) return;
-    handleTypeChange(type);
-  };
+      {/* 金額 */}
+      <div className="entry-amount" onClick={() => document.getElementById(amountId)?.focus()}>
+        <span aria-hidden style={{ fontSize: 34 }}>¥</span>
+        <span className="entry-amount-field">
+          <span aria-hidden>{formatAmount(amount) || '0'}</span>
+          <input
+            id={amountId}
+            aria-label="金額"
+            aria-invalid={Boolean(errors.amount)}
+            aria-describedby={`${amountId}-note`}
+            value={formatAmount(amount)}
+            onChange={(event) => {
+              const next = parseAmountText(event.currentTarget.value);
+              changeAmount(() => next);
+            }}
+            placeholder="0"
+            // モバイルは画面の中のテンキーを使うので、OS のキーボードは出さない
+            inputMode={isMobile ? 'none' : 'numeric'}
+            autoComplete="off"
+            data-autofocus
+          />
+        </span>
+      </div>
+      <Text
+        id={`${amountId}-note`}
+        ta="center"
+        fz={13}
+        mih={22}
+        mb={10}
+        className="tabular-nums"
+        role={errors.amount ? 'alert' : undefined}
+        style={{ color: errors.amount ? 'var(--expense)' : 'var(--ink-2)' }}
+      >
+        {errors.amount ?? hint}
+      </Text>
 
-  const handleCategoryChange = (category: string) => {
-    form.setFieldValue('category', category);
-    form.setFieldValue('subcategory', '');
-    setSelectedCategory(category);
-  };
+      <div className="entry-form-scroll">
+        {/* スマホでは左右スワイプでも支出／収入を切り替えられる（並び順と同じ向き） */}
+        <SwipeArea
+          enabled={isMobile}
+          onPrevious={() => changeType('expense')}
+          onNext={() => changeType('income')}
+        >
+          {errors.category && (
+            <Text fz={13} mb={6} role="alert" style={{ color: 'var(--expense)' }}>{errors.category}</Text>
+          )}
+          <div className="category-grid" role="radiogroup" aria-label="カテゴリ">
+            {categoryNames.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="radio"
+                aria-checked={name === category}
+                className="category-chip"
+                onClick={() => changeCategory(name)}
+              >
+                <span
+                  aria-hidden
+                  style={{ width: 8, height: 8, borderRadius: '50%', background: getColor(name, isDark), flexShrink: 0 }}
+                />
+                <span>{name}</span>
+              </button>
+            ))}
+          </div>
 
-  const handleMobileCalendarChange = (date: Date) => {
-    form.setFieldValue('date', date);
-    setSelectedDate(date);
-    setMobileCalendarOpened(false);
-  };
+          <div style={{ borderTop: '1px solid var(--hairline)', marginTop: 12 }}>
+            {subcategoryNames.length > 0 && (
+              <RowSelect label="サブカテゴリ" value={subcategory} options={subcategoryNames} onChange={setSubcategory} />
+            )}
+            {type === 'expense' && (
+              <RowSelect
+                label="支払方法"
+                value={paymentMethod}
+                options={paymentNames}
+                onChange={(next) => {
+                  setPaymentMethod(next);
+                  setPaymentTouched(true);
+                }}
+              />
+            )}
+            <EntryDateRow value={date} onChange={setDate} isMobile={isMobile} transactions={transactions} />
+            <div className="entry-row">
+              <label className="entry-row-label" htmlFor={memoId}>メモ</label>
+              <textarea
+                id={memoId}
+                ref={memoRef}
+                rows={1}
+                defaultValue={editing?.description ?? ''}
+                data-long={memoLong || undefined}
+                placeholder="店の名前など"
+                onInput={(event) => {
+                  setMemoLong(event.currentTarget.value.length > LONG_MEMO_LENGTH);
+                  fitMemo();
+                }}
+                onFocus={() => setMemoFocused(true)}
+                onBlur={() => setMemoFocused(false)}
+              />
+            </div>
+            {errors.memo && (
+              <Text fz={13} mt={4} role="alert" style={{ color: 'var(--expense)' }}>
+                {errors.memo}
+              </Text>
+            )}
+          </div>
+        </SwipeArea>
+      </div>
+
+      {/* メモを打っている間は OS のキーボードが出るので、テンキーは隠す */}
+      {isMobile && !memoFocused && (
+        // 押しても金額の欄からフォーカスを外さない
+        <div className="keypad" role="group" aria-label="金額のテンキー" onMouseDown={(event) => event.preventDefault()}>
+          {KEYS.map((key) => (
+            <button key={key} type="button" onClick={() => changeAmount((current) => appendDigits(current, key))}>
+              {key}
+            </button>
+          ))}
+          <button type="button" data-plain onClick={() => changeAmount((current) => current.slice(0, -1))}>
+            消す
+          </button>
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        fullWidth
+        h={52}
+        mt={isMobile ? 10 : 16}
+        radius={12}
+        fz={16}
+        loading={saving}
+        style={{ flexShrink: 0 }}
+        // メモから直接押したとき、フォーカスが外れてテンキーが戻る動きで押し損ねないように
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        {editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
+      </Button>
+    </form>
+  );
+};
+
+export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClose, editingTransaction }) => {
+  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
 
   return (
     <Modal
       opened={opened}
       onClose={onClose}
-      title={editingTransaction ? '取引を編集' : '新しい取引を追加'}
-      size={isMobile ? 'full' : 'lg'}
+      withCloseButton={false}
       fullScreen={isMobile}
+      size={460}
       radius={isMobile ? 0 : undefined}
-      styles={{
-        body: {
-          padding: isMobile ? '16px' : undefined,
-        },
-        content: {
-          maxWidth: isMobile ? '100vw' : undefined,
-        }
-      }}
+      padding={0}
+      centered={!isMobile}
+      aria-label={editingTransaction ? '取引を編集' : '取引を追加'}
     >
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        {/* スマホでは左右スワイプでも支出／収入を切り替えられる（タブの並び順と同じ向き） */}
-        <SwipeArea
-          enabled={isMobile ?? false}
-          onPrevious={() => handleSwipeToType('expense')}
-          onNext={() => handleSwipeToType('income')}
-        >
-          <Stack>
-            <SegmentedControl
-              data={[
-                { label: '支出', value: 'expense' },
-                { label: '収入', value: 'income' },
-              ]}
-              key={form.key('type')}
-              {...form.getInputProps('type')}
-              onChange={handleTypeChange}
-              fullWidth
-              size={isMobile ? 'md' : 'sm'}
-              radius={10}
-              styles={{
-                label: {
-                  fontSize: isMobile ? '16px' : undefined,
-                  padding: isMobile ? '12px' : undefined,
-                  minHeight: isMobile ? '48px' : undefined,
-                }
-              }}
-            />
-
-            <NumberInput
-              label="金額"
-              placeholder="金額を入力"
-              min={0}
-              required
-              key={form.key('amount')}
-              {...form.getInputProps('amount')}
-              styles={inputStyles}
-            />
-
-            <ResponsiveSelect
-              label="カテゴリ"
-              placeholder="カテゴリを選択"
-              required
-              data={categoryOptions}
-              value={selectedCategory}
-              onChange={handleCategoryChange}
-              error={form.errors.category}
-            />
-
-            {subcategoryOptions.length > 0 && (
-              <ResponsiveSelect
-                label="サブカテゴリ"
-                placeholder="サブカテゴリを選択（任意）"
-                data={subcategoryOptions}
-                key={form.key('subcategory')}
-                {...form.getInputProps('subcategory')}
-              />
-            )}
-
-            {/* 支払方法は支出の場合のみ表示 */}
-            {selectedType === 'expense' && (
-              <ResponsiveSelect
-                label="支払方法"
-                placeholder="支払方法を選択（任意）"
-                data={paymentMethodOptions}
-                key={form.key('paymentMethod')}
-                {...form.getInputProps('paymentMethod')}
-              />
-            )}
-
-            {isMobile ? (
-              <TextInput
-                label="日付"
-                required
-                value={formatDateJa(selectedDate)}
-                onClick={() => setMobileCalendarOpened(true)}
-                readOnly
-                styles={{
-                  ...inputStyles,
-                  input: {
-                    ...inputStyles.input,
-                    cursor: 'pointer',
-                    backgroundColor: 'var(--app-surface-2)',
-                  },
-                }}
-              />
-            ) : (
-              <DateInput
-                label="日付"
-                required
-                key={form.key('date')}
-                {...form.getInputProps('date')}
-              />
-            )}
-
-            <Textarea
-              label="メモ（任意）"
-              placeholder="メモを入力"
-              key={form.key('description')}
-              {...form.getInputProps('description')}
-              autosize
-              minRows={isMobile ? 2 : 3}
-              maxRows={isMobile ? 4 : 6}
-              styles={textareaStyles}
-            />
-
-            <Group justify="flex-end">
-              <Button variant="light" onClick={onClose}>
-                キャンセル
-              </Button>
-              <Button type="submit" loading={loading}>
-                {editingTransaction ? '更新' : '追加'}
-              </Button>
-            </Group>
-          </Stack>
-        </SwipeArea>
-      </form>
-
-      {/* モバイル専用カレンダー（選択モード） */}
-      <MobileCalendar
-        opened={mobileCalendarOpened}
-        onClose={() => setMobileCalendarOpened(false)}
-        value={selectedDate}
-        onChange={handleMobileCalendarChange}
-        isSelector
-        transactions={transactions}
+      <EntryForm
+        // 開いている取引が変わったら作り直す
+        key={editingTransaction?.id ?? 'new'}
+        onClose={onClose}
+        editing={editingTransaction ?? null}
+        isMobile={isMobile}
       />
     </Modal>
   );

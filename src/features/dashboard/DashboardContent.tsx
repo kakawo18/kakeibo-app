@@ -1,32 +1,22 @@
 /**
  * ホームタブの中身 — 選択中の月を見る画面
  *
- * 【デザインシステム: "Quiet Ledger"】
- * - フラットな面 + ヘアライン境界（グラスモーフィズム廃止）
- * - 数字が主役: ヒーロー収支 → 収入/支出 → KPI → チャート
- * - デザイントークンは globals.css の CSS 変数を参照
+ * 上から、今月あと使えるお金（予算の残りとペース）→ まだ記録していない定期取引 →
+ * 収入・支出・収支 → 支出の内訳 → 貯蓄率などの入り口、の順に並べる。
+ * 「今日いくら使ってよいか」がいちばん上で分かるようにするため。
  *
- * 【構成】
- * 1. 月ナビゲーション
- * 2. 定期取引の通知
- * 3. 収支バンド: 今月の収支（ヒーロー数値）| 収入 | 支出
- * 4. KPIタイル: 貯蓄率 / 獲得ポイント / 年間投資額
- * 5. 毎月の定期取引の合計（KPI と同じ形のタイル。押すと設定タブの内訳へ）
- * 6. チャート: 支出内訳・収入内訳・支出ペース・カテゴリ別推移
- *
- * 表示する数値は useDashboardData、収支バンドは MonthSummaryCard、KPI は KpiTiles（#124）。
- * ヘッダー・タブ・認証ガードは (tabs)/layout.tsx が持つ。
+ * 表示する数値は useDashboardData、見た目は各カードのコンポーネントが持つ（#124）。
+ * 月の切り替え・タブ・追加ボタン・認証ガードは (tabs)/layout.tsx と AppHeader が持つ。
  * 取引の一覧とカレンダーは履歴タブ (/history) にある。
  */
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container, Stack } from '@mantine/core';
+import { Container, Grid, Modal, Paper, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { TransactionForm, AddTransactionFab } from '@/features/transactions';
 import {
   RecurringTransactionNotice,
   RecurringTransactionConfirm,
@@ -34,19 +24,19 @@ import {
 } from '@/features/recurring';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { VersionDisplay } from '@/components/ui/VersionDisplay';
-import { formatMonthLocal } from '@/utils/dateUtils';
+import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
 import { recurringRecordId } from '@/domain/recurring';
 import { RecurringTransaction } from '@/types';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
 import { WriteResult } from '@/data/pendingWrite';
 import { monthNeedsHistory, yearNeedsHistory } from '@/data/transactionWindow';
-import { HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
+import { HistoryLoading, HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
 import { useDashboardData } from './useDashboardData';
-import { MonthSummaryCard } from './MonthSummaryCard';
-import { KpiTiles } from './KpiTiles';
-import { CategoryBreakdown } from './CategoryBreakdown';
-import { LineChart } from './LineChart';
-import { SpendingPaceChart } from './SpendingPaceChart';
+import { BudgetCard } from './BudgetCard';
+import { MonthTotalsCard } from './MonthTotalsCard';
+import { ExpenseBreakdownCard } from './ExpenseBreakdownCard';
+import { CategoryBars } from '@/components/charts/CategoryBars';
+import { StatLinksCard } from './StatLinksCard';
 import { CardRewardsDisplay } from './CardRewardsDisplay';
 import { InvestmentHistoryModal } from './InvestmentHistoryModal';
 import { SavingsRateDetailModal } from './SavingsRateDetailModal';
@@ -56,9 +46,9 @@ import { SavingsRateDetailModal } from './SavingsRateDetailModal';
 // ============================================================
 export function DashboardContent() {
   const { addTransaction, recentFrom } = useTransactions();
-  const { settings, rules } = useSettings();
+  const { rules } = useSettings();
 
-  const [transactionFormOpened, setTransactionFormOpened] = useState(false);
+  const [incomeOpened, setIncomeOpened] = useState(false);
   const [recurringConfirmOpened, setRecurringConfirmOpened] = useState(false);
   const [selectedRecurringTransaction, setSelectedRecurringTransaction] = useState<RecurringTransaction | null>(null);
   const [cardRewardsOpened, setCardRewardsOpened] = useState(false);
@@ -76,11 +66,10 @@ export function DashboardContent() {
   // 表示する数値の組み立ては useDashboardData（計算は src/domain）
   const {
     transactions,
-    selectedMonthData,
-    monthlyComparison,
-    selectedMonthTransactions,
+    budget,
+    pace,
+    overview,
     incomeChartData,
-    expenseChartData,
     savingsData,
     monthlyCardPoints,
     displayRecurringTransactions,
@@ -123,101 +112,125 @@ export function DashboardContent() {
     );
   };
 
-  /** 年間振り返りタブへ。表示中の年をそのまま引き継ぐ */
-  const openAnnualReview = () => router.push(`/review?year=${selectedYear}`);
+  /** その月の、そのカテゴリの取引を履歴で開く */
+  const openCategory = (name: string) =>
+    router.push(`/history?${new URLSearchParams({ month: selectedMonth, category: name })}`);
+
+  const yearLabel = selectedYear === new Date().getFullYear() ? '今年' : `${selectedYear}年`;
+  const monthLabel =
+    selectedMonth === getCurrentMonth() ? '今月' : `${Number(selectedMonth.split('-')[1])}月`;
+
+  const statLinks = [
+    {
+      label: '貯蓄率',
+      period: yearLabel,
+      value: `${savingsData.savingsRate.toFixed(1)}%`,
+      onOpen: () => setSavingsRateDetailOpened(true),
+    },
+    {
+      label: '投資',
+      period: yearLabel,
+      value: `¥${savingsData.investment.toLocaleString()}`,
+      onOpen: () => setInvestmentHistoryOpened(true),
+    },
+    // 読み込み中・失敗・未登録のときは出さない（設定タブで案内する）
+    ...(recurring.loading || recurring.error || recurring.summary.count === 0
+      ? []
+      : [{
+          label: '定期取引',
+          period: '毎月',
+          value: `¥${recurring.summary.total.toLocaleString()}`,
+          onOpen: () => router.push('/settings'),
+        }]),
+    {
+      label: 'カードのポイント',
+      period: monthLabel,
+      value: `${monthlyCardPoints.toLocaleString()}pt`,
+      onOpen: () => setCardRewardsOpened(true),
+    },
+  ];
+
+  // 記録するのは今月の分なので、ほかの月を見ているときは出さない
+  const notice = selectedMonth === getCurrentMonth() && displayRecurringTransactions.length > 0 && (
+    <RecurringTransactionNotice
+      recurringTransactions={displayRecurringTransactions}
+      onRecord={handleRecordRecurringTransaction}
+    />
+  );
+
+  const renderCards = () => {
+    // 過去の分がそろうまでは金額を出さない（未取得を0円に見せない。#125）
+    if (!history.ready) {
+      return (
+        <>
+          <Paper className="ledger-card">
+            <HistoryLoading />
+          </Paper>
+          {notice}
+        </>
+      );
+    }
+    // 使い始め。0円のカードを並べても読むものが無いので、次にすることを案内する
+    if (transactions.length === 0 && history.complete) {
+      return (
+        <>
+          <BudgetCard pace={pace} budget={budget} />
+          {notice}
+          <Paper className="ledger-card" p="lg">
+            <Text className="section-title" mb={6}>最初の取引を記録しましょう</Text>
+            <Text fz={14} c="dimmed">
+              「＋」（パソコンでは右上の「追加」）から、使ったお金を1件入れてみてください。
+              上の「あと使えるお金」が減り、ここに収支と内訳が出ます。月の予算とカテゴリは設定で変えられます。
+            </Text>
+          </Paper>
+        </>
+      );
+    }
+    return (
+      <Grid gutter="md">
+        <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Stack gap="md">
+            <BudgetCard pace={pace} budget={budget} />
+            {notice}
+            <MonthTotalsCard
+              overview={overview}
+              onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
+            />
+          </Stack>
+        </Grid.Col>
+        <Grid.Col span={{ base: 12, sm: 6 }}>
+          <Stack gap="md">
+            <ExpenseBreakdownCard
+              // 月を変えたら「残りも表示」を畳み直す
+              key={selectedMonth}
+              categories={overview.categories}
+              comparedUntilDay={overview.comparedUntilDay}
+              onSelect={openCategory}
+            />
+            <StatLinksCard items={statLinks} />
+          </Stack>
+        </Grid.Col>
+      </Grid>
+    );
+  };
 
   return (
     <Container size="lg">
       {/* 画面のどこを左右にスワイプしても月が変わる（カレンダーと同じ操作感） */}
-      <SwipeArea
-        enabled={isMobile}
-        onPrevious={goPreviousMonth}
-        onNext={goNextMonth}
-      >
-        <Stack gap={isMobile ? 'md' : 'lg'}>
-          {/* 定期取引通知 */}
-          {displayRecurringTransactions.length > 0 && (
-            <RecurringTransactionNotice
-              recurringTransactions={displayRecurringTransactions}
-              onRecord={handleRecordRecurringTransaction}
-            />
-          )}
-
-          {/* ============================================================
-              収支バンド: 今月の収支（ヒーロー）| 収入 | 支出
-              ============================================================ */}
-          <MonthSummaryCard
-            selectedMonthData={selectedMonthData}
-            monthlyComparison={monthlyComparison}
-            onOpenAnnualReview={openAnnualReview}
-            isMobile={Boolean(isMobile)}
-            loading={!history.ready}
-          />
+      <SwipeArea enabled={isMobile} onPrevious={goPreviousMonth} onNext={goNextMonth}>
+        <Stack gap="md">
+          {renderCards()}
           <HistoryPartialNotice complete={history.complete} />
-
-        {history.ready && (
-          <>
-
-        {/* ============================================================
-            KPIタイル
-            ============================================================ */}
-        <KpiTiles
-          savingsData={savingsData}
-          monthlyCardPoints={monthlyCardPoints}
-          // 読み込み中・失敗・未登録のときは出さない（設定タブで案内する）
-          recurringTotal={
-            recurring.loading || recurring.error || recurring.summary.count === 0
-              ? null
-              : recurring.summary.total
-          }
-          isMobile={Boolean(isMobile)}
-          onOpenSavingsRate={() => setSavingsRateDetailOpened(true)}
-          onOpenCardRewards={() => setCardRewardsOpened(true)}
-          onOpenInvestmentHistory={() => setInvestmentHistoryOpened(true)}
-          onOpenRecurring={() => router.push('/settings')}
-        />
-
-        {/* ============================================================
-            チャートセクション
-            （モバイル: タブ切替 / デスクトップ: 2カラム）
-            ============================================================ */}
-        <CategoryBreakdown
-          expenseData={expenseChartData}
-          incomeData={incomeChartData}
-          expenseTotal={selectedMonthData?.expense || 0}
-          incomeTotal={selectedMonthData?.income || 0}
-        />
-
-        <SpendingPaceChart
-          transactions={selectedMonthTransactions}
-          selectedMonth={selectedMonth}
-          budget={settings?.monthlyBudget ?? 100000}
-        />
-          </>
-        )}
-
-        <LineChart
-          title="カテゴリ別支出推移"
-          transactions={transactions}
-        />
-
           <VersionDisplay />
         </Stack>
       </SwipeArea>
 
-      <AddTransactionFab
-        onClick={() => setTransactionFormOpened(true)}
-        hidden={transactionFormOpened}
-      />
-
       {/* ============================================================
           各種モーダル
           ============================================================ */}
-      <TransactionForm
-        opened={transactionFormOpened}
-        onClose={() => setTransactionFormOpened(false)}
-        editingTransaction={null}
-      />
+      <Modal opened={incomeOpened} onClose={() => setIncomeOpened(false)} title={`${monthLabel}の収入の内訳`}>
+        <CategoryBars items={incomeChartData.map(({ name, value }) => ({ name, amount: value }))} />
+      </Modal>
 
       <RecurringTransactionConfirm
         opened={recurringConfirmOpened}

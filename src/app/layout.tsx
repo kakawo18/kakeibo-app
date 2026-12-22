@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_JP } from "next/font/google";
-import "./globals.css";
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
-
+// Mantine より後に読み込む。先に読むと、同じ強さの指定（文字サイズなど）が Mantine に負ける
+import "./globals.css";
 
 import { MantineProvider, createTheme } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
@@ -13,6 +13,15 @@ import { AuthProvider } from '@/contexts/AuthContext';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { TransactionsProvider } from '@/contexts/TransactionsContext';
 import { RecurringTransactionsProvider } from '@/contexts/RecurringTransactionsContext';
+
+/**
+ * 選択欄（Select など）の候補の一覧は、開いたときにだけ作る
+ *
+ * 既定では閉じていても画面に残り、位置の計算が続く。画面の高さが変わったとき（スマホの
+ * アドレスバーの出入りや回転など）に、上と下のどちらに出すかが決まらず描き直しが終わらなくなり、
+ * 設定画面が固まることがあった（@mantine/core 8.1.1）。
+ */
+const comboboxProps = { keepMounted: false };
 
 const theme = createTheme({
   primaryColor: 'indigo',
@@ -80,6 +89,7 @@ const theme = createTheme({
       },
     },
     Select: {
+      defaultProps: { comboboxProps },
       styles: {
         dropdown: {
           border: '1px solid var(--hairline)',
@@ -94,6 +104,7 @@ const theme = createTheme({
     },
     MultiSelect: {
       defaultProps: {
+        comboboxProps,
         radius: 10,
       },
       styles: {
@@ -116,8 +127,7 @@ const theme = createTheme({
     SegmentedControl: {
       styles: {
         root: {
-          background: 'var(--app-surface-2)',
-          border: '1px solid var(--hairline)',
+          background: 'var(--track)',
         },
         indicator: {
           background: 'var(--app-surface)',
@@ -135,6 +145,19 @@ const theme = createTheme({
   },
   // ダーク面をデザイントークン（--app-page / --app-surface）と揃える
   colors: {
+    // 塗りボタンと globals.css の --accent-fill を同じ色にする（ライト = 6 / ダーク = 5）
+    indigo: [
+      '#e9edfd',
+      '#dbe2fc',
+      '#bcc9fa',
+      '#8ea1ff',
+      '#6f88f4',
+      '#4c66e8',
+      '#3e5ee0',
+      '#3452cf',
+      '#2c47b8',
+      '#233a99',
+    ],
     dark: [
       '#f2f3f5', // 0: 最も明るい（テキスト用）
       '#e9ecef', // 1: 明るいテキスト

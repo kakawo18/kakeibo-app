@@ -114,7 +114,7 @@ export interface MonthlyData {
 
 /**
  * グラフデータ
- * 円グラフの表示に使用
+ * 内訳の表示に使用
  */
 export interface ChartData {
   name: string;       // カテゴリ名

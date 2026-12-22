@@ -5,7 +5,7 @@
  * 
  * 【主要な関数】
  * - calculateMonthlyData: 月別の収入・支出・収支を計算
- * - calculateCategoryChartData: 円グラフ用のカテゴリ別データを計算
+ * - calculateCategoryChartData: 内訳用のカテゴリ別データを計算
  * - calculateMonthlyComparison: 前月比較データを計算
  * 
  * 【重要な計算ルール】
@@ -96,9 +96,9 @@ export const calculateMonthlyData = (
 };
 
 /**
- * 円グラフ用のカテゴリ別の金額と割合
+ * 内訳用のカテゴリ別の金額と割合
  *
- * 色は付けない（表示の都合なので画面側 PieChart がテーマに合わせて付ける。#123）
+ * 色は付けない（表示の都合なので画面側 CategoryBars がテーマに合わせて付ける。#123）
  */
 export const calculateCategoryChartData = (
   transactions: Transaction[],
@@ -111,7 +111,7 @@ export const calculateCategoryChartData = (
   transactions
     .filter((t) => t.type === type)
     .forEach((transaction) => {
-      // 支出サマリーカードの金額と円グラフの合計を一致させるため、
+      // 支出の金額と内訳の合計を一致させるため、
       // 集計と同じ除外ルール（投資・立替など）を適用する
       if (type === 'expense' && rules.isExcludedFromExpense(transaction)) return;
       if (type === 'income' && rules.isExcludedFromIncome(transaction)) return;

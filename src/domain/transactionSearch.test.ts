@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { testRules as rules, testSettings, tx } from '@/test/fixtures';
 import { createTransactionRules } from '@/domain/transactionRules';
-import { searchTransactions } from '@/domain/transactionSearch';
+import { findMatchRanges, normalizeForSearch, parseSearchQuery, searchTransactions } from '@/domain/transactionSearch';
 
 const lunch = tx('2025-04-10', 'expense', 1_300, '食費', { subcategory: '外食', description: 'スタバ 渋谷', paymentMethod: '楽天カード' });
 const rent = tx('2026-01-27', 'expense', 80_000, '固定費', { subcategory: '家賃' });
@@ -50,7 +50,54 @@ describe('searchTransactions', () => {
     expect(ids(searchTransactions([old], '食料品', renamedRules))).toEqual([old.id]);
   });
 
+  it('ひらがなとカタカナを区別しない', () => {
+    const ramen = tx('2026-05-01', 'expense', 900, '食費', { description: '豚骨ラーメン' });
+    const udon = tx('2026-05-02', 'expense', 500, '食費', { description: 'はなまるうどん' });
+    expect(ids(searchTransactions([ramen, udon], 'らーめん', rules))).toEqual([ramen.id]);
+    expect(ids(searchTransactions([ramen, udon], 'ウドン', rules))).toEqual([udon.id]);
+  });
+
+  it('空白・中黒・長音やハイフンの書き分けを区別しない', () => {
+    const earphones = tx('2026-05-03', 'expense', 15_000, '趣味', { description: 'Air Pods Pro3' });
+    const conbini = tx('2026-05-04', 'expense', 300, '食費', { description: 'セブン・イレブン' });
+    const tshirt = tx('2026-05-05', 'expense', 2_000, '趣味', { description: 'Tシャツ‐黒' });
+    expect(ids(searchTransactions([earphones, conbini, tshirt], 'airpods', rules))).toEqual([earphones.id]);
+    expect(ids(searchTransactions([earphones, conbini, tshirt], 'セブンイレブン', rules))).toEqual([conbini.id]);
+    expect(ids(searchTransactions([earphones, conbini, tshirt], 'tシャツ-黒', rules))).toEqual([tshirt.id]);
+    expect(normalizeForSearch('ｾﾌﾞﾝ－イレブン')).toBe(normalizeForSearch('せぶんーいれぶん'));
+  });
+
+  it('数字だけの語は金額だけで探し、メモの中の数字には一致させない', () => {
+    const trip = tx('2026-05-06', 'expense', 48_000, '旅行', { description: '旅行 ロッカー300、ラーメン780' });
+    const coin = tx('2026-05-07', 'expense', 300, '食費', { description: 'ガチャ' });
+    expect(ids(searchTransactions([trip, coin], '300', rules))).toEqual([coin.id]);
+    // 数字を含む言葉はメモで探す
+    expect(ids(searchTransactions([trip, coin], 'ロッカー300', rules))).toEqual([trip.id]);
+    expect(parseSearchQuery('¥1,300 らーめん')).toEqual({ textTerms: ['らーめん'], amounts: [1_300] });
+  });
+
   it('空白だけの検索語は何も返さない', () => {
     expect(searchTransactions(all, '  　', rules)).toEqual([]);
+  });
+});
+
+describe('findMatchRanges', () => {
+  const terms = (query: string) => parseSearchQuery(query).textTerms;
+
+  it('表記が違っても、元の文字列での一致した範囲を返す', () => {
+    const text = '旅行 新幹線、ラーメン780、そば';
+    const [range] = findMatchRanges(text, terms('らーめん'));
+    expect(text.slice(...range)).toBe('ラーメン');
+  });
+
+  it('無視した空白をまたいで一致した範囲も返し、重なりはまとめる', () => {
+    const text = 'Air Pods Pro3';
+    expect(findMatchRanges(text, terms('airpods'))).toEqual([[0, 8]]);
+    expect(findMatchRanges(text, terms('air pods'))).toEqual([[0, 3], [4, 8]]);
+    expect(findMatchRanges('ラーメン', terms('ラー ーメン'))).toEqual([[0, 4]]);
+  });
+
+  it('一致が無ければ空', () => {
+    expect(findMatchRanges('うどん', terms('そば'))).toEqual([]);
   });
 });

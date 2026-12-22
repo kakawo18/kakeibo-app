@@ -18,6 +18,7 @@ import { LoginForm } from '@/features/auth';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { AppTabBar } from '@/components/nav/AppTabBar';
 import { RecurringTransactionManager } from '@/features/recurring';
+import { TransactionForm } from '@/features/transactions';
 import { CSVImportExport } from '@/features/import-export';
 import { PWAInstaller } from '@/components/PWAInstaller';
 import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
@@ -105,6 +106,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
     retry: retryTransactions,
   } = useTransactions();
 
+  const [addFormOpened, setAddFormOpened] = useState(false);
   const [recurringManagerOpened, setRecurringManagerOpened] = useState(false);
   const [csvModalOpened, setCsvModalOpened] = useState(false);
 
@@ -151,16 +153,20 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <AppHeader
+        onAddTransaction={() => setAddFormOpened(true)}
         onOpenRecurringManager={() => setRecurringManagerOpened(true)}
         onOpenCsvModal={() => setCsvModalOpened(true)}
       />
-      <AppTabBar />
+      <AppTabBar onAddTransaction={() => setAddFormOpened(true)} />
 
       <SyncStatusBanner />
 
-      <Box className="tab-page" pt="md">
+      <Box className="tab-page" component="main" pt={{ base: 4, sm: 'lg' }}>
         {children}
       </Box>
+
+      {/* 取引の追加はどのタブからでもできる（編集は履歴の画面が開く） */}
+      <TransactionForm opened={addFormOpened} onClose={() => setAddFormOpened(false)} />
 
       <RecurringTransactionManager
         opened={recurringManagerOpened}

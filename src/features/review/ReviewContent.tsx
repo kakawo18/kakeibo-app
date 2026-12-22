@@ -25,7 +25,8 @@ import { AnnualIncomeChart } from './AnnualIncomeChart';
 import { AnnualFlowChart } from './AnnualFlowChart';
 import { SavingsRateTrendChart } from './SavingsRateTrendChart';
 import { CumulativeInvestmentChart } from './CumulativeInvestmentChart';
-import { PieChartBody } from '@/components/charts/PieChart';
+import { CategoryBars } from '@/components/charts/CategoryBars';
+import { CategoryTrendChart } from './CategoryTrendChart';
 import { NetIncomeAllocation } from './NetIncomeAllocation';
 import { CategoryYoYChart } from './CategoryYoYChart';
 import { MonthlyBreakdown } from './MonthlyBreakdown';
@@ -189,7 +190,7 @@ export const ReviewContent = () => {
         <Paper className="ledger-card" p="lg">
           <Text className="section-title" mb={6}>額面の推定について</Text>
           {/* 長い説明は畳んでおく（振り返りの本題はグラフなので） */}
-          <Spoiler maxHeight={40} showLabel="続きを読む" hideLabel="閉じる">
+          <Spoiler maxHeight={51} showLabel="続きを読む" hideLabel="閉じる">
             <Text size="xs" c="dimmed">
               このアプリが記録しているのは口座に入った金額（手取り）だけなので、額面は税と社会保険料から
               逆算した概算です。協会けんぽ・一般の事業・40歳未満・扶養なしを前提に、健康保険・厚生年金・
@@ -214,6 +215,8 @@ export const ReviewContent = () => {
             <CumulativeInvestmentChart data={cumulativeInvestment} />
           </Grid.Col>
         </Grid>
+
+        <CategoryTrendChart title="カテゴリ別支出推移" transactions={transactions} />
 
         {/* ここから選択した1年の詳細。固定ヘッダーの下に隠れないよう余白を取って止める */}
         <Group
@@ -276,14 +279,21 @@ export const ReviewContent = () => {
 
         {selectedSummary && <NetIncomeAllocation summary={selectedSummary} />}
 
-        {/* 年間合計は桁が多く中央に収まらないため、中央を塗りつぶした円グラフにする。
-            年単位はカテゴリ数が多く引き出し線ラベルが重なるので、扇の数に上限を置く */}
         <Paper className="ledger-card" p="lg">
           <Text className="section-title" mb="xs">{selectedYear}年 カテゴリ別支出の内訳</Text>
-          {/* 幅の広い画面で円が中央にぽつんと残らないよう、描画幅を絞る */}
-          <Box maw={560} mx="auto">
-            <PieChartBody data={categoryExpense} variant="pie" maxSlices={6} />
-          </Box>
+          {categoryExpense.length === 0 ? (
+            <Text fz={14} c="dimmed" ta="center" py="lg">この年の支出はありません</Text>
+          ) : (
+            <CategoryBars
+              // 年を変えたら「残りも表示」を畳み直す
+              key={selectedYear}
+              items={categoryExpense.map(({ name, value, percentage }) => ({
+                name,
+                amount: value,
+                detail: `${percentage.toFixed(1)}%`,
+              }))}
+            />
+          )}
         </Paper>
 
         <CategoryYoYChart

@@ -167,7 +167,8 @@ export const RecurringSummarySection = () => {
         </div>
         <Button
           variant="light"
-          size="xs"
+          size="sm"
+              h={40}
           leftSection={<IconRepeat size={14} />}
           onClick={() => setManagerOpened(true)}
           style={{ flexShrink: 0 }}

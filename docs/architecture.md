@@ -21,17 +21,17 @@ src/
 │   └── globals.css     # デザイントークン（CSS 変数）と "Quiet Ledger" スタイル
 ├── features/           # 機能ごとの画面（#124）。外からは各機能の index.ts だけを import する
 │   ├── auth/           # LoginForm
-│   ├── dashboard/      # ホーム: DashboardContent・useDashboardData（表示する数値の組み立て）・MonthSummaryCard・KpiTiles・内訳/ペース/推移グラフ・KPI の詳細モーダル
-│   ├── transactions/   # 取引の入力フォーム・一覧・行・カレンダー・追加ボタン（ホームと履歴で使う）
+│   ├── dashboard/      # ホーム: DashboardContent・useDashboardData（表示する数値の組み立て）・BudgetCard（予算の残りとペース）・MonthTotalsCard・ExpenseBreakdownCard・StatLinksCard・詳細モーダル
+│   ├── transactions/   # 取引の入力フォーム（追加は (tabs)/layout.tsx、編集は履歴が開く）・一覧・絞り込み・行・カレンダー
 │   ├── recurring/      # 定期取引の管理・登録・記録の確認・通知
 │   ├── review/         # 年間振り返りの各セクションとグラフ
 │   ├── settings/       # 設定ページの各セクション（カテゴリ/支払方法/予算）
 │   ├── import-export/  # CSV の書き出し・取り込み
 │   └── claude-connect/ # Claude 連携の同意画面
 ├── components/         # 共通 UI（特定の機能に依存しない）
-│   ├── charts/         # PieChart（ホームと振り返りで使う）
+│   ├── charts/         # CategoryBars（カテゴリ別の横棒。ホームと振り返りで使う）
 │   ├── forms/          # ResponsiveSelect（モバイルはネイティブ select）・formStyles
-│   ├── nav/            # タブ定義・タブバー・共通ヘッダー
+│   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
 │   ├── ui/             # MonthNav, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
 │   └── PWAInstaller.tsx
 ├── config/             # defaultSettings.ts（新規/既存ユーザーの初期設定）, colorPalette.ts
@@ -41,7 +41,7 @@ src/
 ├── lib/                # firebase.ts（初期化・エミュレータ接続）
 ├── types/              # index.ts（取引・集計）, settings.ts（ユーザー設定・役割）
 ├── server/             # サーバー専用（Claude 連携）: Admin SDK・uid で絞った読み出し・MCP のツール・認可サーバー
-├── domain/             # 会計の計算: transactionRules, calculations, annualSummary, budget, cardRewards, categorySettings, recurring, tax/
+├── domain/             # 会計の計算: transactionRules, calculations, monthOverview（予算の残り・前月との差）, annualSummary, budget, paymentSuggestion, cardRewards, categorySettings, recurring, tax/
 └── utils/              # 汎用処理: dateUtils, validation
 ```
 
@@ -71,12 +71,12 @@ app ─→ features ─→ components（共通 UI）
 
 - `src/app/`: ルーティング・レイアウト・Provider の配置・機能の組み立てだけ。画面の中身は features から import する
 - `src/features/<機能>/`: 機能ごとの画面と表示用フック。機能の外からは `@/features/<機能>`（index.ts）だけを参照し、中のファイルを直接参照しない。機能の中では相対パスで参照する。機能どうしの参照は dashboard → transactions / recurring のみ（循環なし。`npx madge --circular` で確認）
-- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・円グラフ・フォーム部品など）。特定の機能に依存しない
+- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・横棒グラフ・フォーム部品など）。特定の機能に依存しない
 - 上の3つの規則（features の公開窓口・components の独立・domain の独立）は ESLint の `no-restricted-imports` で検査している
 - `src/domain/`: 会計の計算（役割による判定・月次/年次の集計・カード還元・額面の推定・カテゴリの改名とアーカイブ）。React・Next・Firebase・Mantine にも、画面・Context・データアクセスにも依存しない。取引・設定・対象期間・基準日はすべて引数で受け取る。ESLint の `no-restricted-imports` で検査している
 - `src/data/`: Firestore の読み書きと保存形式・CSV の変換。domain を使ってよい（CSV の取り込みで取引タイプを導出するなど）
 - `src/contexts/`: ユーザーごとの状態と購読の開始・解除。data と domain を使う
-- 表示の都合（色・書式）は画面側。例えば円グラフの色は `calculateCategoryChartData` では付けず、`PieChart` がテーマに合わせて付ける
+- 表示の都合（色・書式）は画面側。例えば内訳の棒の色は `calculateCategoryChartData` では付けず、`CategoryBars` がテーマに合わせて付ける
 - 月の収支は `MonthlyData.net`（収入 − 支出）、年間振り返りの「手元に残った額」は `remaining`（収入 − 支出 − 投資）。どちらも口座残高ではない（以前はどちらも `balance` という名前だった）
 
 ユーザー操作 → コンポーネント → Context（の mutation メソッド）→ Repository（`src/data/*Repository.ts`）→ Firestore → リアルタイムリスナー → Context 更新 → 再レンダリング。
@@ -129,19 +129,22 @@ app（route.ts・oauth/authorize/page.tsx）─→ server ─→ data（変換�
 ## ナビゲーション
 
 タブの定義は `src/components/nav/tabs.ts` の配列が唯一の情報源。増やすときはここに足す。
-`AppTabBar` はモバイル（下部固定バー）とデスクトップ（ヘッダー直下の横並び）の両方を描画し、
+モバイルは月の切り替えと「⋮」だけの上の帯（`AppHeader`）と下部固定バー（`AppTabBar`。中央が追加ボタン）、
+デスクトップはタブ・月の切り替え・追加ボタンを並べた1行（`AppHeader`）で、
 **出し分けは JS のメディアクエリではなく CSS**（Mantine の `hiddenFrom` / `visibleFrom`）で行う。
 `useMediaQuery` は初回レンダリングで `undefined` を返すため、モバイルで一瞬デスクトップ用の
 タブ列が見えてしまうのを避けている。
 
-z-index は ヘッダー / タブバー = 100、取引追加の FAB = 150、Mantine のモーダル = 200。
-タブバーの高さは `--tabbar-height` で定義し、FAB の位置と `.tab-page` の下余白が参照する。
+z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
+タブバーの高さは `--tabbar-height` で定義し、`.tab-page` の下余白が参照する。
 
 ## デザインシステム "Quiet Ledger"
 
 - フラットな面 + ヘアライン境界。グラデーションやグラスモーフィズムは使わない。
-- デザイントークンは `globals.css` の CSS 変数（面 `--app-surface`、インク `--ink-1/2/3`、境界 `--hairline`、セマンティック色 `--income` / `--expense` / `--accent`、角丸・影スケール）。ライト/ダーク両対応。
+- デザイントークンは `globals.css` の CSS 変数（面 `--app-surface`、インク `--ink-1/2/3`、境界 `--hairline`、セマンティック色 `--income` / `--expense` / `--accent`（文字・線）/ `--accent-fill`（白い文字を載せる塗り）、角丸・影スケール）。ライト/ダーク両対応。
 - カードは `.ledger-card` クラス。
+- `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
+- `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなることがある（@mantine/core 8.1.1）。
 
 ## PWA / モバイル最適化
 

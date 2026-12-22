@@ -10,34 +10,30 @@ import { useMemo } from 'react';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
-import { calculateMonthlyData, calculateCategoryChartData, calculateMonthlyComparison } from '@/domain/calculations';
+import { calculateCategoryChartData } from '@/domain/calculations';
+import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
+import { calculateMonthOverview, calculateMonthPace } from '@/domain/monthOverview';
 import { calculateYearlySavings } from '@/domain/annualSummary';
 import { calculateMonthlyCardRewards } from '@/domain/cardRewards';
-import { getPreviousMonthFromCurrent, formatMonthLocal } from '@/utils/dateUtils';
+import { formatMonthLocal } from '@/utils/dateUtils';
 
 export const useDashboardData = (selectedMonth: string, selectedYear: number) => {
   const { transactions } = useTransactions();
-  const { rules, paymentMethods } = useSettings();
+  const { rules, settings, paymentMethods } = useSettings();
+  const budget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;
   const { getActiveRecurringTransactions, shouldShowRecurringTransaction } = useRecurringTransactions();
 
-  const monthlyData = useMemo(() => calculateMonthlyData(transactions, rules), [transactions, rules]);
-
-  const selectedMonthData = useMemo(() =>
-    monthlyData.find(data => data.month === selectedMonth),
-    [monthlyData, selectedMonth]
+  // 予算の残りと支出のペース
+  const pace = useMemo(
+    () => calculateMonthPace(transactions, selectedMonth, budget, rules),
+    [transactions, selectedMonth, budget, rules]
   );
 
-  const previousMonthData = useMemo(() => {
-    const previousMonth = getPreviousMonthFromCurrent(selectedMonth);
-    return monthlyData.find(data => data.month === previousMonth);
-  }, [monthlyData, selectedMonth]);
-
-  const monthlyComparison = useMemo(() => {
-    // 前月データが存在しない（データ範囲外の）月では「前月比 +100%」のような
-    // 意味のない比較を出さない
-    if (!selectedMonthData || !previousMonthData) return null;
-    return calculateMonthlyComparison(selectedMonthData, previousMonthData);
-  }, [selectedMonthData, previousMonthData]);
+  // 収入・支出・収支、カテゴリ別の支出と、前月との差
+  const overview = useMemo(
+    () => calculateMonthOverview(transactions, selectedMonth, rules),
+    [transactions, selectedMonth, rules]
+  );
 
   const selectedMonthTransactions = useMemo(() =>
     transactions.filter(t => formatMonthLocal(t.date) === selectedMonth),
@@ -46,11 +42,6 @@ export const useDashboardData = (selectedMonth: string, selectedYear: number) =>
 
   const incomeChartData = useMemo(() =>
     calculateCategoryChartData(selectedMonthTransactions, 'income', rules),
-    [selectedMonthTransactions, rules]
-  );
-
-  const expenseChartData = useMemo(() =>
-    calculateCategoryChartData(selectedMonthTransactions, 'expense', rules),
     [selectedMonthTransactions, rules]
   );
 
@@ -72,11 +63,10 @@ export const useDashboardData = (selectedMonth: string, selectedYear: number) =>
 
   return {
     transactions,
-    selectedMonthData,
-    monthlyComparison,
-    selectedMonthTransactions,
+    budget,
+    pace,
+    overview,
     incomeChartData,
-    expenseChartData,
     savingsData,
     monthlyCardPoints,
     displayRecurringTransactions,

@@ -369,11 +369,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           {/* 行の描画は履歴タブと同じ TransactionRow を使う（見た目を揃えるため） */}
           {selectedDayTransactions.length > 0 ? (
             <Stack gap={0}>
-              {selectedDayTransactions.map((t) => (
+              {selectedDayTransactions.map((t, index) => (
                 <TransactionRow
                   key={t.id}
                   transaction={t}
                   onEdit={onEditTransaction ?? (() => {})}
+                  divided={index > 0}
                 />
               ))}
             </Stack>

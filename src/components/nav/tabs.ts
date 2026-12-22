@@ -5,10 +5,10 @@
  * 順序がそのまま表示順（モバイルの下部バー / デスクトップの上部タブ）になる。
  */
 import {
-  IconChartHistogram,
+  IconAdjustmentsHorizontal,
+  IconChartBar,
   IconHome,
-  IconListDetails,
-  IconSettings,
+  IconList,
   type Icon,
 } from '@tabler/icons-react';
 
@@ -16,17 +16,15 @@ export interface TabDefinition {
   href: string;
   label: string;
   icon: Icon;
-  /** 取引を追加する FAB を出すタブか（振り返り・設定では文脈に合わない） */
-  showAddButton: boolean;
   /** 表示中の月(?month=)を持つタブか。この印が付いたタブ同士では月を引き継ぐ */
   carriesMonth: boolean;
 }
 
 export const TABS: TabDefinition[] = [
-  { href: '/', label: 'ホーム', icon: IconHome, showAddButton: true, carriesMonth: true },
-  { href: '/history', label: '履歴', icon: IconListDetails, showAddButton: true, carriesMonth: true },
-  { href: '/review', label: '振り返り', icon: IconChartHistogram, showAddButton: false, carriesMonth: false },
-  { href: '/settings', label: '設定', icon: IconSettings, showAddButton: false, carriesMonth: false },
+  { href: '/', label: 'ホーム', icon: IconHome, carriesMonth: true },
+  { href: '/history', label: '履歴', icon: IconList, carriesMonth: true },
+  { href: '/review', label: '振り返り', icon: IconChartBar, carriesMonth: false },
+  { href: '/settings', label: '設定', icon: IconAdjustmentsHorizontal, carriesMonth: false },
 ];
 
 /**

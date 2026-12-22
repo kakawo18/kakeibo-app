@@ -13,17 +13,24 @@
   /* インク */
   --ink-1: #16181d;
   --ink-2: #5c6270;
-  --ink-3: #8b919e;
+  --ink-3: #6b7180;
 
   /* 境界 */
   --hairline: rgba(15, 23, 42, 0.08);
   --hairline-strong: rgba(15, 23, 42, 0.14);
 
   /* セマンティックカラー（検証済みパレット） */
-  --income: #0f9b6c;
+  --income: #0b7a55;
   --expense: #e34948;
-  --accent: #4c6ef5;
-  --accent-soft: rgba(76, 110, 245, 0.10);
+  /* --accent は文字・線・選択の枠、--accent-fill は白い文字を載せる塗り */
+  --accent: #3e5ee0;
+  --accent-fill: #3e5ee0;
+  --accent-soft: #e9edfd;
+
+  /* 棒グラフの下地 */
+  --track: #eef0f4;
+  /* テンキーのキーなど、カードの上に置く淡い面 */
+  --key: #f5f6f8;
 
   /* チャート用グリッド */
   --grid-line: #e7e8ec;
@@ -42,8 +49,8 @@
      スワイプ操作を誤爆するため、ラベルの下に余白を空ける。
      --tabbar-height はバー全体の高さで、FAB の位置と本文の下余白がこれを参照する。
      バーはモバイルにしか出ないので、既定は 0 にして下のメディアクエリで与える */
-  --tabbar-content-height: 56px;
-  --tabbar-bottom-gap: 12px;
+  --tabbar-content-height: 64px;
+  --tabbar-bottom-gap: 10px;
   --tabbar-height: 0px;
 
   /* 角丸スケール: カード > 内側タイル > コントロール */
@@ -66,15 +73,19 @@
 
   --ink-1: #f2f3f5;
   --ink-2: #b8bcc4;
-  --ink-3: #82868f;
+  --ink-3: #9a9ea7;
 
   --hairline: rgba(255, 255, 255, 0.08);
   --hairline-strong: rgba(255, 255, 255, 0.16);
 
   --income: #1db584;
   --expense: #e66767;
-  --accent: #6b83f7;
-  --accent-soft: rgba(107, 131, 247, 0.14);
+  --accent: #8ea1ff;
+  --accent-fill: #4c66e8;
+  --accent-soft: #272c47;
+
+  --track: #303137;
+  --key: #2a2b30;
 
   --grid-line: #2c2d32;
 
@@ -117,14 +128,15 @@ body {
 /* ============================================================
    Mantine 変数のマッピング（ライト/ダーク共通で面・境界を統一）
    ============================================================ */
-:root {
-  --mantine-color-body: var(--app-page);
-}
-
-[data-mantine-color-scheme="dark"] {
+/* Mantine は :root[data-mantine-color-scheme] に既定値を書き込むので、それより強い指定にする */
+html:root[data-mantine-color-scheme] {
   --mantine-color-body: var(--app-page);
   --mantine-color-text: var(--ink-1);
-  --mantine-color-dimmed: var(--ink-3);
+  --mantine-color-dimmed: var(--ink-2);
+}
+
+html:root[data-mantine-color-scheme="dark"] {
+  --mantine-color-body: var(--app-page);
   --mantine-color-default: var(--app-surface);
   --mantine-color-default-hover: var(--app-surface-2);
   --mantine-color-default-border: var(--hairline-strong);
@@ -143,10 +155,11 @@ body {
   background-color: var(--app-surface);
 }
 
-[data-mantine-color-scheme="dark"] .mantine-Input-input,
-[data-mantine-color-scheme="dark"] .mantine-Select-input,
-[data-mantine-color-scheme="dark"] .mantine-NativeSelect-input,
-[data-mantine-color-scheme="dark"] .mantine-Textarea-input {
+/* 枠の無い入力欄（variant="unstyled"。月の切り替えなど）には面も枠も付けない */
+[data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-Input-input,
+[data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-Select-input,
+[data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-NativeSelect-input,
+[data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-Textarea-input {
   background-color: var(--app-surface);
   color: var(--ink-1);
   border-color: var(--hairline-strong);
@@ -188,25 +201,19 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: color-mix(in srgb, var(--app-page) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--hairline);
+  padding-top: env(safe-area-inset-top);
+  background: var(--app-page);
 }
 
-/* デスクトップのタブ列（ヘッダー直下に貼り付く） */
-.app-subnav {
-  position: sticky;
-  top: 52px; /* .app-header の高さ */
-  z-index: 100;
-  background: color-mix(in srgb, var(--app-page) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--hairline);
+@media (min-width: 768px) {
+  .app-header {
+    border-bottom: 1px solid var(--hairline);
+  }
 }
 
 /* モバイルの下部タブバー
    z-index はヘッダーと同格の 100。モーダル(200)より下にする理由は上と同じ。
+   下の文字が透けて読みにくくなるので、面は不透明にする。
    safe-area の分だけ内側に余白を足し、iOS のホームインジケータにラベルが被らないようにする */
 .app-tabbar {
   position: fixed;
@@ -214,12 +221,21 @@ body {
   right: 0;
   bottom: 0;
   z-index: 100;
-  background: color-mix(in srgb, var(--app-page) 92%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--app-surface);
   border-top: 1px solid var(--hairline);
   /* ホームインジケータからタップ領域を離す */
   padding-bottom: calc(var(--tabbar-bottom-gap) + env(safe-area-inset-bottom));
+}
+
+.app-tabbar-add {
+  width: 56px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--accent-fill);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* タブ配下ページの下余白。モバイルは固定タブバーの分だけ余分に空ける
@@ -230,18 +246,18 @@ body {
 
 /* カード見出し（カード左上のタイトル） */
 .section-title {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  line-height: 1.4;
   color: var(--ink-1);
 }
 
-/* 小型ラベル（KPI名・列見出しなど、値の上に置く控えめな見出し） */
+/* 小型ラベル（値の上に置く控えめな見出し） */
 .overline-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink-2);
 }
 
 /* 数値のタブラー表示（金額の桁ブレ防止）
@@ -260,9 +276,280 @@ body {
   opacity: 0.72;
 }
 
+/* 横に流れる絞り込みチップの列。画面の端まで流れるよう、余白の分だけ外へ広げる */
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(var(--mantine-spacing-md) * -1);
+  padding-inline: var(--mantine-spacing-md);
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-chip {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--app-surface);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed='true'] {
+  border: 2px solid var(--accent);
+  padding: 0 17px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.filter-chip:focus-visible {
+  border-radius: 999px;
+}
+
+/* ============================================================
+   取引の入力フォーム
+   上（種別・金額）と下（テンキー・保存）を固定し、間だけをスクロールさせる
+   ============================================================ */
+.entry-form {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--app-surface);
+  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+}
+
+.entry-form[data-desktop] {
+  height: auto;
+  max-height: 88dvh;
+  padding: 16px 20px 20px;
+}
+
+.entry-form-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 選んだチップの枠が切れないように */
+  padding: 2px;
+}
+
+.entry-amount {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink-1);
+}
+
+/* 入力欄の幅を中の数字に合わせ、「¥」と一緒に中央へ置く */
+.entry-amount-field {
+  display: inline-grid;
+}
+
+.entry-amount-field > * {
+  grid-area: 1 / 1;
+  font: inherit;
+  font-size: 48px !important;
+  line-height: 1.2;
+  letter-spacing: inherit;
+}
+
+.entry-amount-field > span {
+  visibility: hidden;
+  white-space: pre;
+  padding-right: 4px;
+}
+
+.entry-amount-field > input {
+  /* 入力欄そのものの既定の幅で広がらないようにする（幅は上の span が決める） */
+  width: 0;
+  min-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  caret-color: var(--accent);
+}
+
+.entry-amount-field > input:focus-visible {
+  outline: none;
+}
+
+.entry-amount-field > input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.5;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.category-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--app-surface);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.category-chip > span:last-child {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.category-chip[aria-checked='true'] {
+  border: 2px solid var(--accent);
+  padding: 3px 4px;
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.category-chip:focus-visible {
+  border-radius: 10px;
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 15px;
+}
+
+.entry-row:focus-within {
+  border-bottom-color: var(--accent);
+}
+
+/* 入力中であることは行の下線で示す（枠はスクロール領域の端で切れるため） */
+.entry-row select:focus-visible,
+.entry-row textarea:focus-visible {
+  outline: none;
+}
+
+.entry-row > .entry-row-label {
+  flex-shrink: 0;
+  color: var(--ink-2);
+}
+
+.entry-row select,
+.entry-row textarea {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-1);
+  font-family: inherit;
+  text-align: right;
+}
+
+.entry-row select {
+  height: 48px;
+  appearance: none;
+  -webkit-appearance: none;
+  text-align-last: right;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.entry-row select[data-empty] {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.entry-row select option {
+  color: var(--ink-1);
+  background: var(--app-surface);
+}
+
+.entry-row textarea {
+  resize: none;
+  padding: 12px 0;
+  line-height: 1.5;
+}
+
+/* 内訳を書いた長いメモは、右寄せだと行頭がそろわず読みにくい */
+.entry-row textarea[data-long] {
+  text-align: left;
+}
+
+.entry-row textarea::placeholder {
+  color: var(--ink-3);
+}
+
+.entry-date {
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.entry-date:last-child {
+  padding-right: 0;
+}
+
+.entry-date[aria-pressed='true'] {
+  color: var(--ink-1);
+  font-weight: 700;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.keypad > button {
+  height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: var(--key);
+  color: var(--ink-1);
+  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.keypad > button:active {
+  background: var(--accent-soft);
+}
+
+.keypad > button[data-plain] {
+  background: transparent;
+  font-size: 16px;
+}
+
 /* 台帳リストの行: ホバーで面をわずかに持ち上げる */
 .ledger-row {
-  border-radius: 8px;
   transition: background-color 0.12s ease;
 }
 
@@ -411,4 +698,12 @@ a,
 [role='button']:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* 検索結果で、メモ・支払方法の一致した部分 */
+mark.search-hit {
+  background: var(--accent-soft);
+  color: var(--ink-1);
+  border-radius: 2px;
+  padding: 0 1px;
 }
