@@ -3,20 +3,22 @@
 /**
  * 全タブ共通のヘッダー
  *
- * モバイル: 月の切り替え（月を持たないタブでは画面の名前）と「⋮」の1行だけ。
- * デスクトップ: ブランド・タブ・月の切り替え・追加ボタン・「⋮」を1行に並べる。
+ * モバイル: 見ている月（月を持たないタブでは画面の名前）の見出しだけ。固定せず、中身と一緒に流れる。
+ * デスクトップ: タブ・月の切り替え・追加ボタン・「⋮」を1行に並べる。
  *
  * 出し分けは JS のメディアクエリではなく CSS（hiddenFrom / visibleFrom）で行う。
  * useMediaQuery は初回の描画で undefined になり、一瞬だけ別の幅の見た目が出るため。
  * 表示していないほうは display:none なので、支援技術からも見えない。
  *
- * 履歴のリストとカレンダーの切り替えもここに置く。表示の種類は URL の ?view=calendar に持つ。
+ * デスクトップでは履歴のリストとカレンダーの切り替えもここに置く。表示の種類は URL の ?view=calendar に持つ。
  */
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Anchor, Box, Button, Container, Group, Text, UnstyledButton } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
+import dayjs from 'dayjs';
+import { useSelectedMonth } from '@/hooks/useSelectedMonth';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { TABS, findActiveTab, tabHref } from './tabs';
 import { AppMenu, AppMenuProps } from './AppMenu';
@@ -54,6 +56,11 @@ const HistoryViewLink = ({ params }: { params: URLSearchParams }) => {
   );
 };
 
+const MonthTitle = () => {
+  const { selectedMonth } = useSelectedMonth();
+  return <>{dayjs(`${selectedMonth}-01`).format('YYYY年M月')}</>;
+};
+
 const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchParams | null }) => {
   const pathname = usePathname() ?? '/';
   const activeTab = findActiveTab(pathname);
@@ -62,18 +69,15 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
   const viewLink = activeTab?.href === '/history' && params ? <HistoryViewLink params={params} /> : null;
 
   return (
-    <Box className="app-header" component="header">
-      {/* モバイル */}
-      <Group hiddenFrom="sm" justify="space-between" wrap="nowrap" h={52} pl={showMonth ? 4 : 16} pr={4} gap={0}>
-        {showMonth ? <MonthNav /> : <Text fw={700} fz={18}>{activeTab?.label}</Text>}
-        <Group gap={0} wrap="nowrap">
-          {viewLink}
-          <AppMenu {...props} />
-        </Group>
-      </Group>
+    <>
+      {/* モバイル。ここは読むだけで、操作は下のタブバーと PageControls に置く */}
+      <Text component="h1" className="page-heading" hiddenFrom="sm">
+        {showMonth ? <MonthTitle /> : activeTab?.label}
+      </Text>
 
       {/* デスクトップ */}
-      <Container size="lg" visibleFrom="sm">
+      <Box className="app-header" component="header" visibleFrom="sm">
+        <Container size="lg">
         <Group justify="space-between" wrap="nowrap" h={60} gap="sm">
           <Group gap={2} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
             {TABS.map((tab) => {
@@ -115,8 +119,9 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
             <AppMenu {...props} />
           </Group>
         </Group>
-      </Container>
-    </Box>
+        </Container>
+      </Box>
+    </>
   );
 };
 

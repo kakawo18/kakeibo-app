@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Modal, Stack, Card, Text, Group, Box, Divider, SimpleGrid } from '@mantine/core';
+import { Stack, Card, Text, Group, Box, Divider, SimpleGrid } from '@mantine/core';
+import { DetailModal } from '@/components/ui/DetailModal';
 import { IconTrendingUp } from '@tabler/icons-react';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -176,7 +177,7 @@ const SavingsRateDetailModalContent: React.FC<{ transactions: Transaction[]; yea
 };
 
 export const SavingsRateDetailModal: React.FC<SavingsRateDetailModalProps> = ({ opened, onClose, transactions, year }) => (
-  <Modal
+  <DetailModal
     opened={opened}
     onClose={onClose}
     title={
@@ -190,5 +191,5 @@ export const SavingsRateDetailModal: React.FC<SavingsRateDetailModalProps> = ({ 
   >
     {/* Mantine の Modal は閉じると中身をアンマウントする。閉じているあいだは全取引の集計を走らせない */}
     <SavingsRateDetailModalContent transactions={transactions} year={year} />
-  </Modal>
+  </DetailModal>
 );

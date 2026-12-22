@@ -252,6 +252,23 @@ const EntryForm = ({
     }
   };
 
+  const typeSwitch = (
+    <SegmentedControl
+      data={[
+        { label: '支出', value: 'expense' },
+        { label: '収入', value: 'income' },
+      ]}
+      value={type}
+      onChange={(value) => changeType(value as TransactionKind)}
+      aria-label="種別"
+      radius={10}
+      w={isMobile ? '100%' : 176}
+      mx="auto"
+      fullWidth
+      styles={{ label: { height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+    />
+  );
+
   return (
     <form
       className="entry-form"
@@ -259,37 +276,15 @@ const EntryForm = ({
       onSubmit={handleSubmit}
       noValidate
     >
-      {/* 種別 */}
-      <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center' }}>
-        <ActionIcon variant="subtle" color="gray" size={44} c="var(--ink-1)" ml={-10} onClick={onClose} aria-label="閉じる">
-          <IconX size={22} />
-        </ActionIcon>
-        <SegmentedControl
-          data={[
-            { label: '支出', value: 'expense' },
-            { label: '収入', value: 'income' },
-          ]}
-          value={type}
-          onChange={(value) => changeType(value as TransactionKind)}
-          aria-label="種別"
-          radius={10}
-          w={176}
-          mx="auto"
-          fullWidth
-          styles={{ label: { height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
-        />
-        {editing && (
-          <ActionIcon
-            variant="subtle"
-            color="red"
-            size={44}
-            onClick={() => confirmDelete(editing.id, onClose)}
-            aria-label="この取引を削除"
-          >
-            <IconTrash size={20} />
+      {/* デスクトップの上端。モバイルでは親指の届くテンキーの周りに置く */}
+      {!isMobile && (
+        <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center' }}>
+          <ActionIcon variant="subtle" color="gray" size={44} c="var(--ink-1)" ml={-10} onClick={onClose} aria-label="閉じる">
+            <IconX size={22} />
           </ActionIcon>
-        )}
-      </div>
+          {typeSwitch}
+        </div>
+      )}
 
       {/* 金額 */}
       <div className="entry-amount" onClick={() => document.getElementById(amountId)?.focus()}>
@@ -394,6 +389,19 @@ const EntryForm = ({
                 {errors.memo}
               </Text>
             )}
+            {editing && (
+              <Button
+                variant="subtle"
+                color="red"
+                fullWidth
+                h={48}
+                mt={4}
+                leftSection={<IconTrash size={18} />}
+                onClick={() => confirmDelete(editing.id, onClose)}
+              >
+                この取引を削除
+              </Button>
+            )}
           </div>
         </SwipeArea>
       </div>
@@ -401,7 +409,9 @@ const EntryForm = ({
       {/* メモを打っている間は OS のキーボードが出るので、テンキーは隠す */}
       {isMobile && !memoFocused && (
         // 押しても金額の欄からフォーカスを外さない
-        <div className="keypad" role="group" aria-label="金額のテンキー" onMouseDown={(event) => event.preventDefault()}>
+        <div onMouseDown={(event) => event.preventDefault()}>
+          <div style={{ padding: '8px 0' }}>{typeSwitch}</div>
+          <div className="keypad" role="group" aria-label="金額のテンキー">
           {KEYS.map((key) => (
             <button key={key} type="button" onClick={() => changeAmount((current) => appendDigits(current, key))}>
               {key}
@@ -410,23 +420,29 @@ const EntryForm = ({
           <button type="button" data-plain onClick={() => changeAmount((current) => current.slice(0, -1))}>
             消す
           </button>
+          </div>
         </div>
       )}
 
-      <Button
-        type="submit"
-        fullWidth
-        h={52}
-        mt={isMobile ? 10 : 16}
-        radius={12}
-        fz={16}
-        loading={saving}
-        style={{ flexShrink: 0 }}
-        // メモから直接押したとき、フォーカスが外れてテンキーが戻る動きで押し損ねないように
-        onMouseDown={(event) => event.preventDefault()}
-      >
-        {editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
-      </Button>
+      <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginTop: isMobile ? 10 : 16 }}>
+        {isMobile && (
+          <ActionIcon variant="default" w={52} h={52} radius={12} c="var(--ink-1)" onClick={onClose} aria-label="閉じる">
+            <IconX size={22} />
+          </ActionIcon>
+        )}
+        <Button
+          type="submit"
+          h={52}
+          radius={12}
+          fz={16}
+          loading={saving}
+          style={{ flex: 1, minWidth: 0 }}
+          // メモから直接押したとき、フォーカスが外れてテンキーが戻る動きで押し損ねないように
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
+        </Button>
+      </div>
     </form>
   );
 };

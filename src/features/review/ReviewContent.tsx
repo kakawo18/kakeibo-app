@@ -30,6 +30,7 @@ import { CategoryTrendChart } from './CategoryTrendChart';
 import { NetIncomeAllocation } from './NetIncomeAllocation';
 import { CategoryYoYChart } from './CategoryYoYChart';
 import { MonthlyBreakdown } from './MonthlyBreakdown';
+import { PageControls } from '@/components/nav/PageControls';
 import { HistoryLoading, HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
 
 interface ReviewTileProps {
@@ -156,8 +157,8 @@ export const ReviewContent = () => {
     <Container size="lg">
       <Stack gap="md">
         <HistoryPartialNotice complete={history.complete} />
-        {/* ページの先頭から、詳しく見たい年を選んで下の詳細へ移れる */}
-        <Paper className="ledger-card" px="md" py="sm">
+        {/* ページの先頭から、詳しく見たい年を選んで下の詳細へ移れる（モバイルは画面の下の PageControls） */}
+        <Paper className="ledger-card" px="md" py="sm" visibleFrom="sm">
           <Group wrap="nowrap" gap="xs">
             <Select
               data={yearOptions}
@@ -224,7 +225,7 @@ export const ReviewContent = () => {
           justify="space-between"
           align="center"
           mt="xs"
-          style={{ scrollMarginTop: 72 }}
+          style={{ scrollMarginTop: isMobile ? 'calc(8px + env(safe-area-inset-top))' : 72 }}
         >
           <Text className="section-title">{selectedYear}年を詳しく見る</Text>
           <Select
@@ -233,8 +234,9 @@ export const ReviewContent = () => {
             onChange={handleYearChange}
             size="sm"
             w={120}
+            visibleFrom="sm"
             allowDeselect={false}
-            searchable={!isMobile}
+            searchable
             aria-label="表示する年"
           />
         </Group>
@@ -304,6 +306,31 @@ export const ReviewContent = () => {
 
         <MonthlyBreakdown year={selectedYear} details={monthlyDetails} />
       </Stack>
+
+      <PageControls>
+        <Select
+          data={yearOptions}
+          value={String(selectedYear)}
+          onChange={(value) => {
+            handleYearChange(value);
+            scrollToDetail();
+          }}
+          w={116}
+          allowDeselect={false}
+          aria-label="詳しく見る年"
+          comboboxProps={{ position: 'top-start', keepMounted: false }}
+          styles={{ input: { height: 44, minHeight: 44, fontWeight: 700 } }}
+        />
+        <Button
+          variant="light"
+          h={44}
+          onClick={scrollToDetail}
+          rightSection={<IconArrowDown size={16} />}
+          style={{ flex: 1 }}
+        >
+          この年を詳しく見る
+        </Button>
+      </PageControls>
     </Container>
   );
 };

@@ -6,14 +6,14 @@
  * 「今日いくら使ってよいか」がいちばん上で分かるようにするため。
  *
  * 表示する数値は useDashboardData、見た目は各カードのコンポーネントが持つ（#124）。
- * 月の切り替え・タブ・追加ボタン・認証ガードは (tabs)/layout.tsx と AppHeader が持つ。
+ * タブ・追加ボタン・認証ガードと、デスクトップの月の切り替えは (tabs)/layout.tsx と AppHeader が持つ。
  * 取引の一覧とカレンダーは履歴タブ (/history) にある。
  */
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container, Grid, Modal, Paper, Stack, Text } from '@mantine/core';
+import { Button, Container, Grid, Paper, Stack, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -22,6 +22,9 @@ import {
   RecurringTransactionConfirm,
   useRecurringSummary,
 } from '@/features/recurring';
+import { PageControls } from '@/components/nav/PageControls';
+import { DetailModal } from '@/components/ui/DetailModal';
+import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { VersionDisplay } from '@/components/ui/VersionDisplay';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
@@ -57,7 +60,7 @@ export function DashboardContent() {
 
   const isMobile = useMediaQuery('(max-width: 768px)');
   const router = useRouter();
-  const { selectedMonth, selectedYear, goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const { selectedMonth, selectedYear, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const recurring = useRecurringSummary();
 
   // ------------------------------------------------------------
@@ -225,12 +228,21 @@ export function DashboardContent() {
         </Stack>
       </SwipeArea>
 
+      <PageControls>
+        <MonthNav />
+        {selectedMonth !== getCurrentMonth() && (
+          <Button variant="subtle" h={44} px="sm" onClick={() => setMonth(getCurrentMonth())}>
+            今月に戻る
+          </Button>
+        )}
+      </PageControls>
+
       {/* ============================================================
           各種モーダル
           ============================================================ */}
-      <Modal opened={incomeOpened} onClose={() => setIncomeOpened(false)} title={`${monthLabel}の収入の内訳`}>
+      <DetailModal opened={incomeOpened} onClose={() => setIncomeOpened(false)} title={`${monthLabel}の収入の内訳`}>
         <CategoryBars items={incomeChartData.map(({ name, value }) => ({ name, amount: value }))} />
-      </Modal>
+      </DetailModal>
 
       <RecurringTransactionConfirm
         opened={recurringConfirmOpened}

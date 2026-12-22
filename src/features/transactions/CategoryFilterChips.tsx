@@ -16,9 +16,11 @@ interface CategoryFilterChipsProps {
   transactions: Transaction[];
   value: TransactionFilter;
   onChange: (filter: TransactionFilter) => void;
+  /** 横に流さず、折り返して全部見せる（モバイルのシート用） */
+  wrap?: boolean;
 }
 
-export const CategoryFilterChips = ({ transactions, value, onChange }: CategoryFilterChipsProps) => {
+export const CategoryFilterChips = ({ transactions, value, onChange, wrap = false }: CategoryFilterChipsProps) => {
   const { rules } = useSettings();
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +62,7 @@ export const CategoryFilterChips = ({ transactions, value, onChange }: CategoryF
   );
 
   return (
-    <div className="filter-chips" role="group" aria-label="絞り込み" ref={rowRef} style={{ position: 'relative' }}>
+    <div className="filter-chips" data-wrap={wrap || undefined} role="group" aria-label="絞り込み" ref={rowRef} style={{ position: 'relative' }}>
       {chip('all', 'すべて', value === null, null)}
       {hasBothKinds && chip('kind:expense', '支出', selectedKind === 'expense', { kind: 'expense' })}
       {hasBothKinds && chip('kind:income', '収入', selectedKind === 'income', { kind: 'income' })}

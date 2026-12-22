@@ -49,11 +49,11 @@ export const test = base.extend<{ account: TestAccount; isMobile: boolean }>({
 export { expect };
 
 /**
- * ログイン後の画面（ヘッダーのメニュー）が出るまで待つ。
+ * ログイン後の画面（タブのナビゲーション）が出るまで待つ。
  * ログイン直後は取引と設定を読み込み、端末のキャッシュを用意するまで中身を出さないので、長めに待つ
  */
 export const expectSignedIn = async (page: Page) => {
-  await expect(page.getByRole('button', { name: 'メニュー' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('navigation', { name: 'メインナビゲーション' })).toBeVisible({ timeout: 30_000 });
 };
 
 /**

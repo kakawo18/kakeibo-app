@@ -3,7 +3,7 @@
 /**
  * 毎月の定期取引の合計と内訳
  *
- * - useRecurringSummary: 合計の取得。ホームは KPI タイルと同じ形で合計だけを出す（dashboard の KpiTiles）
+ * - useRecurringSummary: 合計の取得。ホームは合計だけを出す（dashboard の StatLinksCard）
  * - RecurringSummarySection: 設定タブの上部。合計・支出/投資の内訳・カテゴリごとの一覧と管理画面への導線
  *
  * 合計は有効な定期取引だけ（1か月分）。集計は src/domain/recurring.ts の summarizeRecurring。

@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Modal, Stack, Card, Text, Group, Box, Divider, Badge } from '@mantine/core';
+import { Stack, Card, Text, Group, Box, Divider, Badge } from '@mantine/core';
+import { DetailModal } from '@/components/ui/DetailModal';
 import { IconCoins } from '@tabler/icons-react';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -132,7 +133,7 @@ const InvestmentHistoryModalContent: React.FC<{ transactions: Transaction[]; yea
 };
 
 export const InvestmentHistoryModal: React.FC<InvestmentHistoryModalProps> = ({ opened, onClose, transactions, year }) => (
-  <Modal
+  <DetailModal
     opened={opened}
     onClose={onClose}
     title={
@@ -146,5 +147,5 @@ export const InvestmentHistoryModal: React.FC<InvestmentHistoryModalProps> = ({ 
   >
     {/* Mantine の Modal は閉じると中身をアンマウントする。閉じているあいだは全取引の集計を走らせない */}
     <InvestmentHistoryModalContent transactions={transactions} year={year} />
-  </Modal>
+  </DetailModal>
 );

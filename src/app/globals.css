@@ -47,10 +47,13 @@
   /* 下部タブバー。アイコン行の高さと、その下に確保する余白を分けて持つ。
      iOS のホームインジケータ（画面下端のバー）にタップ領域が近すぎると
      スワイプ操作を誤爆するため、ラベルの下に余白を空ける。
-     --tabbar-height はバー全体の高さで、FAB の位置と本文の下余白がこれを参照する。
+     --tabbar-height はバー全体の高さで、操作の列の位置と本文の下余白がこれを参照する。
      バーはモバイルにしか出ないので、既定は 0 にして下のメディアクエリで与える */
-  --tabbar-content-height: 64px;
-  --tabbar-bottom-gap: 10px;
+  --tabbar-content-height: 60px;
+  /* ホームインジケータのある端末ではその高さ（34px）、無い端末では 8px */
+  --tabbar-bottom-gap: max(8px, env(safe-area-inset-bottom));
+  /* タブバーの上に置く操作の列（PageControls） */
+  --page-controls-height: 52px;
   --tabbar-height: 0px;
 
   /* 角丸スケール: カード > 内側タイル > コントロール */
@@ -104,9 +107,7 @@
 
 @media (max-width: 768px) {
   :root {
-    --tabbar-height: calc(
-      var(--tabbar-content-height) + var(--tabbar-bottom-gap) + env(safe-area-inset-bottom)
-    );
+    --tabbar-height: calc(var(--tabbar-content-height) + var(--tabbar-bottom-gap));
   }
 }
 
@@ -123,6 +124,9 @@ body {
   background-color: var(--app-page);
   color: var(--ink-1);
   min-height: 100vh;
+  /* 横向きにしたとき、カメラの切り欠きに中身が隠れないように */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* ============================================================
@@ -150,8 +154,8 @@ html:root[data-mantine-color-scheme="dark"] {
   background-color: var(--app-surface);
 }
 
-[data-mantine-color-scheme="dark"] .mantine-Modal-content,
-[data-mantine-color-scheme="dark"] .mantine-Modal-header {
+html .mantine-Modal-content,
+html .mantine-Modal-header {
   background-color: var(--app-surface);
 }
 
@@ -224,7 +228,47 @@ html:root[data-mantine-color-scheme="dark"] {
   background: var(--app-surface);
   border-top: 1px solid var(--hairline);
   /* ホームインジケータからタップ領域を離す */
-  padding-bottom: calc(var(--tabbar-bottom-gap) + env(safe-area-inset-bottom));
+  padding-bottom: var(--tabbar-bottom-gap);
+}
+
+/* モバイルの見出し（見ている月・画面の名前）。固定しないので、読み進めると流れて画面が広く使える */
+.page-heading {
+  margin: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 18px 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+}
+
+/* 検索は月に関係なく全期間が対象なので、月の見出しを隠す */
+body:has([data-searching]) .page-heading {
+  visibility: hidden;
+  height: calc(12px + env(safe-area-inset-top));
+  padding: 0;
+}
+
+/* タブバーのすぐ上に固定する、画面ごとの操作（PageControls） */
+.page-controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--tabbar-height);
+  z-index: 100;
+  height: var(--page-controls-height);
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--app-surface);
+  border-top: 1px solid var(--hairline);
+}
+
+.page-control-icon {
+  width: clamp(40px, 12vw, 48px);
+  height: 44px;
 }
 
 .app-tabbar-add {
@@ -242,6 +286,92 @@ html:root[data-mantine-color-scheme="dark"] {
    （--tabbar-height はバー全体の高さ。デスクトップでは 0） */
 .tab-page {
   padding-bottom: calc(var(--tabbar-height) + 32px);
+}
+
+@media (max-width: 768px) {
+  .tab-page:has(.page-controls) {
+    padding-bottom: calc(var(--tabbar-height) + var(--page-controls-height) + 24px);
+  }
+
+  /* 時計の下を中身が通っても読めるよう、上端の余白だけ面で覆う（高さは通常 0） */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    z-index: 100;
+    background: var(--app-page);
+  }
+
+  /* 通知が下の操作とタブバーに重ならないようにする */
+  .mantine-Notifications-root[data-position^='bottom'] {
+    bottom: calc(var(--tabbar-height) + var(--page-controls-height) + 8px);
+  }
+
+  /* ---- モーダル ----
+     小さいモーダルは画面の下から出し、ボタンを親指の届く所に置く。
+     全画面のモーダルは、保存などのボタンの列（.modal-actions）を画面の下に固定する */
+  .mantine-Modal-root:not([data-full-screen]) .mantine-Modal-inner {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .mantine-Modal-root:not([data-full-screen]) .mantine-Modal-content {
+    flex: 0 0 100%;
+    max-height: calc(92dvh - env(safe-area-inset-top));
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mantine-Modal-root[data-full-screen] .mantine-Modal-header {
+    padding-top: calc(var(--mb-padding, 16px) + env(safe-area-inset-top));
+  }
+
+  .mantine-Modal-root[data-full-screen] .mantine-Modal-content:has(.modal-actions) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mantine-Modal-root[data-full-screen] .mantine-Modal-body:has(.modal-actions),
+  .mantine-Modal-root[data-full-screen] .mantine-Modal-body:has(.modal-actions) > form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mantine-Modal-root[data-full-screen] .mantine-Modal-body:has(.modal-actions) .mantine-Stack-root:has(> .modal-actions) {
+    flex: 1;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto -16px -16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: var(--app-surface);
+    border-top: 1px solid var(--hairline);
+  }
+
+  /* 下端の余白はボタンの列が持つ。中身の側に残すと、列の下に中身がはみ出して見える */
+  .mantine-Modal-root:not([data-full-screen]) .mantine-Modal-content:has(.modal-actions) {
+    padding-bottom: 0;
+  }
+
+  .mantine-Modal-root:not([data-full-screen]) .modal-actions {
+    margin-top: 16px;
+  }
+
+  .modal-actions > .mantine-Button-root {
+    flex: 1;
+    height: 48px;
+  }
+
+  .mantine-Modal-body .mantine-Button-root {
+    min-height: 44px;
+  }
 }
 
 /* カード見出し（カード左上のタイトル） */
@@ -286,6 +416,13 @@ html:root[data-mantine-color-scheme="dark"] {
   padding-inline: var(--mantine-spacing-md);
 }
 
+.filter-chips[data-wrap] {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+
 .filter-chips::-webkit-scrollbar {
   display: none;
 }
@@ -318,7 +455,7 @@ html:root[data-mantine-color-scheme="dark"] {
 
 /* ============================================================
    取引の入力フォーム
-   上（種別・金額）と下（テンキー・保存）を固定し、間だけをスクロールさせる
+   上（金額）と下（種別・テンキー・保存）を固定し、間だけをスクロールさせる
    ============================================================ */
 .entry-form {
   display: flex;

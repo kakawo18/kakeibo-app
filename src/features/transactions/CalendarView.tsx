@@ -9,6 +9,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   ActionIcon,
+  Button,
   Box,
   Group,
   SimpleGrid,
@@ -33,9 +34,9 @@ export interface CalendarViewProps {
   onEditTransaction?: (transaction: Transaction) => void;
   /** true なら日付タップで即 onChange（取引フォームの日付選択用） */
   isSelector?: boolean;
-  /** 月の見出しと前後ボタンを出すか。ページ側に月ナビがある場合は false */
+  /** 月と前後ボタンの列を下に出すか。ページ側に月ナビがある場合は false */
   showHeader?: boolean;
-  /** 指定すると見出し左に閉じるボタンを出す（モーダル用） */
+  /** 指定すると月の切り替えの横に閉じるボタンを出す（モーダル用） */
   onClose?: () => void;
   /** グリッドを親の高さいっぱいに広げる（モーダル用） */
   fillHeight?: boolean;
@@ -152,36 +153,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     <Box
       style={
         fillHeight
-          ? { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--app-page)' }
+          ? { height: '100dvh', display: 'flex', flexDirection: 'column', background: 'var(--app-page)' }
           : undefined
       }
     >
-      {/* 見出し + 曜日 */}
-      <Box px={showHeader ? 'md' : 0} pt={showHeader ? 'md' : 0} pb="xs">
-        {showHeader && (
-          <Group justify="space-between" align="center" mb="xs">
-            {onClose ? (
-              <ActionIcon variant="subtle" color="gray" onClick={onClose} size="lg" aria-label="閉じる">
-                <IconX size={20} />
-              </ActionIcon>
-            ) : (
-              <Box w={34} />
-            )}
-            <Group gap={4}>
-              <Text size="lg" fw={400} c="dimmed">{currentMonth.year()}年</Text>
-              <Text size="xl" fw={700}>{currentMonth.format('M')}月</Text>
-            </Group>
-            <Group gap={0}>
-              <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => handleMonthChange('prev')} aria-label="前の月へ">
-                <IconChevronLeft size={20} />
-              </ActionIcon>
-              <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => handleMonthChange('next')} aria-label="次の月へ">
-                <IconChevronRight size={20} />
-              </ActionIcon>
-            </Group>
-          </Group>
-        )}
-
+      {/* 曜日 */}
+      <Box pt={fillHeight ? 'calc(12px + env(safe-area-inset-top))' : 0} pb="xs">
         <SimpleGrid cols={7} spacing={0}>
           {WEEKDAYS.map((day, index) => (
             <Text
@@ -258,7 +235,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   justifyContent: 'flex-start',
                   padding: 4,
                   opacity: inCurrentMonth ? 1 : 0.35,
-                  minHeight: fillHeight ? 80 : 62,
+                  minHeight: fillHeight ? 56 : 62,
                 }}
               >
                 <Text
@@ -305,6 +282,29 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           })}
         </SimpleGrid>
       </motion.div>
+      {/* 月の切り替えと閉じるボタン。親指の届く画面の下に置く */}
+      {showHeader && (
+        <Group
+          justify="space-between"
+          wrap="nowrap"
+          px="xs"
+          pt={6}
+          pb="calc(6px + env(safe-area-inset-bottom))"
+        >
+          <Group gap={0} wrap="nowrap">
+            <ActionIcon variant="subtle" color="gray" c="var(--ink-1)" onClick={() => handleMonthChange('prev')} size={48} aria-label="前の月へ">
+              <IconChevronLeft size={20} />
+            </ActionIcon>
+            <Text fz={18} fw={700} w={112} ta="center" aria-live="polite">{currentMonth.format('YYYY年M月')}</Text>
+            <ActionIcon variant="subtle" color="gray" c="var(--ink-1)" onClick={() => handleMonthChange('next')} size={48} aria-label="次の月へ">
+              <IconChevronRight size={20} />
+            </ActionIcon>
+          </Group>
+          {onClose && (
+            <Button variant="default" h={48} onClick={onClose}>閉じる</Button>
+          )}
+        </Group>
+      )}
       {/* 日別の内訳。カレンダーに被せず、その下に並べる。
           画面下から出すシートにすると月の後半が隠れて選べなかったため。 */}
       {!isSelector && detailVisible && (

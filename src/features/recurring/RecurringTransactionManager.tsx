@@ -159,6 +159,8 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
                       <ActionIcon
                         variant="light"
                         color="blue"
+                        size={44}
+                        aria-label={`${transaction.name}を編集`}
                         onClick={() => handleEdit(transaction)}
                       >
                         <IconEdit size={16} />
@@ -166,6 +168,8 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
                       <ActionIcon
                         variant="light"
                         color="red"
+                        size={44}
+                        aria-label={`${transaction.name}を削除`}
                         onClick={() => handleDelete(transaction)}
                       >
                         <IconTrash size={16} />
@@ -186,13 +190,12 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
             ))
           )}
 
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={handleAdd}
-            fullWidth
-          >
-            新しい定期取引を追加
-          </Button>
+          <Group justify="flex-end" className="modal-actions">
+            <Button variant="default" onClick={onClose}>閉じる</Button>
+            <Button leftSection={<IconPlus size={16} />} onClick={handleAdd}>
+              新しく追加
+            </Button>
+          </Group>
         </Stack>
       </Modal>
 

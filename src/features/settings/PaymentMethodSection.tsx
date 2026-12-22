@@ -167,7 +167,7 @@ const PaymentMethodEditor: React.FC<Omit<PaymentMethodEditModalProps, 'opened'>>
           </Group>
         </div>
 
-        <Group justify="flex-end" mt="sm">
+        <Group justify="flex-end" mt="sm" className="modal-actions">
           <Button variant="light" onClick={onClose}>キャンセル</Button>
           <Button onClick={handleSave}>{method ? '更新' : '追加'}</Button>
         </Group>

@@ -3,6 +3,7 @@
  *
  * 機能の外（app や他の機能）からはここだけを import する。中のファイルを直接参照しない。
  */
+export { AppSection } from './AppSection';
 export { BudgetSection } from './BudgetSection';
 export { GrossEstimateSection } from './GrossEstimateSection';
 export { CategorySection } from './CategorySection';

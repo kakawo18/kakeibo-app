@@ -256,7 +256,7 @@ const CategoryEditor: React.FC<
           </Stack>
         </div>
 
-        <Group justify="flex-end" mt="sm">
+        <Group justify="flex-end" mt="sm" className="modal-actions">
           <Button variant="light" onClick={onClose}>キャンセル</Button>
           <Button onClick={handleSave} data-testid="category-save">
             {category ? '更新' : '追加'}
