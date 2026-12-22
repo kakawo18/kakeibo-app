@@ -115,12 +115,11 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-noto-sans-jp);
-  --font-mono: var(--font-geist-mono);
 }
 
 /* 基本スタイル */
 body {
-  font-family: var(--font-noto-sans-jp), var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-noto-sans-jp), system-ui, sans-serif;
   background-color: var(--app-page);
   color: var(--ink-1);
   min-height: 100vh;
@@ -323,6 +322,27 @@ body:has([data-searching]) .page-heading {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  /* 下へ引いて閉じられることを示すつまみ（AppModal） */
+  .mantine-Modal-root[data-sheet] .mantine-Modal-header {
+    padding-top: 22px;
+  }
+
+  .mantine-Modal-root[data-sheet] .mantine-Modal-header::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 999px;
+    background: var(--hairline-strong);
+  }
+
+  .mantine-Modal-root[data-sheet] .mantine-Modal-content {
+    overscroll-behavior: contain;
+  }
+
   .mantine-Modal-root[data-full-screen] .mantine-Modal-header {
     padding-top: calc(var(--mb-padding, 16px) + env(safe-area-inset-top));
   }
@@ -353,6 +373,8 @@ body:has([data-searching]) .page-heading {
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     background: var(--app-surface);
     border-top: 1px solid var(--hairline);
+    /* シートの高さが端数のとき、下の端に中身が1pxだけのぞくのを隠す */
+    box-shadow: 0 2px 0 var(--app-surface);
   }
 
   /* 下端の余白はボタンの列が持つ。中身の側に残すと、列の下に中身がはみ出して見える */
@@ -391,10 +413,10 @@ body:has([data-searching]) .page-heading {
 }
 
 /* 数値のタブラー表示（金額の桁ブレ防止）
-   数字・ラテン文字は Geist、和文グリフは Noto にフォールバックさせ、
+   数字・ラテン文字は Barlow、和文グリフは Noto にフォールバックさせ、
    金額の字面を締める（和文フォントの数字は字幅が広く間延びするため） */
 .tabular-nums {
-  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -484,7 +506,7 @@ body:has([data-searching]) .page-heading {
   display: flex;
   justify-content: center;
   align-items: baseline;
-  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--ink-1);
@@ -670,7 +692,7 @@ body:has([data-searching]) .page-heading {
   border-radius: 10px;
   background: var(--key);
   color: var(--ink-1);
-  font-family: var(--font-geist-sans), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   cursor: pointer;
@@ -843,4 +865,139 @@ mark.search-hit {
   color: var(--ink-1);
   border-radius: 2px;
   padding: 0 1px;
+}
+
+/* ============================================================
+   グラフ（src/components/charts の自前の SVG）
+   ============================================================ */
+.chart-frame {
+  position: relative;
+  width: 100%;
+  /* 縦のスクロールは画面に任せ、横になぞったときだけグラフが受け取る */
+  touch-action: pan-y;
+  cursor: default;
+}
+
+.chart-frame:focus-visible {
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+.chart-tick,
+.chart-value,
+.chart-note {
+  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  fill: var(--ink-3);
+  user-select: none;
+}
+
+.chart-note {
+  font-size: 13px;
+  fill: var(--ink-2);
+}
+
+.chart-value {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink-1);
+}
+
+.chart-tick[data-selected] {
+  font-weight: 700;
+  fill: var(--ink-1);
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+
+.chart-swatch[data-shape='line'] {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.chart-swatch[data-shape='mark'] {
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+  vertical-align: -1px;
+}
+
+/* 前年比の棒。前年の額は縦の目印で重ねる */
+.yoy-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+}
+
+.yoy-bar-fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.yoy-bar-mark {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 14px;
+  margin-left: -1.5px;
+  border-radius: 1px;
+  background: var(--ink-1);
+  /* 棒と重なっても見分けられるよう、面の色で縁取る */
+  box-shadow: 0 0 0 1.5px var(--app-surface);
+}
+
+/* ============================================================
+   転がる数字（RollingNumber）
+   0〜9 を縦に並べた帯を、見せたい数字の分だけずらす
+   ============================================================ */
+.rolling-number {
+  display: inline-flex;
+  align-items: baseline;
+  line-height: 1.2;
+}
+
+.rolling-char::before {
+  content: attr(data-char);
+}
+
+.rolling-char[data-symbol] {
+  font-size: var(--rolling-symbol-size, 1em);
+}
+
+.rolling-digit {
+  height: 1.2em;
+  overflow: hidden;
+  /* 字間を詰めた数字の横が切れないよう、対応しているブラウザでは縦だけ隠す */
+  overflow: visible clip;
+}
+
+.rolling-digit::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+  display: block;
+  white-space: pre;
+  transform: translateY(calc(var(--digit) * -10%));
+  /* 下の位から順に止まる */
+  transition: transform 700ms cubic-bezier(0.2, 0.9, 0.25, 1) calc(var(--place) * 35ms);
+}
+
+.rolling-number[data-still] .rolling-digit::before {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling-digit::before {
+    transition: none;
+  }
 }

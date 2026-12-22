@@ -15,7 +15,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Box, Group, Text, UnstyledButton } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus } from '@/components/icons';
 import { TABS, TabDefinition, findActiveTab, tabHref } from '@/components/nav/tabs';
 
 interface AppTabBarProps {
@@ -47,7 +47,7 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
           color: active ? 'var(--accent)' : 'var(--ink-2)',
         }}
       >
-        <Icon size={22} stroke={active ? 2.1 : 1.7} />
+        <Icon size={22} weight={active ? 'fill' : 'regular'} />
         <Text fz={11} fw={active ? 700 : 500} style={{ color: 'inherit', lineHeight: 1 }}>
           {tab.label}
         </Text>
@@ -65,7 +65,7 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <span className="app-tabbar-add">
-            <IconPlus size={26} stroke={2.2} />
+            <IconPlus size={26} weight="bold" />
           </span>
         </UnstyledButton>
         {TABS.slice(TABS_BEFORE_ADD).map(renderTab)}

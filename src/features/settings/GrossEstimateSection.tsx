@@ -21,7 +21,7 @@ import {
   Text,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@/components/icons';
 import { useSettings } from '@/contexts/SettingsContext';
 import { GrossEstimateSettings } from '@/types';
 import { validateAmount } from '@/utils/validation';

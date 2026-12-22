@@ -10,7 +10,7 @@ import {
   IconHome,
   IconList,
   type Icon,
-} from '@tabler/icons-react';
+} from '@/components/icons';
 
 export interface TabDefinition {
   href: string;

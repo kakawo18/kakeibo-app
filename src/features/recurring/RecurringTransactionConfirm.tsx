@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Modal,
   Button,
   NumberInput,
   Stack,
@@ -11,6 +10,7 @@ import {
   TextInput,
   Text,
 } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMediaQuery } from '@mantine/hooks';
@@ -166,7 +166,7 @@ export const RecurringTransactionConfirm: React.FC<RecurringTransactionConfirmPr
   if (!transaction) return null;
 
   return (
-    <Modal
+    <AppModal
       opened={opened}
       onClose={onClose}
       title={`${transaction.name}を記録`}
@@ -248,6 +248,6 @@ export const RecurringTransactionConfirm: React.FC<RecurringTransactionConfirmPr
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </AppModal>
   );
 };

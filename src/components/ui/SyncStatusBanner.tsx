@@ -10,7 +10,7 @@
 import { useEffect } from 'react';
 import { Container, Group, Text } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
-import { IconCloudOff, IconCloudUpload } from '@tabler/icons-react';
+import { IconCloudOff, IconCloudUpload } from '@/components/icons';
 import { usePendingWrites, watchPendingWrites } from '@/contexts/pendingWrites';
 
 export const SyncStatusBanner = () => {

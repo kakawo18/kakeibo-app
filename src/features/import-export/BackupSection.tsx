@@ -7,10 +7,11 @@
  * こちらを主なバックアップにする（基本仕様書 15章 #5）。
  */
 import { useState } from 'react';
-import { Alert, Button, FileInput, Group, List, Modal, Stack, Text } from '@mantine/core';
+import { Alert, Button, FileInput, Group, List, Stack, Text } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useNetwork } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconDatabaseExport, IconDatabaseImport, IconFileText } from '@tabler/icons-react';
+import { IconDatabaseExport, IconDatabaseImport, IconFileText } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
@@ -177,7 +178,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
         </Text>
       )}
 
-      <Modal
+      <AppModal
         opened={pending !== null}
         onClose={() => !restoring && setPending(null)}
         title="バックアップから戻す"
@@ -224,7 +225,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
             </Group>
           </Stack>
         )}
-      </Modal>
+      </AppModal>
     </div>
   );
 };

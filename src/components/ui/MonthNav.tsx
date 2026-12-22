@@ -11,7 +11,7 @@
  */
 import { ActionIcon, Group, Select } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
 import { formatMonthLocal, getCurrentMonth, monthOptionsBetween } from '@/utils/dateUtils';

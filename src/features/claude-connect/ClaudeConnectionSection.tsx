@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconPlugConnectedX } from '@tabler/icons-react';
+import { IconPlugConnectedX } from '@/components/icons';
 import dayjs from 'dayjs';
 import { useAuth } from '@/contexts/AuthContext';
 

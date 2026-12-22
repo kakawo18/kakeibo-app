@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Button, Divider, Group, FileInput, Text, Alert, Stack } from '@mantine/core';
 import { DetailModal } from '@/components/ui/DetailModal';
-import { IconDownload, IconUpload, IconFileText } from '@tabler/icons-react';
+import { IconDownload, IconUpload, IconFileText } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {

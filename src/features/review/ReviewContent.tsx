@@ -9,7 +9,7 @@
 import { useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Box, Button, Container, Grid, Group, Paper, Select, SimpleGrid, Spoiler, Stack, Text } from '@mantine/core';
-import { IconArrowDown } from '@tabler/icons-react';
+import { IconArrowDown } from '@/components/icons';
 import { useMediaQuery } from '@mantine/hooks';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -315,7 +315,7 @@ export const ReviewContent = () => {
             handleYearChange(value);
             scrollToDetail();
           }}
-          w={116}
+          w="clamp(104px, 30vw, 116px)"
           allowDeselect={false}
           aria-label="詳しく見る年"
           comboboxProps={{ position: 'top-start', keepMounted: false }}
@@ -325,6 +325,7 @@ export const ReviewContent = () => {
           variant="light"
           h={44}
           onClick={scrollToDetail}
+          px={8}
           rightSection={<IconArrowDown size={16} />}
           style={{ flex: 1 }}
         >

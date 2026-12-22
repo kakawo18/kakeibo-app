@@ -6,8 +6,9 @@
  * 収入の列は押すと内訳を開く（支出の内訳は下のカードにいつも出ている）。
  */
 import { Box, Paper, Text } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons-react';
+import { IconChevronRight } from '@/components/icons';
 import { pressable } from '@/components/ui/pressable';
+import { RollingNumber } from '@/components/ui/RollingNumber';
 import { MonthOverview } from '@/domain/monthOverview';
 
 /** +¥1,200 / -¥1,200 */
@@ -17,6 +18,7 @@ const Column = ({
   label,
   note,
   value,
+  memoryKey,
   diff,
   color,
   onPress,
@@ -24,6 +26,7 @@ const Column = ({
   label: string;
   note?: string;
   value: string;
+  memoryKey: string;
   diff: number | undefined;
   color?: string;
   onPress?: () => void;
@@ -49,7 +52,7 @@ const Column = ({
         color,
       }}
     >
-      {value}
+      <RollingNumber text={value} memoryKey={memoryKey} />
     </Text>
     {diff !== undefined && (
       <Text fz={12} c="dimmed" className="tabular-nums" style={{ letterSpacing: '-0.03em' }}>
@@ -66,10 +69,11 @@ const Column = ({
 
 interface MonthTotalsCardProps {
   overview: MonthOverview;
+  month: string;
   onOpenIncome?: () => void;
 }
 
-export const MonthTotalsCard = ({ overview, onOpenIncome }: MonthTotalsCardProps) => {
+export const MonthTotalsCard = ({ overview, month, onOpenIncome }: MonthTotalsCardProps) => {
   const { totals, diff, comparedUntilDay, categories } = overview;
   // 上の「使った」額と食い違って見えないよう、予算の外の支出を含むことを添える
   const outside = categories.filter((category) => category.outsideBudget);
@@ -87,16 +91,18 @@ export const MonthTotalsCard = ({ overview, onOpenIncome }: MonthTotalsCardProps
           columnGap: 10,
         }}
       >
-        <Column label="収入" value={`¥${totals.income.toLocaleString()}`} diff={diff?.income} onPress={onOpenIncome} />
+        <Column label="収入" value={`¥${totals.income.toLocaleString()}`} memoryKey={`income:${month}`} diff={diff?.income} onPress={onOpenIncome} />
         <Column
           label="支出"
           note={expenseNote}
           value={`¥${totals.expense.toLocaleString()}`}
+          memoryKey={`expense:${month}`}
           diff={diff?.expense}
         />
         <Column
           label="収支"
           value={totals.net === 0 ? '¥0' : signedYen(totals.net)}
+          memoryKey={`net:${month}`}
           diff={diff?.net}
           color={totals.net > 0 ? 'var(--income)' : totals.net < 0 ? 'var(--expense)' : undefined}
         />

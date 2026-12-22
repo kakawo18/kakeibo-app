@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_JP } from "next/font/google";
+import { Barlow, Noto_Sans_JP } from "next/font/google";
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
@@ -27,9 +27,9 @@ const theme = createTheme({
   primaryColor: 'indigo',
   primaryShade: { light: 6, dark: 5 },
   defaultRadius: 'md',
-  fontFamily: 'var(--font-noto-sans-jp), var(--font-geist-sans), system-ui, sans-serif',
+  fontFamily: 'var(--font-noto-sans-jp), system-ui, sans-serif',
   headings: {
-    fontFamily: 'var(--font-noto-sans-jp), var(--font-geist-sans), system-ui, sans-serif',
+    fontFamily: 'var(--font-noto-sans-jp), system-ui, sans-serif',
     fontWeight: '700',
   },
   components: {
@@ -174,14 +174,11 @@ const theme = createTheme({
   },
 });
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// 金額の数字。桁の幅がそろい、細身なので、桁の多い額もスマホの幅に収まる
+const barlow = Barlow({
+  variable: "--font-numeric",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const notoSansJP = Noto_Sans_JP({
@@ -231,7 +228,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${notoSansJP.variable} antialiased`}
+        className={`${barlow.variable} ${notoSansJP.variable} antialiased`}
       >
         <MantineProvider theme={theme} defaultColorScheme="auto">
           <ModalsProvider>

@@ -1,41 +1,17 @@
 'use client';
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  LabelList,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Box, Group, Paper, Stack, Text } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { Group, Paper, Stack, Text } from '@mantine/core';
+import { useChartSelection } from '@/components/charts/ChartFrame';
+import { ChartReadout } from '@/components/charts/ChartReadout';
+import { ColumnChart } from '@/components/charts/ColumnChart';
 import { AnnualSummary } from '@/domain/annualSummary';
 import { AnnualValueColumn, AnnualValueTable } from './AnnualValueTable';
-
-/**
- * ※ Recharts のアニメーションは全チャートで無効にしている。
- * データの件数が変わる再描画（読み込み中の空配列 → 取引到着、年の切り替え）で
- * 補間が破綻し、棒や面が描画されないままになるため。
- */
 
 interface AnnualIncomeChartProps {
   summaries: AnnualSummary[];
 }
 
-/** 年が少ないと棒が極端に太くなって見苦しいので上限を決める */
-const MAX_BAR_SIZE = 56;
-
-/** これを超える本数では棒が細くなり、合計ラベルが隣と重なる */
-const MAX_BARS_WITH_LABEL_MOBILE = 4;
-const MAX_BARS_WITH_LABEL_DESKTOP = 10;
-
-/** 棒の上に出す合計。万円単位に丸めて桁を減らす */
-const formatTotalLabel = (value: number): string =>
-  value > 0 ? `${Math.round(value / 10000).toLocaleString()}万` : '';
+const yen = (value: number) => `¥${value.toLocaleString()}`;
 
 /**
  * 年収の推移
@@ -54,11 +30,7 @@ const formatTotalLabel = (value: number): string =>
  *   そのため額面は収支ではなく「年収」として手取りと並べている。
  */
 export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
-  // 棒が細いとラベルが隣と重なって読めなくなる。金額は下のテーブルで必ず読めるので、
-  // 本数が多いときはラベルを出さない
-  const showTotalLabels =
-    summaries.length <= (isMobile ? MAX_BARS_WITH_LABEL_MOBILE : MAX_BARS_WITH_LABEL_DESKTOP);
+  const { selected, setPicked } = useChartSelection(summaries.length);
 
   if (summaries.length === 0) {
     return (
@@ -86,8 +58,6 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
     合計: summary.estimatedGross + summary.otherIncome,
   });
 
-  const chartData = summaries.map((summary) => ({ year: summary.year, ...valuesOf(summary) }));
-
   const columns: AnnualValueColumn[] = [
     { key: '手取り', label: '手取り', color: 'var(--income)' },
     ...(hasOtherIncome
@@ -104,6 +74,14 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
       : [{ key: '合計', label: '合計(額面)', emphasize: true }]),
   ];
 
+  const allValues = summaries.map(valuesOf);
+  const current = summaries[selected];
+  const readout = columns.map((column) => ({
+    label: column.label,
+    color: column.color,
+    value: yen(allValues[selected][column.key]),
+  }));
+
   return (
     <Paper className="ledger-card" p="lg">
       <Group justify="space-between" mb="md">
@@ -117,91 +95,21 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
         </Stack>
       </Group>
 
-      <Box h={300}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} margin={{ top: 24, right: 16, left: 0, bottom: 5 }}>
-            <CartesianGrid stroke="var(--grid-line)" strokeWidth={1} vertical={false} />
-            <XAxis
-              dataKey="year"
-              tickFormatter={formatYear}
-              tick={{ fontSize: 11, fill: 'var(--ink-3)' }}
-              tickLine={false}
-              axisLine={{ stroke: 'var(--hairline-strong)' }}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: 'var(--ink-3)' }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => `${(value / 10000).toFixed(0)}万`}
-              width={44}
-            />
-            <Tooltip
-              cursor={{ fill: 'var(--accent-soft)' }}
-              labelFormatter={formatYear}
-              formatter={(value: number, name: string) => [`¥${value.toLocaleString()}`, name]}
-              contentStyle={{
-                background: 'var(--app-surface)',
-                border: '1px solid var(--hairline-strong)',
-                borderRadius: '10px',
-                boxShadow: 'var(--shadow-raised)',
-                fontSize: '12px',
-                color: 'var(--ink-1)',
-                padding: '8px 12px',
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--ink-2)' }} iconType="square" />
-            <Bar
-              dataKey="手取り"
-              stackId="income"
-              fill="var(--income)"
-              maxBarSize={MAX_BAR_SIZE}
-              isAnimationActive={false}
-            />
-            {hasOtherIncome && (
-              <Bar
-                dataKey="その他収入"
-                stackId="income"
-                fill="var(--series-other-income)"
-                maxBarSize={MAX_BAR_SIZE}
-                isAnimationActive={false}
-              />
-            )}
-            <Bar
-              dataKey="社会保険料"
-              stackId="income"
-              fill="var(--series-social-insurance)"
-              maxBarSize={MAX_BAR_SIZE}
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="所得税"
-              stackId="income"
-              fill="var(--series-income-tax)"
-              maxBarSize={MAX_BAR_SIZE}
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="住民税"
-              stackId="income"
-              fill="var(--series-resident-tax)"
-              radius={[4, 4, 0, 0]}
-              maxBarSize={MAX_BAR_SIZE}
-              isAnimationActive={false}
-            >
-              {/* 積み上げの一番上に、棒全体の合計（＝額面）を出す */}
-              {showTotalLabels && (
-                <LabelList
-                  dataKey="合計"
-                  position="top"
-                  offset={8}
-                  formatter={formatTotalLabel}
-                  style={{ fontSize: 11, fontWeight: 700, fill: 'var(--ink-2)' }}
-                />
-              )}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </Box>
+      <ChartReadout title={formatYear(current.year)} items={readout} />
+      <ColumnChart
+        labels={summaries.map((summary) => formatYear(summary.year))}
+        stacks={columns
+          .filter((column) => column.color !== undefined)
+          .map((column) => ({
+            label: column.label,
+            color: column.color ?? '',
+            values: allValues.map((values) => values[column.key]),
+          }))}
+        selected={selected}
+        onSelect={setPicked}
+        label="年収の推移のグラフ"
+        valueText={`${formatYear(current.year)} ${readout.map((item) => `${item.label} ${item.value}`).join('、')}`}
+      />
 
       {summaries.some((s) => s.grossSource !== 'estimate') && (
         <Text size="xs" c="dimmed" mt="xs">

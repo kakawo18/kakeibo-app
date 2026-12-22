@@ -177,7 +177,7 @@ export function DashboardContent() {
     if (transactions.length === 0 && history.complete) {
       return (
         <>
-          <BudgetCard pace={pace} budget={budget} />
+          <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
           {notice}
           <Paper className="ledger-card" p="lg">
             <Text className="section-title" mb={6}>最初の取引を記録しましょう</Text>
@@ -193,9 +193,10 @@ export function DashboardContent() {
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, sm: 6 }}>
           <Stack gap="md">
-            <BudgetCard pace={pace} budget={budget} />
+            <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
             {notice}
             <MonthTotalsCard
+ month={selectedMonth}
               overview={overview}
               onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
             />

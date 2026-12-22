@@ -9,7 +9,7 @@ import {
   IconMoon,
   IconRepeat,
   IconSun,
-} from '@tabler/icons-react';
+} from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
 
 export interface AppMenuProps {

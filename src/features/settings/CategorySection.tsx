@@ -29,7 +29,7 @@ import {
   IconTrash,
   IconPlus,
   IconArrowBackUp,
-} from '@tabler/icons-react';
+} from '@/components/icons';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useSettings } from '@/contexts/SettingsContext';

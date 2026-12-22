@@ -19,7 +19,7 @@ import {
   Text,
   useComputedColorScheme,
 } from '@mantine/core';
-import { IconRepeat } from '@tabler/icons-react';
+import { IconRepeat } from '@/components/icons';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { RecurringSummary, summarizeRecurring } from '@/domain/recurring';

@@ -28,7 +28,7 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
-import { IconCalendar, IconFilter, IconList, IconSearch, IconX } from '@tabler/icons-react';
+import { IconCalendar, IconFilter, IconList, IconSearch, IconX } from '@/components/icons';
 import { PageControls } from '@/components/nav/PageControls';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { MonthNav } from '@/components/ui/MonthNav';

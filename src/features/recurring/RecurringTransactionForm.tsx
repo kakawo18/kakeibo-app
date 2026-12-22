@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import {
-  Modal,
   Button,
   NumberInput,
   Stack,
   Group,
   TextInput,
 } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
 import { useMediaQuery } from '@mantine/hooks';
@@ -160,7 +160,7 @@ export const RecurringTransactionForm: React.FC<RecurringTransactionFormProps> =
   };
 
   return (
-    <Modal
+    <AppModal
       opened={opened}
       onClose={onClose}
       title={editingTransaction ? '定期取引を編集' : '新しい定期取引を追加'}
@@ -234,6 +234,6 @@ export const RecurringTransactionForm: React.FC<RecurringTransactionFormProps> =
           </Group>
         </Stack>
       </form>
-    </Modal>
+    </AppModal>
   );
 };
