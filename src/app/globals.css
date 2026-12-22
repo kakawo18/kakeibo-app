@@ -114,12 +114,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-noto-sans-jp);
+  --font-sans: var(--font-latin), var(--font-jp);
 }
 
 /* 基本スタイル */
 body {
-  font-family: var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
   background-color: var(--app-page);
   color: var(--ink-1);
   min-height: 100vh;
@@ -412,11 +412,8 @@ body:has([data-searching]) .page-heading {
   color: var(--ink-2);
 }
 
-/* 数値のタブラー表示（金額の桁ブレ防止）
-   数字・ラテン文字は Barlow、和文グリフは Noto にフォールバックさせ、
-   金額の字面を締める（和文フォントの数字は字幅が広く間延びするため） */
+/* 金額など、縦に並べて桁をそろえる数字 */
 .tabular-nums {
-  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -506,7 +503,7 @@ body:has([data-searching]) .page-heading {
   display: flex;
   justify-content: center;
   align-items: baseline;
-  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--ink-1);
@@ -692,7 +689,7 @@ body:has([data-searching]) .page-heading {
   border-radius: 10px;
   background: var(--key);
   color: var(--ink-1);
-  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   cursor: pointer;
@@ -886,7 +883,7 @@ mark.search-hit {
 .chart-tick,
 .chart-value,
 .chart-note {
-  font-family: var(--font-numeric), var(--font-noto-sans-jp), system-ui, sans-serif;
+  font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   fill: var(--ink-3);

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Noto_Sans_JP } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Sans_JP } from "next/font/google";
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
@@ -27,9 +27,9 @@ const theme = createTheme({
   primaryColor: 'indigo',
   primaryShade: { light: 6, dark: 5 },
   defaultRadius: 'md',
-  fontFamily: 'var(--font-noto-sans-jp), system-ui, sans-serif',
+  fontFamily: 'var(--font-latin), var(--font-jp), system-ui, sans-serif',
   headings: {
-    fontFamily: 'var(--font-noto-sans-jp), system-ui, sans-serif',
+    fontFamily: 'var(--font-latin), var(--font-jp), system-ui, sans-serif',
     fontWeight: '700',
   },
   components: {
@@ -174,17 +174,18 @@ const theme = createTheme({
   },
 });
 
-// 金額の数字。桁の幅がそろい、細身なので、桁の多い額もスマホの幅に収まる
-const barlow = Barlow({
-  variable: "--font-numeric",
+// 数字と英語。日本語と同じ系統の書体で、桁の幅がそろう。
+// 日本語用の書体より先に指定し、日付や件数の数字も金額と同じ見た目にする
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-latin",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
-const notoSansJP = Noto_Sans_JP({
-  variable: "--font-noto-sans-jp",
+const plexSansJP = IBM_Plex_Sans_JP({
+  variable: "--font-jp",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -228,7 +229,7 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body
-        className={`${barlow.variable} ${notoSansJP.variable} antialiased`}
+        className={`${plexSans.variable} ${plexSansJP.variable} antialiased`}
       >
         <MantineProvider theme={theme} defaultColorScheme="auto">
           <ModalsProvider>
