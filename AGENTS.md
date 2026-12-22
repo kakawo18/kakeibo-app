@@ -55,7 +55,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **集計はカテゴリ名ではなく「役割」（`CategoryRole`）で判定する**。投資・立替金・カード引き落とし等の除外判定は `src/domain/transactionRules.ts` の `createTransactionRules` が生成する関数群を使う。カテゴリ名で `if` 分岐しないこと。取引をカテゴリで分類・表示するときは `t.category` ではなく `rules.categoryName(t)` / `rules.chartKey(t)` を使う（改名前の名前を今の名前に読み替える。#97）。
 - **色**: セマンティック色（収入=`--income` / 支出=`--expense` / アクセント=`--accent`。白い文字を載せる塗りは `--accent-fill`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。
-- **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。
+- **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: フラットな面 + ヘアライン境界（グラデーション/グラスモーフィズムは使わない）。カードは `.ledger-card`。
 - **レスポンシブ**: モバイル判定は `useMediaQuery('(max-width: 768px)')` の `isMobile`。この 768px ブレークポイントが全体で共通。

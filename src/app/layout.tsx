@@ -182,9 +182,11 @@ const plexSans = IBM_Plex_Sans({
   weight: ["400", "500", "600", "700"],
 });
 
+// 日本語の書体は太さごとに100個以上のファイルに分かれている。preload を付けると、使わない分まで
+// 起動のたびに全部（約4MB）読んでしまうので外す。画面に出た文字の分だけが読み込まれる
 const plexSansJP = IBM_Plex_Sans_JP({
   variable: "--font-jp",
-  subsets: ["latin"],
+  preload: false,
   weight: ["400", "500", "600", "700"],
 });
 
