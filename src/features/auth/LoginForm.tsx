@@ -6,7 +6,7 @@ import { useForm } from '@mantine/form';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { auth } from '@/lib/firebase';
-import { IconMail, IconLock } from '@tabler/icons-react';
+import { IconMail, IconLock } from '@/components/icons';
 
 /**
  * ユーザー入力起因で発生しうる既知の認証エラーコードとユーザー向けメッセージ。

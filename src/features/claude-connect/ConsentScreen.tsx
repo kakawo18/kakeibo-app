@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Container, Group, List, Loader, Paper, PasswordInput, Stack, Text, Title } from '@mantine/core';
-import { IconCheck, IconLock } from '@tabler/icons-react';
+import { IconCheck, IconLock } from '@/components/icons';
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useAuth } from '@/contexts/AuthContext';
@@ -135,7 +135,7 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
         <Stack gap="lg">
           <Stack gap={6}>
             <Group gap={8}>
-              <IconLock size={20} stroke={1.8} color="var(--accent)" />
+              <IconLock size={20} color="var(--accent)" />
               <Title order={1} size="h3">Claude との接続</Title>
             </Group>
             <Text size="sm" c="dimmed">
@@ -150,7 +150,7 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
             <List
               size="sm"
               spacing={4}
-              icon={<IconCheck size={16} stroke={2} color="var(--income)" />}
+              icon={<IconCheck size={16} weight="bold" color="var(--income)" />}
             >
               <List.Item>取引の検索と、月・年ごとの集計の読み取り</List.Item>
               <List.Item>カテゴリ・支払方法・月間予算・定期取引の読み取り</List.Item>

@@ -17,13 +17,13 @@ import {
   Button,
   ColorSwatch,
   CheckIcon,
-  Modal,
   TextInput,
   NumberInput,
   Switch,
 } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconPencil, IconTrash, IconPlus } from '@tabler/icons-react';
+import { IconPencil, IconTrash, IconPlus } from '@/components/icons';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -57,7 +57,7 @@ const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
   const isMobile = useMediaQuery('(max-width: 768px)');
 
   return (
-    <Modal
+    <AppModal
       opened={opened}
       onClose={onClose}
       title={method ? '支払方法を編集' : '新しい支払方法を追加'}
@@ -72,7 +72,7 @@ const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
         onSave={onSave}
         onClose={onClose}
       />
-    </Modal>
+    </AppModal>
   );
 };
 

@@ -31,6 +31,24 @@ const eslintConfig = [
     },
   },
   {
+    // 見た目の部品は1か所を通して使う。直接使うと、図柄やシートの動きがそこだけそろわなくなる
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/icons.tsx", "src/components/ui/AppModal.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportDeclaration[source.value='@phosphor-icons/react']",
+          message: "アイコンは @/components/icons から import する",
+        },
+        {
+          selector: "ImportDeclaration[source.value='@mantine/core'] > ImportSpecifier[imported.name=/^(Modal|Drawer)$/]",
+          message: "モーダルは @/components/ui/AppModal（見るだけなら DetailModal）を使う",
+        },
+      ],
+    },
+  },
+  {
     // 会計の計算（src/domain）は画面・保存方法から独立させる（#123）。
     // 依存してよいのは @/types・@/utils（日付などの汎用処理）・domain の中だけ
     files: ["src/domain/**/*.ts"],

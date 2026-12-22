@@ -132,3 +132,36 @@ test('スマホでは月の切り替えと絞り込みを画面の下で操作�
   await expect(page.getByText('「食費」だけを表示中')).toBeVisible();
   await expect(page.getByRole('button', { name: '食費 -780円を編集' })).toBeVisible();
 });
+
+test('スマホのシートは下へ引いて閉じられる', async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, 'デスクトップではシートにならない');
+  await signUp(page, account);
+  await page.getByRole('link', { name: '設定' }).click();
+  await page.getByRole('button', { name: 'バックアップ・CSV' }).click();
+  const sheet = page.getByRole('dialog', { name: 'バックアップ・CSV' });
+  await expect(sheet).toBeVisible();
+
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (distance: number) => {
+    // 出てくる動きが終わって、位置が決まってから触る
+    const title = sheet.getByRole('heading', { name: 'バックアップ・CSV' });
+    await title.click({ trial: true });
+    const box = (await title.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 8; step++) {
+      await page.waitForTimeout(30);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (distance * step) / 8 }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+
+  // 少し引いただけなら元に戻る
+  await drag(20);
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeVisible();
+
+  await drag(200);
+  await expect(sheet).toBeHidden();
+});

@@ -7,7 +7,7 @@
 
 - **Next.js 16**（App Router, Turbopack）/ React 19 / TypeScript（strict）
 - **Mantine 8**（UI・フォーム・通知・モーダル）— レイアウトとスタイルは基本 Mantine プロパティで組む
-- **Recharts**（チャート）※ Mantine Charts ではない
+- **チャートは自前の SVG**（`src/components/charts`。`ColumnChart` / `LineChart` / `ChartReadout`）。グラフの部品集は入れない
 - **Firebase**（Auth: メール/パスワードのみ、Firestore）。サーバー側は Claude 連携だけが Admin SDK（`firebase-admin`）を使う
 - **mcp-handler 2.x**（Claude 連携の MCP サーバー。`docs/claude-connector/`）
 - **framer-motion**（アニメーション・スワイプ）、**dayjs**（日付）
@@ -55,6 +55,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **集計はカテゴリ名ではなく「役割」（`CategoryRole`）で判定する**。投資・立替金・カード引き落とし等の除外判定は `src/domain/transactionRules.ts` の `createTransactionRules` が生成する関数群を使う。カテゴリ名で `if` 分岐しないこと。取引をカテゴリで分類・表示するときは `t.category` ではなく `rules.categoryName(t)` / `rules.chartKey(t)` を使う（改名前の名前を今の名前に読み替える。#97）。
 - **色**: セマンティック色（収入=`--income` / 支出=`--expense` / アクセント=`--accent`。白い文字を載せる塗りは `--accent-fill`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。
+- **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: フラットな面 + ヘアライン境界（グラデーション/グラスモーフィズムは使わない）。カードは `.ledger-card`。
 - **レスポンシブ**: モバイル判定は `useMediaQuery('(max-width: 768px)')` の `isMobile`。この 768px ブレークポイントが全体で共通。
 
@@ -64,7 +65,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **z-index の階層**: Mantine モーダル = 200。`.app-header` と `.app-tabbar` は 100。**200 以上にしない**（フルスクリーンモーダルの閉じるボタンを覆い、PWA でユーザーが戻れなくなる）。
 - **カード支払いの会計ロジック**: クレジットカードの支出は**購入月に計上する**。実際の口座残高や引き落とし月は扱わない（アプリが計算するのは「収支 = 選択月の収入−支出」のみ）。`transactionType`（`normal` / `card_payment`）と `affectsExpense` フラグで表現し、`rules.deriveTransactionFlags` が導出する。詳細は `docs/機能仕様書.md` の「クレジットカード払いの会計モデル」。
 - **iPhone の画面の端**: `layout.tsx` の `viewportFit: 'cover'` を外さない（外すと `env(safe-area-inset-*)` が常に 0 になる）。画面の下に固定するものには `env(safe-area-inset-bottom)` の余白を入れる。手元では CDP の `Emulation.setSafeAreaInsetsOverride` で再現できる。
-- **スマホの押すものは画面の下**: 画面ごとの操作は `PageControls`、見るだけのモーダルは `DetailModal`、保存などのボタンの列は `className="modal-actions"`。
+- **スマホの押すものは画面の下**: 画面ごとの操作は `PageControls`、モーダルは `AppModal`（見るだけなら `DetailModal`。Mantine の `Modal` は直接使わない）、保存などのボタンの列は `className="modal-actions"`。
 - **モバイル入力**: iOS のズーム防止でフォントは 16px、タップ領域は 48px を確保する（`globals.css` の PWA 用ブロック）。
 - **Vercel の Node.js は ES モジュールの `require()` に未対応の版**（設定は 22.x）。サーバーで `firebase-admin/auth`（と全部を読み込む `firebase-admin`）を使うと、依存の `jwks-rsa` が `jose` を読み込めず、そのルートが本番だけ 500 になる（ESLint で禁止している）。手元の Node.js では再現しないので、サーバー側の依存を足したら `engines` を見て、怪しければ standalone ビルドを古い Node.js で動かして確かめる。経緯は `docs/claude-connector/手順書.md` 10.1。
 - **Firestore のエミュレータは複合インデックスを要求しない**。新しい条件や並び順のクエリはテストで通っても本番で `FAILED_PRECONDITION` になる。クエリを足したら `firestore.indexes.json` に足し、本番に作ってからデプロイする（手順書 10.2）。

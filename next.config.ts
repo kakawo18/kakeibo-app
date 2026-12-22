@@ -55,7 +55,7 @@ const nextConfig: NextConfig = {
 
   // Vercelデプロイ最適化
   experimental: {
-    optimizePackageImports: ['@mantine/core', '@mantine/hooks', '@tabler/icons-react'],
+    optimizePackageImports: ['@mantine/core', '@mantine/hooks', '@phosphor-icons/react'],
   },
 
   // TypeScript設定

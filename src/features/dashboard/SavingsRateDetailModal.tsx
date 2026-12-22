@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Stack, Card, Text, Group, Box, Divider, SimpleGrid } from '@mantine/core';
 import { DetailModal } from '@/components/ui/DetailModal';
-import { IconTrendingUp } from '@tabler/icons-react';
+import { IconTrendingUp } from '@/components/icons';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import { formatMonthLocal, getMonthName } from '@/utils/dateUtils';

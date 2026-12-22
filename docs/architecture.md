@@ -71,7 +71,7 @@ app ─→ features ─→ components（共通 UI）
 
 - `src/app/`: ルーティング・レイアウト・Provider の配置・機能の組み立てだけ。画面の中身は features から import する
 - `src/features/<機能>/`: 機能ごとの画面と表示用フック。機能の外からは `@/features/<機能>`（index.ts）だけを参照し、中のファイルを直接参照しない。機能の中では相対パスで参照する。機能どうしの参照は dashboard → transactions / recurring のみ（循環なし。`npx madge --circular` で確認）
-- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・横棒グラフ・フォーム部品など）。特定の機能に依存しない
+- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・モーダル・グラフ・フォーム部品など）。グラフは `charts/` の自前の SVG で、`ChartFrame`（幅の計測と点の選択）の上に `ColumnChart` / `LineChart` を作り、選んだ点の値は `ChartReadout` に出す。アイコンは `icons.tsx` を通す。特定の機能に依存しない
 - 上の3つの規則（features の公開窓口・components の独立・domain の独立）は ESLint の `no-restricted-imports` で検査している
 - `src/domain/`: 会計の計算（役割による判定・月次/年次の集計・カード還元・額面の推定・カテゴリの改名とアーカイブ）。React・Next・Firebase・Mantine にも、画面・Context・データアクセスにも依存しない。取引・設定・対象期間・基準日はすべて引数で受け取る。ESLint の `no-restricted-imports` で検査している
 - `src/data/`: Firestore の読み書きと保存形式・CSV の変換。domain を使ってよい（CSV の取り込みで取引タイプを導出するなど）

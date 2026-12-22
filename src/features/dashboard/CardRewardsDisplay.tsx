@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { Card, Text, Group, Stack, Progress, Badge, Grid, Box, ThemeIcon } from '@mantine/core';
 import { DetailModal } from '@/components/ui/DetailModal';
-import { IconCreditCard, IconCoins, IconTrendingUp } from '@tabler/icons-react';
+import { IconCreditCard, IconCoins, IconTrendingUp } from '@/components/icons';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import { calculateMonthlyCardRewards } from '@/domain/cardRewards';

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Modal, Text, Stack, Group } from '@mantine/core';
-import { IconDownload, IconX } from '@tabler/icons-react';
+import { Button, Text, Stack, Group } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
+import { IconDownload, IconX } from '@/components/icons';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -101,7 +102,7 @@ export const PWAInstaller = () => {
   }
 
   return (
-    <Modal
+    <AppModal
       opened={showInstallPrompt}
       onClose={handleDismiss}
       title="アプリをインストール"
@@ -136,6 +137,6 @@ export const PWAInstaller = () => {
           </Button>
         </Group>
       </Stack>
-    </Modal>
+    </AppModal>
   );
 };

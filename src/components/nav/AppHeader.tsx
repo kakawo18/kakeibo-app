@@ -16,7 +16,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Anchor, Box, Button, Container, Group, Text, UnstyledButton } from '@mantine/core';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus } from '@/components/icons';
 import dayjs from 'dayjs';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
 import { MonthNav } from '@/components/ui/MonthNav';
@@ -101,7 +101,7 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
                     background: active ? 'var(--accent-soft)' : 'transparent',
                   }}
                 >
-                  <Icon size={18} stroke={active ? 2.1 : 1.7} />
+                  <Icon size={18} weight={active ? 'fill' : 'regular'} />
                   <Text fz={14} fw={active ? 700 : 500} style={{ color: 'inherit' }}>
                     {tab.label}
                   </Text>
@@ -113,7 +113,7 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
           <Group gap={8} wrap="nowrap">
             {viewLink}
             {showMonth && <MonthNav />}
-            <Button leftSection={<IconPlus size={17} stroke={2.2} />} h={40} onClick={props.onAddTransaction}>
+            <Button leftSection={<IconPlus size={17} weight="bold" />} h={40} onClick={props.onAddTransaction}>
               追加
             </Button>
             <AppMenu {...props} />

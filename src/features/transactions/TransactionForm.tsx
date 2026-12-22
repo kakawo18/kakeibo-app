@@ -13,14 +13,14 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ActionIcon,
   Button,
-  Modal,
   SegmentedControl,
   Text,
   useComputedColorScheme,
 } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconTrash, IconX } from '@tabler/icons-react';
+import { IconTrash, IconX } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SwipeArea } from '@/components/ui/SwipeArea';
@@ -451,7 +451,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClos
   const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
 
   return (
-    <Modal
+    <AppModal
       opened={opened}
       onClose={onClose}
       withCloseButton={false}
@@ -469,6 +469,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClos
         editing={editingTransaction ?? null}
         isMobile={isMobile}
       />
-    </Modal>
+    </AppModal>
   );
 };

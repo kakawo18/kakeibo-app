@@ -1,19 +1,12 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import {
-  LineChart as RechartsLineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts';
-import { Paper, Text, Group, MultiSelect, ActionIcon, Box, Stack, useComputedColorScheme } from '@mantine/core';
+import { Paper, Text, Group, MultiSelect, ActionIcon, Stack, useComputedColorScheme } from '@mantine/core';
+import { useChartSelection } from '@/components/charts/ChartFrame';
+import { ChartReadout } from '@/components/charts/ChartReadout';
+import { LineChart } from '@/components/charts/LineChart';
 import { notifications } from '@mantine/notifications';
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { Transaction } from '@/types';
 import { getCurrentMonth, getMonthName } from '@/utils/dateUtils';
 import { calculateCategoryTrend } from '@/domain/calculations';
@@ -97,32 +90,23 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
     );
   }, [userSelectedCategories, defaultTopCategories, trend]);
 
-  // 全データを計算（スライス前）。X軸のラベルは YYYY/MM
-  const allCategoryData = useMemo(
-    () =>
-      trend.months.map(({ month, totals }) => ({
-        month: getMonthName(month).replace('年', '/').replace('月', ''),
-        ...totals,
-      })),
-    [trend]
-  );
-
   // 表示開始位置（未操作時は最新の6ヶ月）と表示データ
   const userStartIndex = userStartMonth
     ? trend.months.findIndex(({ month }) => month === userStartMonth)
     : -1;
   const displayStartIndex =
-    userStartIndex >= 0 ? userStartIndex : Math.max(0, allCategoryData.length - DISPLAY_MONTHS);
+    userStartIndex >= 0 ? userStartIndex : Math.max(0, trend.months.length - DISPLAY_MONTHS);
 
-  const categoryData = useMemo(
-    () => allCategoryData.slice(displayStartIndex, displayStartIndex + DISPLAY_MONTHS),
-    [allCategoryData, displayStartIndex]
+  const shownMonths = useMemo(
+    () => trend.months.slice(displayStartIndex, displayStartIndex + DISPLAY_MONTHS),
+    [trend, displayStartIndex]
   );
+  const { selected, setPicked } = useChartSelection(shownMonths.length);
 
   // ページング制御。いちばん前でも、過去の取引をまだ読んでいなければさらに前へ送れる
   const canLoadOlder = historyStatus === 'idle';
   const canGoPrev = displayStartIndex > 0 || canLoadOlder;
-  const canGoNext = displayStartIndex + DISPLAY_MONTHS < allCategoryData.length;
+  const canGoNext = displayStartIndex + DISPLAY_MONTHS < trend.months.length;
   const monthAt = (index: number) => trend.months[index]?.month ?? null;
 
   const handlePrev = () => {
@@ -140,12 +124,12 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
   const handleNext = () => {
     if (canGoNext) {
       setUserStartMonth(
-        monthAt(Math.min(allCategoryData.length - DISPLAY_MONTHS, displayStartIndex + DISPLAY_MONTHS))
+        monthAt(Math.min(trend.months.length - DISPLAY_MONTHS, displayStartIndex + DISPLAY_MONTHS))
       );
     }
   };
 
-  if (allCategoryData.length === 0) {
+  if (trend.months.length === 0) {
     return (
       <Paper className="ledger-card" p="lg">
         <Text className="section-title">{title}</Text>
@@ -156,10 +140,18 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
     );
   }
 
-  // ツールチップのフォーマッター
-  const tooltipFormatter = (value: number, name: string) => {
-    return [`¥${value.toLocaleString()}`, name];
-  };
+  const lines = selectedCategories.map((category) => ({
+    label: category,
+    color: getColor(category, isDark),
+    values: shownMonths.map(({ totals }) => totals[category] ?? 0),
+  }));
+  const selectedMonthName = getMonthName(shownMonths[selected].month);
+  const readout = lines.map(({ label, color, values }) => ({
+    label,
+    color,
+    shape: 'line' as const,
+    value: `¥${values[selected].toLocaleString()}`,
+  }));
 
   return (
     <Paper className="ledger-card" p="lg">
@@ -171,7 +163,7 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
       </Group>
 
       {/* ページングコントロール */}
-      {(allCategoryData.length > DISPLAY_MONTHS || canLoadOlder) && (
+      {(trend.months.length > DISPLAY_MONTHS || canLoadOlder) && (
         <Group justify="center" mb="sm" gap="xs">
           <ActionIcon
             variant="default"
@@ -181,10 +173,10 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
             loading={historyStatus === 'loading' && displayStartIndex === 0}
             aria-label="前の期間へ"
           >
-            <IconChevronLeft size={15} stroke={1.8} />
+            <IconChevronLeft size={15} />
           </ActionIcon>
           <Text size="xs" c="dimmed" className="tabular-nums">
-            {displayStartIndex + 1} - {Math.min(displayStartIndex + DISPLAY_MONTHS, allCategoryData.length)} / {allCategoryData.length}ヶ月
+            {displayStartIndex + 1} - {Math.min(displayStartIndex + DISPLAY_MONTHS, trend.months.length)} / {trend.months.length}ヶ月
           </Text>
           <ActionIcon
             variant="default"
@@ -193,7 +185,7 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
             disabled={!canGoNext}
             aria-label="次の期間へ"
           >
-            <IconChevronRight size={15} stroke={1.8} />
+            <IconChevronRight size={15} />
           </ActionIcon>
         </Group>
       )}
@@ -212,54 +204,16 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
         hidePickedOptions
       />
 
-      <Box h={280}>
-        <ResponsiveContainer width="100%" height="100%">
-          <RechartsLineChart
-            data={categoryData}
-            margin={{ top: 5, right: 16, left: 0, bottom: 5 }}
-          >
-            <CartesianGrid stroke="var(--grid-line)" strokeWidth={1} vertical={false} />
-            <XAxis
-              dataKey="month"
-              tick={{ fontSize: 11, fill: 'var(--ink-3)' }}
-              tickLine={false}
-              axisLine={{ stroke: 'var(--hairline-strong)' }}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: 'var(--ink-3)' }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => `${(value / 10000).toFixed(0)}万`}
-              width={36}
-            />
-            <Tooltip
-              formatter={tooltipFormatter}
-              contentStyle={{
-                background: 'var(--app-surface)',
-                border: '1px solid var(--hairline-strong)',
-                borderRadius: '10px',
-                boxShadow: 'var(--shadow-raised)',
-                fontSize: '12px',
-                color: 'var(--ink-1)',
-                padding: '8px 12px',
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: '12px', color: 'var(--ink-2)' }} iconType="plainline" />
-            {selectedCategories.map((category) => (
-              <Line
-                key={category}
-                type="monotone"
-                dataKey={category}
-                stroke={getColor(category, isDark)}
-                strokeWidth={2}
-                dot={{ r: 3, strokeWidth: 0, fill: getColor(category, isDark) }}
-                activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--app-surface)' }}
-                connectNulls={false}
-              />
-            ))}
-          </RechartsLineChart>
-        </ResponsiveContainer>
-      </Box>
+      <ChartReadout title={selectedMonthName} items={readout} />
+      <LineChart
+        labels={shownMonths.map(({ month }) => getMonthName(month).replace('年', '/').replace('月', ''))}
+        series={lines}
+        selected={selected}
+        onSelect={setPicked}
+        label={`${title}のグラフ`}
+        valueText={`${selectedMonthName} ${readout.map((item) => `${item.label} ${item.value}`).join('、')}`}
+        height={250}
+      />
     </Paper>
   );
 };

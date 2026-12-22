@@ -9,7 +9,6 @@
  */
 import { useState } from 'react';
 import {
-  Modal,
   Stack,
   Group,
   TextInput,
@@ -22,8 +21,9 @@ import {
   MultiSelect,
   Divider,
 } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { useMediaQuery } from '@mantine/hooks';
-import { IconPlus, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@/components/icons';
 import {
   CategorySetting,
   SubcategorySetting,
@@ -65,7 +65,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
   const isMobile = useMediaQuery('(max-width: 768px)');
 
   return (
-    <Modal
+    <AppModal
       opened={opened}
       onClose={onClose}
       title={category ? 'カテゴリを編集' : '新しいカテゴリを追加'}
@@ -83,7 +83,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
         onClose={onClose}
         isMobile={isMobile ?? false}
       />
-    </Modal>
+    </AppModal>
   );
 };
 

@@ -6,7 +6,7 @@
  * 中身は CalendarView。取引フォームの日付選択（isSelector）から使う。
  * 履歴タブでは CalendarView を直接ページに埋め込んでいる。
  */
-import { Modal } from '@mantine/core';
+import { AppModal } from '@/components/ui/AppModal';
 import { CalendarView } from './CalendarView';
 import { Transaction } from '@/types';
 
@@ -27,7 +27,7 @@ export const MobileCalendar: React.FC<MobileCalendarProps> = ({
   transactions = [],
   isSelector = false,
 }) => (
-  <Modal
+  <AppModal
     opened={opened}
     onClose={onClose}
     withCloseButton={false}
@@ -43,5 +43,5 @@ export const MobileCalendar: React.FC<MobileCalendarProps> = ({
       onClose={onClose}
       fillHeight
     />
-  </Modal>
+  </AppModal>
 );

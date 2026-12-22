@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import {
-  Modal,
   Button,
   Stack,
   Card,
@@ -12,8 +11,8 @@ import {
   Switch,
   Badge,
 } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
-import { IconPlus, IconEdit, IconTrash } from '@tabler/icons-react';
+import { AppModal } from '@/components/ui/AppModal';
+import { IconPlus, IconPencil, IconTrash } from '@/components/icons';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
@@ -40,7 +39,6 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
 
   const [formOpened, setFormOpened] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<RecurringTransaction | null>(null);
-  const isMobile = useMediaQuery('(max-width: 768px)');
 
   const handleAdd = () => {
     setEditingTransaction(null);
@@ -109,13 +107,11 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
 
   return (
     <>
-      <Modal
+      <AppModal
         opened={opened}
         onClose={onClose}
         title="定期取引の管理"
-        size={isMobile ? 'full' : 'lg'}
-        fullScreen={isMobile}
-        radius={isMobile ? 0 : undefined}
+        size="lg"
       >
         <Stack>
           {error ? (
@@ -163,7 +159,7 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
                         aria-label={`${transaction.name}を編集`}
                         onClick={() => handleEdit(transaction)}
                       >
-                        <IconEdit size={16} />
+                        <IconPencil size={16} />
                       </ActionIcon>
                       <ActionIcon
                         variant="light"
@@ -197,7 +193,7 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
             </Button>
           </Group>
         </Stack>
-      </Modal>
+      </AppModal>
 
       <RecurringTransactionForm
         opened={formOpened}

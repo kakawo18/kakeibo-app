@@ -3,7 +3,7 @@
 /** 貯蓄率・投資・定期取引・カードのポイント。押すと詳しい画面を開く */
 import { Fragment } from 'react';
 import { Divider, Group, Paper, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronRight } from '@tabler/icons-react';
+import { IconChevronRight } from '@/components/icons';
 
 export interface StatLink {
   label: string;

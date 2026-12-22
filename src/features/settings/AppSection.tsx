@@ -7,7 +7,7 @@
  */
 import { Button, Group, Paper, SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
-import { IconFileImport, IconLogout } from '@tabler/icons-react';
+import { IconFileImport, IconLogout } from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
 
 export const AppSection = ({ onOpenBackup }: { onOpenBackup: () => void }) => {
