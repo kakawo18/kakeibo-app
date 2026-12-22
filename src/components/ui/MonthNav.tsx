@@ -3,7 +3,7 @@
 /**
  * 月ナビゲーション（‹ 2026年08月 ›）
  *
- * ホームと履歴で共用し、共通ヘッダー（AppHeader）に置く。表示月は URL クエリに持つので、このコンポーネントは
+ * ホームと履歴で共用し、デスクトップは共通ヘッダー（AppHeader）、モバイルは画面の下（PageControls）に置く。表示月は URL クエリに持つので、このコンポーネントは
  * useSelectedMonth を直接使い、親から値を受け取らない。
  *
  * スワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
@@ -50,8 +50,8 @@ export const MonthNav = () => {
       // 記録のある最古の月まで選べるようにする（#125）
       onDropdownOpen={ensureHistory}
       searchable={!isMobile}
-      // 320px 幅でも、履歴の「カレンダー」と「⋮」が同じ行に収まる幅にする
-      w={isMobile ? 'clamp(92px, 28vw, 112px)' : 130}
+      // 320px 幅でも、履歴の検索などのボタンが同じ行に収まる幅にする
+      w={isMobile ? 'clamp(88px, 28vw, 112px)' : 130}
       rightSection={null}
       rightSectionWidth={0}
       withCheckIcon={false}

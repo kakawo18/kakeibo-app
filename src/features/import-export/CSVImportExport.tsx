@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Button, Divider, Group, FileInput, Text, Alert, Modal, Stack } from '@mantine/core';
+import { Button, Divider, Group, FileInput, Text, Alert, Stack } from '@mantine/core';
+import { DetailModal } from '@/components/ui/DetailModal';
 import { IconDownload, IconUpload, IconFileText } from '@tabler/icons-react';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -146,7 +147,7 @@ export const CSVImportExport: React.FC<CSVImportExportProps> = ({ opened, onClos
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title="バックアップ・CSV" size="md">
+    <DetailModal opened={opened} onClose={onClose} title="バックアップ・CSV" size="md">
       <Stack>
         <BackupSection
           historyReady={history.ready}
@@ -212,6 +213,6 @@ export const CSVImportExport: React.FC<CSVImportExportProps> = ({ opened, onClos
           </Group>
         </div>
       </Stack>
-    </Modal>
+    </DetailModal>
   );
 };

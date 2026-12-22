@@ -12,10 +12,13 @@
  *
  * useSearchParams（表示月）を使うため Suspense で包む。
  */
-import { Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
+  ActionIcon,
   Box,
+  Button,
   CloseButton,
   Container,
   Loader,
@@ -25,7 +28,10 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
-import { IconSearch } from '@tabler/icons-react';
+import { IconCalendar, IconFilter, IconList, IconSearch, IconX } from '@tabler/icons-react';
+import { PageControls } from '@/components/nav/PageControls';
+import { DetailModal } from '@/components/ui/DetailModal';
+import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import {
   CalendarView,
@@ -47,17 +53,22 @@ import { Transaction } from '@/types';
 const SEARCH_PAGE_SIZE = 100;
 
 function HistoryContent() {
+  const router = useRouter();
   const isMobile = useMediaQuery('(max-width: 768px)');
   const { transactions, recentFrom } = useTransactions();
   const { rules } = useSettings();
   const { selectedMonth, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const [query, setQuery] = useState('');
+  // モバイルでは検索欄を畳んでおき、画面の下の検索ボタンで開く（デスクトップではいつも出す）
+  const [searchOpened, setSearchOpened] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [filterOpened, setFilterOpened] = useState(false);
   // 1文字ごとに全期間を探し直さないよう、入力が止まってから検索する
   const [debouncedQuery] = useDebouncedValue(query.trim(), 200);
   const searching = debouncedQuery !== '';
   // 直近13か月より前の月と、検索中は過去の取引を読み、そろうまで一覧を出さない（#125）
   const history = useHistoryFor(searching || monthNeedsHistory(selectedMonth, recentFrom));
-  // 表示の種類は URL に持つ。切り替えのリンクは共通ヘッダー（AppHeader）にある
+  // 表示の種類は URL に持つ。切り替えはモバイルは下の PageControls、デスクトップは共通ヘッダー（AppHeader）にある
   const searchParams = useSearchParams();
   const isCalendar = searchParams.get('view') === 'calendar';
   // ホームの内訳から開いたときは ?category= のカテゴリで絞り込んだ状態から始める
@@ -94,6 +105,7 @@ function HistoryContent() {
   if (searchedMonth !== selectedMonth) {
     setSearchedMonth(selectedMonth);
     setQuery('');
+    setSearchOpened(false);
   }
 
   const listed = searching ? searchResults : selectedMonthTransactions;
@@ -105,12 +117,41 @@ function HistoryContent() {
       ? filter
       : null;
 
+  const openSearch = () => {
+    // iOS は、押した操作の中で欄にフォーカスしないとキーボードを出さない。先に欄を描いてから移す
+    flushSync(() => setSearchOpened(true));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    searchRef.current?.focus();
+  };
+  const closeSearch = () => {
+    setQuery('');
+    setSearchOpened(false);
+  };
+  const searchShown = searchOpened || query !== '';
+
+  const switchView = () => {
+    const next = new URLSearchParams(searchParams);
+    if (isCalendar) next.delete('view');
+    else next.set('view', 'calendar');
+    router.replace(`/history?${next.toString()}`, { scroll: false });
+  };
+
+  const canFilter = history.ready && (searching || !isCalendar) && listed.length > 0;
+  const activeFilterLabel =
+    activeFilter && ('kind' in activeFilter ? (activeFilter.kind === 'income' ? '収入' : '支出') : activeFilter.category);
+
   return (
-    <Container size="sm" px="md">
-      <Stack gap={12} mb={12}>
+    <Container size="sm" px="md" data-searching={searchShown || undefined}>
+      <Stack gap={12} mb={{ base: searchShown || activeFilterLabel ? 12 : 0, sm: 12 }}>
         <TextInput
+          ref={searchRef}
+          visibleFrom={searchShown ? undefined : 'sm'}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            // キーボードの「検索」で、結果を隠しているキーボードを閉じる
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+          }}
           placeholder="店の名前や金額で全期間から探す"
           aria-label="取引を検索"
           type="search"
@@ -120,11 +161,18 @@ function HistoryContent() {
           leftSection={<IconSearch size={18} />}
           leftSectionWidth={44}
           rightSection={
-            query ? <CloseButton size="lg" aria-label="検索をやめる" onClick={() => setQuery('')} /> : null
+            query ? (
+              <CloseButton size="lg" visibleFrom="sm" aria-label="検索をやめる" onClick={closeSearch} />
+            ) : null
           }
         />
-        {history.ready && (searching || !isCalendar) && (
-          <CategoryFilterChips transactions={listed} value={activeFilter} onChange={setFilter} />
+        {canFilter && (
+          <Box visibleFrom="sm">
+            <CategoryFilterChips transactions={listed} value={activeFilter} onChange={setFilter} />
+          </Box>
+        )}
+        {canFilter && activeFilterLabel && (
+          <Text hiddenFrom="sm" fz={14} fw={700} c="var(--accent)">「{activeFilterLabel}」だけを表示中</Text>
         )}
       </Stack>
 
@@ -179,6 +227,57 @@ function HistoryContent() {
           )}
         </Stack>
       </SwipeArea>
+
+      <PageControls>
+        {searchShown ? (
+          <Button variant="default" h={44} style={{ flex: 1 }} leftSection={<IconX size={18} />} onClick={closeSearch}>
+            検索をやめる
+          </Button>
+        ) : (
+          <MonthNav />
+        )}
+        <div style={{ display: 'flex' }}>
+          {canFilter && (
+            <ActionIcon
+              className="page-control-icon"
+              variant={activeFilterLabel ? 'light' : 'subtle'}
+              c={activeFilterLabel ? 'var(--accent)' : 'var(--ink-1)'}
+              onClick={() => setFilterOpened(true)}
+              aria-label={activeFilterLabel ? `絞り込み（${activeFilterLabel}）` : '絞り込み'}
+            >
+              <IconFilter size={21} />
+            </ActionIcon>
+          )}
+          {!searchShown && (
+            <>
+              <ActionIcon className="page-control-icon" variant="subtle" c="var(--ink-1)" onClick={openSearch} aria-label="検索">
+                <IconSearch size={21} />
+              </ActionIcon>
+              <ActionIcon
+                className="page-control-icon"
+                variant="subtle"
+                c="var(--ink-1)"
+                onClick={switchView}
+                aria-label={isCalendar ? 'リストで見る' : 'カレンダーで見る'}
+              >
+                {isCalendar ? <IconList size={21} /> : <IconCalendar size={21} />}
+              </ActionIcon>
+            </>
+          )}
+        </div>
+      </PageControls>
+
+      <DetailModal opened={filterOpened} onClose={() => setFilterOpened(false)} title="絞り込み">
+        <CategoryFilterChips
+          wrap
+          transactions={listed}
+          value={activeFilter}
+          onChange={(next) => {
+            setFilter(next);
+            setFilterOpened(false);
+          }}
+        />
+      </DetailModal>
 
       <TransactionForm
         opened={formOpened}

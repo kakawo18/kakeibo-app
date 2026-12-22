@@ -60,6 +60,7 @@ const theme = createTheme({
       defaultProps: {
         radius: 16,
         overlayProps: { backgroundOpacity: 0.45, blur: 4 },
+        transitionProps: { transition: 'fade-up', duration: 180 },
       },
       styles: {
         title: { fontWeight: 700 },
@@ -217,6 +218,9 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5, // ズーム可能にして入力時の問題を回避
   userScalable: true, // ユーザースケール可能にする
+  // iPhone の端まで描く。これが無いと env(safe-area-inset-*) が常に 0 になり、
+  // globals.css で空けているホームインジケータ分の余白が効かない
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({

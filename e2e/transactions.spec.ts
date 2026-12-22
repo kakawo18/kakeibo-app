@@ -6,7 +6,7 @@ import { test, expect, signUp } from './fixtures';
  * 金額は既定のカテゴリや予算と見分けやすい半端な値にしている。
  * 日付は既定（今日）のままにし、履歴は今月の一覧で確かめる。
  */
-test('取引を追加し、履歴で編集・削除できる', async ({ page, account }) => {
+test('取引を追加し、履歴で編集・削除できる', async ({ page, account, isMobile }) => {
   await signUp(page, account);
 
   // ダッシュボードの追加ボタンから支出を記録する
@@ -26,7 +26,10 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await expect(page.getByText('E2E のテスト')).toBeVisible();
 
   // 検索欄でメモから探せる（全期間の検索）。一致しない語では出ない
+  // モバイルでは画面の下の検索ボタンで欄を開き、そのまま入力できる
+  if (isMobile) await page.getByRole('button', { name: '検索', exact: true }).click();
   const search = page.getByRole('searchbox', { name: '取引を検索' });
+  if (isMobile) await expect(search).toBeFocused();
   await search.fill('e2e');
   await expect(page.getByText('検索結果（全期間） 1件')).toBeVisible();
   await expect(row).toBeVisible();
@@ -56,7 +59,7 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
 
   // 再読み込みしても戻ってこない（Firestore から消えている）
   await page.reload();
-  await expect(page.getByRole('button', { name: 'メニュー' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '追加', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /食費 .*円を編集/ })).toHaveCount(0);
 });
 
@@ -100,4 +103,32 @@ test('スマホではテンキーで金額を入れ、記録したあとの残�
   await expect(page.getByRole('region', { name: '今月あと使えるお金' })).toContainText('98,770');
   await page.getByRole('button', { name: '食費 ¥1,230。取引を見る' }).click();
   await expect(page.getByRole('button', { name: '食費 -1,230円を編集' })).toBeVisible();
+});
+
+test('スマホでは月の切り替えと絞り込みを画面の下で操作できる', async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, 'デスクトップでは同じ操作が上の帯とページの中にある');
+  await signUp(page, account);
+
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('金額', { exact: true }).fill('780');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+
+  // 押すものは画面の下半分に収まっている
+  const controls = page.getByRole('group', { name: 'この画面の操作' });
+  const box = await controls.boundingBox();
+  expect(box!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
+
+  await controls.getByRole('button', { name: '前の月へ' }).click();
+  await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
+  await controls.getByRole('button', { name: '今月に戻る' }).click();
+  await expect(controls.getByRole('button', { name: '今月に戻る' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: '履歴' }).click();
+  await controls.getByRole('button', { name: '絞り込み' }).click();
+  await page.getByRole('dialog', { name: '絞り込み' }).getByRole('button', { name: '食費' }).click();
+  await expect(page.getByText('「食費」だけを表示中')).toBeVisible();
+  await expect(page.getByRole('button', { name: '食費 -780円を編集' })).toBeVisible();
 });

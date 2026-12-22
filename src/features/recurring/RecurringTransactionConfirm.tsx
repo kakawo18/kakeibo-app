@@ -238,7 +238,7 @@ export const RecurringTransactionConfirm: React.FC<RecurringTransactionConfirmPr
             styles={textareaStyles}
           />
 
-          <Group justify="flex-end">
+          <Group justify="flex-end" className="modal-actions">
             <Button variant="light" onClick={onClose}>
               キャンセル
             </Button>

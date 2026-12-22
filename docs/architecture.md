@@ -32,7 +32,7 @@ src/
 │   ├── charts/         # CategoryBars（カテゴリ別の横棒。ホームと振り返りで使う）
 │   ├── forms/          # ResponsiveSelect（モバイルはネイティブ select）・formStyles
 │   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
-│   ├── ui/             # MonthNav, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
+│   ├── ui/             # MonthNav, DetailModal, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
 │   └── PWAInstaller.tsx
 ├── config/             # defaultSettings.ts（新規/既存ユーザーの初期設定）, colorPalette.ts
 ├── contexts/           # Auth / Settings / Transactions / RecurringTransactions の 4 Context、書き込み結果（writeResult）・未送信の変更（pendingWrites）
@@ -129,7 +129,8 @@ app（route.ts・oauth/authorize/page.tsx）─→ server ─→ data（変換�
 ## ナビゲーション
 
 タブの定義は `src/components/nav/tabs.ts` の配列が唯一の情報源。増やすときはここに足す。
-モバイルは月の切り替えと「⋮」だけの上の帯（`AppHeader`）と下部固定バー（`AppTabBar`。中央が追加ボタン）、
+モバイルは見出しだけの上部（`AppHeader`）と下部固定バー（`AppTabBar`。中央が追加ボタン）、
+画面ごとの操作（月の切り替え・検索など）はその上の `PageControls`、
 デスクトップはタブ・月の切り替え・追加ボタンを並べた1行（`AppHeader`）で、
 **出し分けは JS のメディアクエリではなく CSS**（Mantine の `hiddenFrom` / `visibleFrom`）で行う。
 `useMediaQuery` は初回レンダリングで `undefined` を返すため、モバイルで一瞬デスクトップ用の
@@ -150,4 +151,5 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 
 - `next` の App Router + `public/manifest.json` によるインストール対応。
 - モバイル判定は `useMediaQuery('(max-width: 768px)')`（768px が全体共通のブレークポイント）。
+- 押すものは画面の下に置く（`PageControls`・`.modal-actions`）。画面の端は `viewport-fit=cover` + `env(safe-area-inset-*)`。どちらかが欠けると iPhone のホームインジケータに重なる。
 - 入力はズーム防止で 16px フォント・48px タップ領域。スワイプ操作は framer-motion（`SwipeArea` に集約）。

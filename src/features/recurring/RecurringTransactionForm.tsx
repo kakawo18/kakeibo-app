@@ -224,7 +224,7 @@ export const RecurringTransactionForm: React.FC<RecurringTransactionFormProps> =
             styles={inputStyles}
           />
 
-          <Group justify="flex-end">
+          <Group justify="flex-end" className="modal-actions">
             <Button variant="light" onClick={onClose}>
               キャンセル
             </Button>

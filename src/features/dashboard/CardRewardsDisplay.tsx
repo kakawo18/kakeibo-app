@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Modal, Card, Text, Group, Stack, Progress, Badge, Grid, Box, ThemeIcon } from '@mantine/core';
+import { Card, Text, Group, Stack, Progress, Badge, Grid, Box, ThemeIcon } from '@mantine/core';
+import { DetailModal } from '@/components/ui/DetailModal';
 import { IconCreditCard, IconCoins, IconTrendingUp } from '@tabler/icons-react';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -183,7 +184,7 @@ const CardRewardsDisplayContent: React.FC<{ transactions: Transaction[]; selecte
 };
 
 export const CardRewardsDisplay: React.FC<CardRewardsDisplayProps> = ({ opened, onClose, transactions, selectedMonth }) => (
-  <Modal
+  <DetailModal
     opened={opened}
     onClose={onClose}
     title={
@@ -199,5 +200,5 @@ export const CardRewardsDisplay: React.FC<CardRewardsDisplayProps> = ({ opened, 
   >
     {/* Mantine の Modal は閉じると中身をアンマウントする。閉じているあいだは全取引の集計を走らせない */}
     <CardRewardsDisplayContent transactions={transactions} selectedMonth={selectedMonth} />
-  </Modal>
+  </DetailModal>
 );
