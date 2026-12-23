@@ -1,5 +1,11 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import {
   Firestore,
   getFirestore,
@@ -57,7 +63,16 @@ const firebaseConfig = {
 // HMR等での二重初期化を防止
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
+/**
+ * getAuth は、使っていない Google などのポップアップログインの部品まで読み込むので使わない。
+ * 保存先とその順番は getAuth の既定に合わせる（変えると、ログイン済みの端末でログアウトになる）
+ */
+export const auth = initializeAuth(
+  app,
+  typeof window === 'undefined'
+    ? undefined
+    : { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] }
+);
 
 /**
  * Firestore を端末の永続キャッシュ（IndexedDB）付きで作る（#126）
