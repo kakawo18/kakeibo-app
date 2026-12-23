@@ -8,12 +8,12 @@ import { ChartReadout } from '@/components/charts/ChartReadout';
 import { LineChart } from '@/components/charts/LineChart';
 import { notifications } from '@mantine/notifications';
 import { IconChevronLeft, IconChevronRight } from '@/components/icons';
+import { Section } from '@/components/ui/Section';
 import { Transaction } from '@/types';
 import { formatMonthSlash, getCurrentMonth, getMonthName } from '@/utils/dateUtils';
 import { formatYen } from '@/utils/money';
 import { calculateCategoryTrend } from '@/domain/calculations';
 import { useSettings } from '@/contexts/SettingsContext';
-import { ReviewCard } from './ReviewCard';
 
 /** 一度に表示する月数 */
 const DISPLAY_MONTHS = 6;
@@ -23,9 +23,9 @@ const MAX_CATEGORIES = 5;
 
 const TITLE = 'カテゴリ別支出の推移';
 
-/** 「2026/07 〜 2026/12」 */
+/** 「2026/07から2026/12」 */
 const periodLabel = (months: { month: string }[]): string =>
-  `${formatMonthSlash(months[0].month)} 〜 ${formatMonthSlash(months[months.length - 1].month)}`;
+  `${formatMonthSlash(months[0].month)}から${formatMonthSlash(months[months.length - 1].month)}`;
 
 /** カテゴリ別支出の月ごとの推移。振り返りは全期間の取引を読んでから表示するので、過去へはそのまま送れる */
 export const CategoryTrendChart = ({ transactions }: { transactions: Transaction[] }) => {
@@ -108,9 +108,7 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
   const moveTo = (index: number) =>
     setUserStartMonth(trend.months[Math.min(lastStartIndex, Math.max(0, index))].month);
 
-  if (trend.months.length === 0) {
-    return <ReviewCard title={TITLE} />;
-  }
+  if (trend.months.length === 0) return null;
 
   const lines = selectedCategories.map((category) => ({
     label: category,
@@ -126,29 +124,29 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
   }));
 
   return (
-    <ReviewCard title={TITLE} description={`カテゴリを${MAX_CATEGORIES}つまで選んで比べられます`}>
+    <Section title={TITLE}>
       {trend.months.length > DISPLAY_MONTHS && (
         <Group justify="center" mb="sm" gap="xs">
           <ActionIcon
-            variant="default"
+            variant="subtle"
             size={44}
             onClick={() => moveTo(displayStartIndex - DISPLAY_MONTHS)}
             disabled={displayStartIndex === 0}
             aria-label="前の期間へ"
           >
-            <IconChevronLeft size={15} />
+            <IconChevronLeft size={18} />
           </ActionIcon>
           <Text size="sm" fw={600} className="tabular-nums" miw={168} ta="center" aria-live="polite">
             {periodLabel(shownMonths)}
           </Text>
           <ActionIcon
-            variant="default"
+            variant="subtle"
             size={44}
             onClick={() => moveTo(displayStartIndex + DISPLAY_MONTHS)}
             disabled={displayStartIndex >= lastStartIndex}
             aria-label="次の期間へ"
           >
-            <IconChevronRight size={15} />
+            <IconChevronRight size={18} />
           </ActionIcon>
         </Group>
       )}
@@ -159,7 +157,7 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
         value={selectedCategories}
         onChange={handleSelectedCategoriesChange}
         aria-label="比べるカテゴリ"
-        placeholder={selectedCategories.length < MAX_CATEGORIES ? '比べるカテゴリを選ぶ' : undefined}
+        placeholder={selectedCategories.length < MAX_CATEGORIES ? `${MAX_CATEGORIES}つまで選べます` : undefined}
         size="sm"
         mb="lg"
         maxValues={MAX_CATEGORIES}
@@ -178,6 +176,6 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
         valueText={`${selectedMonthName} ${readout.map((item) => `${item.label} ${item.value}`).join('、')}`}
         height={250}
       />
-    </ReviewCard>
+    </Section>
   );
 };

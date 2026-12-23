@@ -4,10 +4,10 @@ import { Text } from '@mantine/core';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { ColumnChart } from '@/components/charts/ColumnChart';
+import { Section } from '@/components/ui/Section';
 import { AnnualSummary } from '@/domain/annualSummary';
 import { formatYen } from '@/utils/money';
 import { AnnualValueColumn, AnnualValueTable } from './AnnualValueTable';
-import { ReviewCard } from './ReviewCard';
 
 interface AnnualIncomeChartProps {
   summaries: AnnualSummary[];
@@ -32,9 +32,7 @@ interface AnnualIncomeChartProps {
 export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries }) => {
   const { selected, setPicked } = useChartSelection(summaries.length);
 
-  if (summaries.length === 0) {
-    return <ReviewCard title="年収の推移" />;
-  }
+  if (summaries.length === 0) return null;
 
   // 給与以外の収入が1円も無いなら、常にゼロの系列を凡例に出しても紛らわしいだけなので隠す
   const hasOtherIncome = summaries.some((summary) => summary.otherIncome > 0);
@@ -63,10 +61,10 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
     { key: '住民税', label: '住民税', color: 'var(--series-resident-tax)' },
     ...(hasOtherIncome
       ? [
-          { key: '額面', label: '額面(給与)', emphasize: true },
+          { key: '額面', label: '給与の額面' },
           { key: '合計', label: '合計' },
         ]
-      : [{ key: '合計', label: '合計(額面)', emphasize: true }]),
+      : [{ key: '合計', label: '額面' }]),
   ];
 
   const allValues = summaries.map(valuesOf);
@@ -78,12 +76,19 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
   }));
 
   return (
-    <ReviewCard
+    <Section
       title="年収の推移"
-      description={
-        hasOtherIncome
-          ? '給与の手取りと上3つ（税・社会保険料で引かれた分）を足すと給与の額面。棒全体はそれにその他収入を足した額'
-          : '棒全体の高さが額面。上3つが税・社会保険料で引かれた分'
+      help={
+        <>
+          <Text fz={13} lh={1.7} mb={8}>
+            {'記録しているのは口座に入った手取りだけなので、額面は税と社会保険料から逆算した目安です。' +
+              '会社員で40歳未満、扶養なしとして計算します。扶養や生命保険料、住宅ローンの控除、iDeCo、ふるさと納税、' +
+              '給与からの天引き（社宅費など）は含みません。'}
+          </Text>
+          <Text fz={13} lh={1.7}>
+            設定の「額面の推定」に生まれた年と源泉徴収票の支払金額を入れると、実際の額に近づきます。
+          </Text>
+        </>
       }
     >
       <ChartReadout title={formatYear(current.year)} items={readout} />
@@ -103,7 +108,7 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
       />
 
       {summaries.some((s) => s.grossSource !== 'estimate') && (
-        <Text size="xs" c="dimmed" mt="xs">
+        <Text fz={13} c="dimmed" mt={4}>
           {summaries
             .filter((s) => s.grossSource !== 'estimate')
             .map((s) =>
@@ -116,21 +121,20 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
       )}
 
       {partialYears.length > 0 && (
-        <Text size="xs" c="dimmed" mt="xs">
+        <Text fz={13} c="dimmed" mt={4} mb={10}>
           ＊{partialYears.map((summary) => `${summary.year}年は給与${summary.salaryMonths}か月分`).join('、')}
-          （記録が1年分そろっていない年。控除は年額に換算した税率で見積もっています）
         </Text>
       )}
 
       <AnnualValueTable
+        title="年収の推移"
         columns={columns}
         rows={summaries.map((summary) => ({
           year: summary.year,
           yearLabel: formatYear(summary.year),
           values: valuesOf(summary),
         }))}
-        minWidth={hasOtherIncome ? 720 : 560}
       />
-    </ReviewCard>
+    </Section>
   );
 };

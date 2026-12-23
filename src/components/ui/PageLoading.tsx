@@ -24,7 +24,7 @@ export const PageLoading = ({ message = 'データを読み込み中...', slowHi
   return (
     <Container size="lg" py={80}>
       <Stack align="center" gap="sm" role="status">
-        <Loader size="sm" color="indigo" />
+        <Loader size="sm" />
         <Text size="sm" c="dimmed">{message}</Text>
         {slow && slowHint && (
           <Text size="xs" c="dimmed" ta="center" maw={320}>

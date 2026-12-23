@@ -3,11 +3,11 @@
 /**
  * 今月あと使えるお金（予算の残り）と、支出のペース
  *
- * 予算と比べるのは投資・立替金・「支出ペース除外」のカテゴリ（家賃など）を除いた支出だけ。
+ * 予算と比べるのは投資・立替金・「予算の外」のカテゴリ（家賃など）を除いた支出だけ。
  * 数え方は domain/monthOverview.ts の calculateMonthPace。
  */
-import { Box, Group, Paper, Text } from '@mantine/core';
-import { ChartFrame, useChartSelection } from '@/components/charts/ChartFrame';
+import { Box, Group, Text } from '@mantine/core';
+import { ChartFrame, ChartMark, useChartSelection } from '@/components/charts/ChartFrame';
 import { RollingNumber } from '@/components/ui/RollingNumber';
 import { MonthPace } from '@/domain/monthOverview';
 import { formatYen } from '@/utils/money';
@@ -80,10 +80,10 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
                 <>
                   <polygon
                     points={`${x(recorded[0].day)},${y(0)} ${line} ${x(last.day)},${y(0)}`}
-                    fill={over ? 'var(--expense)' : 'var(--accent-soft)'}
-                    fillOpacity={over ? 0.12 : 1}
+                    fill={color}
+                    fillOpacity={over ? 0.1 : 0.06}
                   />
-                  <polyline points={line} fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+                  <polyline points={line} fill="none" stroke={color} strokeWidth={2} />
                 </>
               )}
               {budget > 0 && (
@@ -112,13 +112,13 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
                 </text>
               )}
               {isCurrent && !pickedDay && last && (
-                <circle cx={x(last.day)} cy={y(last.amount)} r={5.5} fill={color} stroke="var(--app-surface)" strokeWidth={2} />
+                <ChartMark x={x(last.day)} y={y(last.amount)} color={color} selected />
               )}
               {pickedDay && (
                 <>
                   <line x1={x(pickedDay.day)} x2={x(pickedDay.day)} y1={TOP - 4} y2={CHART_HEIGHT - BOTTOM} stroke="var(--ink-3)" />
                   {pickedDay.cumulative !== null && (
-                    <circle cx={x(pickedDay.day)} cy={y(pickedDay.cumulative)} r={5.5} fill={color} stroke="var(--app-surface)" strokeWidth={2} />
+                    <ChartMark x={x(pickedDay.day)} y={y(pickedDay.cumulative)} color={color} selected />
                   )}
                   <text
                     x={pickedDay.day <= daysInMonth / 2 ? 0 : width}
@@ -167,7 +167,7 @@ const paceNote = (pace: MonthPace, budget: number): { text: string; warn: boolea
   return { text: `予算の ${Math.round((pace.spent / budget) * 100)}%`, warn: pace.spent > budget };
 };
 
-export const BudgetCard = ({ pace, budget, month }: { pace: MonthPace; budget: number; month: string }) => {
+export const BudgetPace = ({ pace, budget, month }: { pace: MonthPace; budget: number; month: string }) => {
   // 予算を0円にしている人には、残りではなく使った額を出す
   const hasBudget = budget > 0;
   const over = hasBudget && pace.remaining < 0;
@@ -176,21 +176,21 @@ export const BudgetCard = ({ pace, budget, month }: { pace: MonthPace; budget: n
   const note = paceNote(pace, budget);
 
   return (
-    <Paper className="ledger-card" p="lg" component="section" aria-label={label}>
+    <section aria-label={label}>
       <Group justify="space-between" wrap="nowrap">
-        <Text fz={14} c="dimmed">{label}</Text>
+        <Text fz={15}>{label}</Text>
         {pace.perDay !== null && (
-          <Text fz={14} c="dimmed" className="tabular-nums">1日 {yen(pace.perDay)}</Text>
+          <Text fz={14} c="dimmed" className="tabular-nums">1日あたり {yen(pace.perDay)}</Text>
         )}
       </Group>
       <Text
         className="tabular-nums"
         fw={700}
         style={{
-          fontSize: 'clamp(38px, 11.5vw, 48px)',
+          fontSize: 'clamp(44px, 14vw, 60px)',
           lineHeight: 1.15,
-          letterSpacing: '-0.02em',
-          '--rolling-symbol-size': '0.74em',
+          letterSpacing: '-0.03em',
+          '--rolling-symbol-size': '0.68em',
           color: over ? 'var(--expense)' : 'var(--ink-1)',
         } as React.CSSProperties}
       >
@@ -202,25 +202,14 @@ export const BudgetCard = ({ pace, budget, month }: { pace: MonthPace; budget: n
 
       <PaceChart pace={pace} budget={budget} />
 
-      <Group
-        justify="space-between"
-        gap="xs"
-        mt={10}
-        pt={12}
-        style={{ borderTop: '1px solid var(--hairline)' }}
-      >
-        <Text fz={14} className="tabular-nums">{yen(pace.spent)} 使った</Text>
+      <Group justify="space-between" gap="xs" mt={6}>
+        {hasBudget && <Text fz={14} className="tabular-nums">{yen(pace.spent)} 使った</Text>}
         {note && (
-          <Text
-            fz={14}
-            fw={700}
-            className="tabular-nums"
-            style={{ color: note.warn ? 'var(--expense)' : 'var(--accent)' }}
-          >
+          <Text fz={14} className="tabular-nums" style={{ color: note.warn ? 'var(--expense)' : undefined }}>
             {note.text}
           </Text>
         )}
       </Group>
-    </Paper>
+    </section>
   );
 };

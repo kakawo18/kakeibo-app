@@ -61,38 +61,47 @@
 
 /* ============================================================
    デザイントークン — "Quiet Ledger" デザインシステム
-   フラットな面 + ヘアライン境界 + 数字が主役のタイポグラフィ
+   白い紙に黒い文字。カードで囲まず、余白と見出しで区切る。
+   色を付けるのは意味のあるもの（収入・使いすぎ・カテゴリ・土日）だけにする
    ============================================================ */
 :root {
   /* 面 */
-  --app-page: #f5f6f8;
+  --app-page: #ffffff;
   --app-surface: #ffffff;
-  --app-surface-2: #f8f9fb;
+  /* 日付の帯や、行に触れたとき */
+  --app-surface-2: #f5f5f4;
 
   /* インク */
-  --ink-1: #16181d;
-  --ink-2: #5c6270;
-  --ink-3: #6b7180;
+  --ink-1: #1a1a19;
+  --ink-2: #575754;
+  --ink-3: #6f6f6b;
 
   /* 境界 */
-  --hairline: rgba(15, 23, 42, 0.08);
-  --hairline-strong: rgba(15, 23, 42, 0.14);
+  --hairline: rgba(20, 20, 18, 0.11);
+  --hairline-strong: rgba(20, 20, 18, 0.24);
 
-  /* セマンティックカラー（検証済みパレット） */
+  /* 意味のある色 */
   --income: #0b7a55;
-  --expense: #e34948;
-  /* --accent は文字・線・選択の枠、--accent-fill は白い文字を載せる塗り */
-  --accent: #3e5ee0;
-  --accent-fill: #3e5ee0;
-  --accent-soft: #e9edfd;
+  --expense: #d13438;
+  --sunday: #c93a3a;
+  --saturday: #2f66b0;
 
-  /* 棒グラフの下地 */
-  --track: #eef0f4;
-  /* テンキーのキーなど、カードの上に置く淡い面 */
-  --key: #f5f6f8;
+  /* 押すもの・選んでいるもの。色は付けず、インクの濃さで示す。
+     --accent は線と枠、--accent-fill は塗り、--accent-on は塗りの上の文字 */
+  --accent: #1a1a19;
+  --accent-fill: #1a1a19;
+  --accent-fill-hover: #3a3a37;
+  --accent-on: #ffffff;
+  --accent-soft: #e9e9e6;
+
+  /* 主でないボタン・カテゴリの選択肢など、押せるものの淡い面 */
+  --key: #f0f0ee;
+  --key-hover: #e6e6e3;
+  /* 切り替え（SegmentedControl）で選んでいるほう */
+  --segment: #ffffff;
 
   /* チャート用グリッド */
-  --grid-line: #e7e8ec;
+  --grid-line: #ebebe8;
 
   /* 年間振り返りの固定系列色。
      ユーザーが設定するカテゴリ色ではなく「社会保険料」「所得税」のように
@@ -102,6 +111,7 @@
   --series-resident-tax: #e87ba4;
   --series-other-income: #2a78d6;
   --series-investment: #4a3aa7;
+  --series-expense: #83837d;
 
   /* 下部タブバー。アイコン行の高さと、その下に確保する余白を分けて持つ。
      iOS のホームインジケータ（画面下端のバー）にタップ領域が近すぎると
@@ -115,47 +125,51 @@
   --page-controls-height: 52px;
   --tabbar-height: 0px;
 
-  /* 角丸スケール: カード > 内側タイル > コントロール */
-  --radius-card: 16px;
-  --radius-tile: 12px;
-  --radius-control: 10px;
+  /* 角丸はボタンと入力欄、浮いた面だけに付ける */
+  --radius-control: 6px;
+  --radius-float: 10px;
 
-  /* 影スケール: 静止カード / 浮遊要素 */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.10);
+  /* 影は、画面の上に浮いているもの（メニューや説明の吹き出し）だけ */
+  --shadow-raised: 0 6px 20px rgba(20, 20, 18, 0.14);
 }
 
 [data-mantine-color-scheme="dark"] {
-  --app-page: #131417;
-  --app-surface: #1d1e22;
-  --app-surface-2: #232428;
+  --app-page: #161615;
+  --app-surface: #161615;
+  --app-surface-2: #21211f;
 
-  --ink-1: #f2f3f5;
-  --ink-2: #b8bcc4;
-  --ink-3: #9a9ea7;
+  --ink-1: #f1f1ee;
+  --ink-2: #b9b9b4;
+  --ink-3: #9a9a94;
 
-  --hairline: rgba(255, 255, 255, 0.08);
-  --hairline-strong: rgba(255, 255, 255, 0.16);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-strong: rgba(255, 255, 255, 0.28);
 
-  --income: #1db584;
-  --expense: #e66767;
-  --accent: #8ea1ff;
-  --accent-fill: #4c66e8;
-  --accent-soft: #272c47;
+  --income: #35b98a;
+  --expense: #ee7470;
+  --sunday: #ee7470;
+  --saturday: #84aee6;
 
-  --track: #303137;
-  --key: #2a2b30;
+  --accent: #f1f1ee;
+  --accent-fill: #f1f1ee;
+  --accent-fill-hover: #d5d5d0;
+  --accent-on: #161615;
+  --accent-soft: #35352f;
 
-  --grid-line: #2c2d32;
+  --key: #2a2a28;
+  --key-hover: #353532;
+  --segment: #4a4a45;
+
+  --grid-line: #2b2b29;
 
   --series-social-insurance: #c98500;
   --series-income-tax: #d95926;
   --series-resident-tax: #d55181;
   --series-other-income: #3987e5;
   --series-investment: #9085e9;
+  --series-expense: #9a9a94;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
-  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-raised: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
 @media (max-width: 768px) {
@@ -185,6 +199,16 @@ html:root[data-mantine-color-scheme] {
   --mantine-color-body: var(--app-page);
   --mantine-color-text: var(--ink-1);
   --mantine-color-dimmed: var(--ink-2);
+  /* ボタン以外（スイッチ・読み込み中の輪・入力欄の枠など）が使う主の色 */
+  --mantine-primary-color-filled: var(--accent-fill);
+  --mantine-primary-color-filled-hover: var(--accent-fill-hover);
+  --mantine-primary-color-light: var(--accent-soft);
+  --mantine-primary-color-light-hover: var(--accent-soft);
+  --mantine-primary-color-light-color: var(--ink-1);
+  --mantine-primary-color-contrast: var(--accent-on);
+  --mantine-color-placeholder: var(--ink-3);
+  --mantine-color-error: var(--expense);
+  --mantine-color-red-text: var(--expense);
 }
 
 html:root[data-mantine-color-scheme="dark"] {
@@ -209,6 +233,30 @@ html .mantine-Modal-header {
   background-color: var(--app-surface);
 }
 
+/* ダークでは、画面の地とモーダルの境目が分かるよう面を1段明るくする */
+[data-mantine-color-scheme="dark"] .mantine-Modal-content,
+[data-mantine-color-scheme="dark"] .mantine-Popover-dropdown,
+[data-mantine-color-scheme="dark"] .mantine-Menu-dropdown {
+  --app-surface: #1f1f1d;
+}
+
+.mantine-Notification-root::before {
+  display: none;
+}
+
+/* 主の色はダークで明るくなるので、入れたスイッチのつまみは塗りの上の文字の色にする */
+.mantine-Switch-input:checked + * > .mantine-Switch-thumb {
+  background: var(--accent-on);
+  border-color: var(--accent-on);
+}
+
+/* 押せない矢印は、面を付けずに薄くするだけにする */
+.mantine-ActionIcon-root[data-variant='subtle']:disabled {
+  background: transparent;
+  color: var(--ink-3);
+  opacity: 0.4;
+}
+
 /* 枠の無い入力欄（variant="unstyled"。月の切り替えなど）には面も枠も付けない */
 [data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-Input-input,
 [data-mantine-color-scheme="dark"] [data-variant="default"] > .mantine-Select-input,
@@ -223,12 +271,20 @@ html .mantine-Modal-header {
    アプリ共通ユーティリティ
    ============================================================ */
 
-/* フラットカード: ヘアライン境界 + ごく浅い影 */
-.ledger-card {
-  background: var(--app-surface) !important;
-  border: 1px solid var(--hairline) !important;
-  box-shadow: var(--shadow-card);
-  border-radius: var(--radius-card);
+/* 見出しと、その右に置くもの（追加のボタンや列の名前） */
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  margin-bottom: 10px;
+}
+
+.section-aside {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 /* スティッキーヘッダー
@@ -265,22 +321,23 @@ html .mantine-Modal-header {
   padding-bottom: var(--tabbar-bottom-gap);
 }
 
-/* モバイルの見出し（見ている月・画面の名前）。固定しないので、読み進めると流れて画面が広く使える */
+/* モバイルの見出し（画面の名前）。固定しないので、読み進めると流れて画面が広く使える */
 .page-heading {
   margin: 0;
-  padding: calc(12px + env(safe-area-inset-top)) 18px 8px;
-  font-size: 22px;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.01em;
   color: var(--ink-1);
 }
 
-/* 検索は月に関係なく全期間が対象なので、月の見出しを隠す */
-body:has([data-searching]) .page-heading {
-  visibility: hidden;
+/* 見ている月は画面の下の MonthNav にいつも出ているので、ホームと履歴の見出しは読み上げだけに使う */
+.page-heading[data-month] {
   height: calc(12px + env(safe-area-inset-top));
   padding: 0;
+  overflow: hidden;
+  color: transparent;
 }
 
 /* タブバーのすぐ上に固定する、画面ごとの操作（PageControls） */
@@ -307,10 +364,10 @@ body:has([data-searching]) .page-heading {
 
 .app-tabbar-add {
   width: 56px;
-  height: 52px;
-  border-radius: 14px;
+  height: 44px;
+  border-radius: var(--radius-control);
   background: var(--accent-fill);
-  color: #fff;
+  color: var(--accent-on);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -353,7 +410,7 @@ body:has([data-searching]) .page-heading {
   .mantine-Modal-root:not([data-full-screen]) .mantine-Modal-content {
     flex: 0 0 100%;
     max-height: calc(92dvh - env(safe-area-inset-top));
-    border-radius: 18px 18px 0 0;
+    border-radius: 12px 12px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -431,20 +488,14 @@ body:has([data-searching]) .page-heading {
   }
 }
 
-/* カード見出し（カード左上のタイトル） */
+/* 節の見出し */
 .section-title {
-  font-size: 16px;
+  margin: 0;
+  font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
+  letter-spacing: -0.01em;
   color: var(--ink-1);
-}
-
-/* 小型ラベル（値の上に置く控えめな見出し） */
-.overline-label {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--ink-2);
 }
 
 /* 金額など、縦に並べて桁をそろえる数字 */
@@ -476,10 +527,10 @@ body:has([data-searching]) .page-heading {
 .filter-chip {
   flex-shrink: 0;
   height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  border: 1px solid var(--hairline-strong);
-  background: var(--app-surface);
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--key);
   color: var(--ink-1);
   font-family: inherit;
   font-size: 14px;
@@ -487,16 +538,16 @@ body:has([data-searching]) .page-heading {
   cursor: pointer;
 }
 
-.filter-chip[aria-pressed='true'] {
-  border: 2px solid var(--accent);
-  padding: 0 17px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
+/* 選んでも太さや大きさは変えない（隣が動くため）。枠の線だけで示す */
+.filter-chip[aria-pressed='true'],
+.category-chip[aria-checked='true'] {
+  background: var(--app-surface);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.filter-chip:focus-visible {
-  border-radius: 999px;
+.filter-chip:focus-visible,
+.category-chip:focus-visible {
+  border-radius: var(--radius-control);
 }
 
 /* ============================================================
@@ -588,9 +639,9 @@ body:has([data-searching]) .page-heading {
   gap: 5px;
   min-height: 44px;
   padding: 4px 5px;
-  border-radius: 10px;
-  border: 1px solid var(--hairline-strong);
-  background: var(--app-surface);
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--key);
   color: var(--ink-1);
   font-family: inherit;
   font-size: 13px;
@@ -601,17 +652,6 @@ body:has([data-searching]) .page-heading {
 .category-chip > span:last-child {
   overflow-wrap: anywhere;
   text-align: left;
-}
-
-.category-chip[aria-checked='true'] {
-  border: 2px solid var(--accent);
-  padding: 3px 4px;
-  background: var(--accent-soft);
-  font-weight: 700;
-}
-
-.category-chip:focus-visible {
-  border-radius: 10px;
 }
 
 .entry-row {
@@ -657,7 +697,7 @@ body:has([data-searching]) .page-heading {
   appearance: none;
   -webkit-appearance: none;
   text-align-last: right;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -698,6 +738,7 @@ body:has([data-searching]) .page-heading {
   color: var(--ink-2);
   font-family: inherit;
   font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -707,7 +748,9 @@ body:has([data-searching]) .page-heading {
 
 .entry-date[aria-pressed='true'] {
   color: var(--ink-1);
-  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 .keypad {
@@ -719,43 +762,170 @@ body:has([data-searching]) .page-heading {
 .keypad > button {
   height: 48px;
   border: none;
-  border-radius: 10px;
-  background: var(--key);
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--ink-1);
   font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .keypad > button:active {
-  background: var(--accent-soft);
+  background: var(--key);
 }
 
 .keypad > button[data-plain] {
-  background: transparent;
   font-size: 16px;
 }
 
-/* 台帳リストの行: ホバーで面をわずかに持ち上げる */
+/* 押せる行 */
 .ledger-row {
   transition: background-color 0.12s ease;
+}
+
+/* 名前・額・前との差を縦にそろえる行（ホームの収支と内訳、振り返り） */
+.amount-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.amount-row > .amount-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.amount-row > .amount-value {
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amount-row > .amount-diff {
+  min-width: 68px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* 行の右端の「押せる」印。印の無い行でも額の位置がそろうよう、場所は空けておく */
+.amount-row > .amount-more {
+  width: 14px;
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--ink-3);
+  line-height: 0;
+}
+
+/* 額の棒。いちばん大きい額を基準にした長さで、前年があればその額に縦の印を重ねる */
+.amount-bar {
+  position: relative;
+  height: 6px;
+  margin-top: 6px;
+}
+
+.amount-bar-fill {
+  height: 100%;
+  min-width: 2px;
+}
+
+.amount-bar-mark {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--ink-1);
+  /* 棒と重なっても見分けられるよう、面の色で縁取る */
+  box-shadow: 0 0 0 1.5px var(--app-surface);
+}
+
+/* 日付ごとの帯。スマホでは画面の端まで伸ばす */
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 calc(var(--mantine-spacing-md) + 26px) 0 var(--mantine-spacing-md);
+  background: var(--app-surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* 画面の端まで使う一覧 */
+.full-bleed {
+  margin-inline: calc(var(--mantine-spacing-md) * -1);
+}
+
+/* 数字の表（月ごとの収支、年ごとの金額） */
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-table th,
+.ledger-table td {
+  padding: 9px 0 9px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ledger-table th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+/* 列が多く、横に送って読む表 */
+.ledger-table[data-wide] th,
+.ledger-table[data-wide] td {
+  padding-left: 18px;
+}
+
+.ledger-table tr > :first-child,
+.ledger-table[data-wide] tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.ledger-table tbody tr,
+.ledger-table tfoot tr {
+  border-top: 1px solid var(--hairline);
+}
+
+.ledger-table tfoot tr {
+  border-top-color: var(--ink-1);
+}
+
+@media (max-width: 480px) {
+  .ledger-table {
+    font-size: clamp(12px, 3.5vw, 14px);
+  }
+
+  .ledger-table th {
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+
+  .ledger-table th,
+  .ledger-table td {
+    padding-left: 4px;
+  }
 }
 
 @media (hover: hover) {
   .ledger-row:hover {
     background-color: var(--app-surface-2);
   }
-}
-
-/* チャートのタブ切替時のクロスフェード */
-@keyframes chartSwap {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.chart-swap {
-  animation: chartSwap 0.22s ease;
 }
 
 /* 収入の金額 */
@@ -840,9 +1010,8 @@ a,
 
 /* 検索結果で、メモ・支払方法の一致した部分 */
 mark.search-hit {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--series-social-insurance) 32%, transparent);
   color: var(--ink-1);
-  border-radius: 2px;
   padding: 0 1px;
 }
 
@@ -892,49 +1061,42 @@ mark.search-hit {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
   margin-right: 6px;
 }
 
 .chart-swatch[data-shape='line'] {
   width: 14px;
   height: 3px;
-  border-radius: 2px;
   vertical-align: middle;
 }
 
-.chart-swatch[data-shape='mark'] {
-  width: 3px;
-  height: 12px;
-  border-radius: 1px;
-  vertical-align: -1px;
+/* グラフで選んでいる点の値。値の桁数が変わっても並びが動かないよう、列をそろえて置く */
+.chart-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 20px;
+  margin: 0 0 14px;
 }
 
-/* 前年比の棒。前年の額は縦の目印で重ねる */
-.yoy-bar {
-  position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--track);
+.chart-readout > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 240px;
 }
 
-.yoy-bar-fill {
-  height: 100%;
-  min-width: 2px;
-  border-radius: 4px;
-  background: var(--accent);
+.chart-readout dt {
+  font-size: 13px;
+  color: var(--ink-2);
+  white-space: nowrap;
 }
 
-.yoy-bar-mark {
-  position: absolute;
-  top: -3px;
-  width: 3px;
-  height: 14px;
-  margin-left: -1.5px;
-  border-radius: 1px;
-  background: var(--ink-1);
-  /* 棒と重なっても見分けられるよう、面の色で縁取る */
-  box-shadow: 0 0 0 1.5px var(--app-surface);
+.chart-readout dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================

@@ -116,7 +116,7 @@ export interface CategoryAmount {
   amount: number;
   /** 前月との差。前月の記録が無ければ null */
   diff: number | null;
-  /** 予算の対象にならない支出（家賃など「支出ペース除外」の役割） */
+  /** 予算の対象にならない支出（家賃など「予算の外」の役割） */
   outsideBudget: boolean;
 }
 

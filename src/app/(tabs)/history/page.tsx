@@ -21,7 +21,6 @@ import {
   Button,
   CloseButton,
   Container,
-  Paper,
   Stack,
   Text,
   TextInput,
@@ -54,6 +53,13 @@ import { Transaction } from '@/types';
 /** 検索結果を一度に描く件数（全期間だと数千件になりうる） */
 const SEARCH_PAGE_SIZE = 100;
 
+const readFilter = (params: URLSearchParams): TransactionFilter => {
+  const category = params.get('category');
+  if (category) return { category };
+  const kind = params.get('kind');
+  return kind === 'income' || kind === 'expense' ? { kind } : null;
+};
+
 function HistoryContent() {
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -73,11 +79,8 @@ function HistoryContent() {
   // 表示の種類は URL に持つ。切り替えはモバイルは下の PageControls、デスクトップは共通ヘッダー（AppHeader）にある
   const searchParams = useSearchParams();
   const isCalendar = searchParams.get('view') === 'calendar';
-  // ホームの内訳から開いたときは ?category= のカテゴリで絞り込んだ状態から始める
-  const [filter, setFilter] = useState<TransactionFilter>(() => {
-    const category = searchParams.get('category');
-    return category ? { category } : null;
-  });
+  // 絞り込みも URL に持つ（ホームの内訳からは ?category= を付けて開く）
+  const filter = readFilter(searchParams);
   const [formOpened, setFormOpened] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
@@ -127,19 +130,30 @@ function HistoryContent() {
   };
   const searchShown = searchOpened || query !== '';
 
-  const switchView = () => {
+  const replaceParams = (change: (params: URLSearchParams) => void) => {
     const next = new URLSearchParams(searchParams);
-    if (isCalendar) next.delete('view');
-    else next.set('view', 'calendar');
+    change(next);
     router.replace(`/history?${next.toString()}`, { scroll: false });
   };
+  const switchView = () =>
+    replaceParams((params) => {
+      if (isCalendar) params.delete('view');
+      else params.set('view', 'calendar');
+    });
+  const setFilter = (next: TransactionFilter) =>
+    replaceParams((params) => {
+      params.delete('category');
+      params.delete('kind');
+      if (next && 'category' in next) params.set('category', next.category);
+      if (next && 'kind' in next) params.set('kind', next.kind);
+    });
 
   const canFilter = (searching || (history.ready && !isCalendar)) && listed.length > 0;
   const activeFilterLabel =
     activeFilter && ('kind' in activeFilter ? (activeFilter.kind === 'income' ? '収入' : '支出') : activeFilter.category);
 
   return (
-    <Container size="sm" px="md" data-searching={searchShown || undefined}>
+    <Container size="sm" px="md">
       <Stack gap={12} mb={{ base: searchShown || activeFilterLabel ? 12 : 0, sm: 12 }}>
         <TextInput
           ref={searchRef}
@@ -154,8 +168,7 @@ function HistoryContent() {
           aria-label="取引を検索"
           type="search"
           enterKeyHint="search"
-          radius={12}
-          styles={{ input: { height: 46, minHeight: 46 } }}
+          styles={{ input: { height: 44, minHeight: 44 } }}
           leftSection={<IconSearch size={18} />}
           leftSectionWidth={44}
           rightSection={
@@ -170,7 +183,7 @@ function HistoryContent() {
           </Box>
         )}
         {canFilter && activeFilterLabel && (
-          <Text hiddenFrom="sm" fz={14} fw={700} c="var(--accent)">「{activeFilterLabel}」だけを表示中</Text>
+          <Text hiddenFrom="sm" fz={14} fw={600}>「{activeFilterLabel}」だけを表示中</Text>
         )}
       </Stack>
 
@@ -182,45 +195,40 @@ function HistoryContent() {
           <HistoryPartialNotice complete={history.complete} />
 
           {!history.ready && !searching ? (
-            <Paper className="ledger-card">
-              <HistoryLoading />
-            </Paper>
+            <HistoryLoading />
           ) : searching ? (
-            <Box key={`search-${debouncedQuery}`} className="chart-swap">
-              <TransactionList
-                transactions={searchResults}
-                onEditTransaction={handleEditTransaction}
-                filter={activeFilter}
-                title={history.ready ? '検索結果（全期間）' : '検索結果（直近13か月）'}
-                partial={!history.ready}
-                emptyText={`「${debouncedQuery}」に一致する取引はありません`}
-                showYear
-                pageSize={SEARCH_PAGE_SIZE}
-                highlightTerms={highlightTerms}
-              />
-            </Box>
+            <TransactionList
+              // 探し直したら「さらに表示」を畳み直す
+              key={debouncedQuery}
+              transactions={searchResults}
+              onEditTransaction={handleEditTransaction}
+              filter={activeFilter}
+              title={history.ready ? '検索結果（全期間）' : '検索結果（直近13か月）'}
+              partial={!history.ready}
+              emptyText={`「${debouncedQuery}」に一致する取引はありません`}
+              showYear
+              pageSize={SEARCH_PAGE_SIZE}
+              highlightTerms={highlightTerms}
+            />
           ) : !isCalendar ? (
-            <Box key="list" className="chart-swap">
-              <TransactionList
-                transactions={selectedMonthTransactions}
-                onEditTransaction={handleEditTransaction}
-                filter={activeFilter}
-                emptyText="この月の取引はまだありません"
-              />
-            </Box>
+            <TransactionList
+              key="month"
+              transactions={selectedMonthTransactions}
+              onEditTransaction={handleEditTransaction}
+              filter={activeFilter}
+              emptyText="この月の取引はまだありません"
+            />
           ) : (
-            <Paper key="calendar" className="ledger-card chart-swap" p="xs">
-              <CalendarView
-                value={calendarValue}
-                // 前後の月の日付も画面に出て選べるので、表示月に絞らずに渡す。
-                // カレンダー側が画面に出ている42日分だけを使う（#114）
-                transactions={transactions}
-                showHeader={false}
-                swipeable={false}
-                onMonthChange={setMonth}
-                onEditTransaction={handleEditTransaction}
-              />
-            </Paper>
+            <CalendarView
+              value={calendarValue}
+              // 前後の月の日付も画面に出て選べるので、表示月に絞らずに渡す。
+              // カレンダー側が画面に出ている42日分だけを使う（#114）
+              transactions={transactions}
+              showHeader={false}
+              swipeable={false}
+              onMonthChange={setMonth}
+              onEditTransaction={handleEditTransaction}
+            />
           )}
         </Stack>
       </SwipeArea>
@@ -237,8 +245,7 @@ function HistoryContent() {
           {canFilter && (
             <ActionIcon
               className="page-control-icon"
-              variant={activeFilterLabel ? 'light' : 'subtle'}
-              c={activeFilterLabel ? 'var(--accent)' : 'var(--ink-1)'}
+              variant={activeFilterLabel ? 'filled' : 'subtle'}
               onClick={() => setFilterOpened(true)}
               aria-label={activeFilterLabel ? `絞り込み（${activeFilterLabel}）` : '絞り込み'}
             >
@@ -247,13 +254,12 @@ function HistoryContent() {
           )}
           {!searchShown && (
             <>
-              <ActionIcon className="page-control-icon" variant="subtle" c="var(--ink-1)" onClick={openSearch} aria-label="検索">
+              <ActionIcon className="page-control-icon" variant="subtle" onClick={openSearch} aria-label="検索">
                 <IconSearch size={21} />
               </ActionIcon>
               <ActionIcon
                 className="page-control-icon"
                 variant="subtle"
-                c="var(--ink-1)"
                 onClick={switchView}
                 aria-label={isCalendar ? 'リストで見る' : 'カレンダーで見る'}
               >

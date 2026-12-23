@@ -119,28 +119,9 @@ describe('summarizeRecurring', () => {
     expect(summary.investment).toBe(40_000);
     expect(summary.other).toBe(3_000);
     expect(summary.count).toBe(5);
-    expect(summary.disabledCount).toBe(1);
   });
 
-  it('カテゴリごとの内訳は金額の大きい順で、カテゴリの中も金額の大きい順', () => {
-    const summary = summarizeRecurring(
-      [
-        recurring({ id: 'a', name: 'サブスクA', amount: 1_000, category: '食費', subcategory: undefined }),
-        recurring({ id: 'rent', amount: 80_000 }),
-        recurring({ id: 'b', name: 'サブスクB', amount: 2_000, category: '食費', subcategory: undefined }),
-        recurring({ id: 'nisa', name: 'つみたて', amount: 30_000, subcategory: '積立NISA' }),
-      ],
-      testRules
-    );
-
-    expect(summary.byCategory.map((c) => [c.category, c.total])).toEqual([
-      ['固定費', 110_000],
-      ['食費', 3_000],
-    ]);
-    expect(summary.byCategory[1].items.map((r) => r.id)).toEqual(['b', 'a']);
-  });
-
-  it('改名前のカテゴリ名で登録した定期取引も今の名前でまとめる（#97）', () => {
+  it('改名前のカテゴリ名で登録した定期取引も、今の役割で分ける（#97）', () => {
     const rules = createTransactionRules({
       ...testSettings,
       categories: testSettings.categories.map((c) =>
@@ -149,19 +130,18 @@ describe('summarizeRecurring', () => {
     });
     const summary = summarizeRecurring(
       [
-        recurring({ id: 'old', amount: 80_000, category: '固定費' }),
+        recurring({ id: 'old', amount: 30_000, category: '固定費', subcategory: '積立NISA' }),
         recurring({ id: 'new', name: '管理費', amount: 5_000, category: '住まい', subcategory: undefined }),
       ],
       rules
     );
 
-    expect(summary.byCategory).toHaveLength(1);
-    expect(summary.byCategory[0]).toMatchObject({ category: '住まい', total: 85_000 });
+    expect(summary).toMatchObject({ investment: 30_000, expense: 5_000, total: 35_000 });
   });
 
   it('定期取引が無ければ 0', () => {
     expect(summarizeRecurring([], testRules)).toEqual({
-      total: 0, expense: 0, investment: 0, other: 0, count: 0, disabledCount: 0, byCategory: [],
+      total: 0, expense: 0, investment: 0, other: 0, count: 0,
     });
   });
 });

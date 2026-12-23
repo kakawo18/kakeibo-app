@@ -11,8 +11,7 @@
  * ログインしたままのセッションなら、パスワードを入れ直してもらってから送る。
  */
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Container, Group, List, Loader, Paper, PasswordInput, Stack, Text, Title } from '@mantine/core';
-import { IconCheck, IconLock } from '@/components/icons';
+import { Box, Button, Container, Group, List, Loader, PasswordInput, Stack, Text, Title } from '@mantine/core';
 import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { useAuth } from '@/contexts/AuthContext';
@@ -64,14 +63,20 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
     return (
       <Container size="xs" py={80}>
         <Group justify="center">
-          <Loader size="sm" color="indigo" />
+          <Loader size="sm" />
         </Group>
       </Container>
     );
   }
 
   // ログインしたら同じ画面のまま同意に進む
-  if (!user) return <LoginForm />;
+  if (!user) {
+    return (
+      <Container size="xs">
+        <LoginForm />
+      </Container>
+    );
+  }
 
   const reauthenticate = async (): Promise<boolean> => {
     if (!user.email) return false;
@@ -130,98 +135,85 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
   };
 
   return (
-    <Container size="xs" py={48} px="md">
-      <Paper className="ledger-card" p={28}>
-        <Stack gap="lg">
-          <Stack gap={6}>
-            <Group gap={8}>
-              <IconLock size={20} color="var(--accent)" />
-              <Title order={1} size="h3">Claude との接続</Title>
-            </Group>
-            <Text size="sm" c="dimmed">
-              {canWrite
-                ? 'Claude が、この家計簿のデータの読み取りと、取引の記録をしようとしています。'
-                : 'Claude が、この家計簿のデータを読み取ろうとしています。'}
-            </Text>
-          </Stack>
-
-          <Box>
-            <Text size="sm" fw={600} mb={6}>許可すると、Claude は次のことができます</Text>
-            <List
-              size="sm"
-              spacing={4}
-              icon={<IconCheck size={16} weight="bold" color="var(--income)" />}
-            >
-              <List.Item>取引の検索と、月・年ごとの集計の読み取り</List.Item>
-              <List.Item>カテゴリ・支払方法・月間予算・定期取引の読み取り</List.Item>
-              {canWrite && <List.Item>取引の追加と、金額・メモなどの編集</List.Item>}
-            </List>
-            <Text size="sm" c="dimmed" mt={8}>
-              {canWrite
-                ? '取引の削除と、設定の変更はできません。記録と編集の前に、Claude が内容を見せて確認を求めます。'
-                : '取引や設定の追加・変更・削除はできません。'}
-            </Text>
-          </Box>
-
-          <Stack gap={4}>
-            <Text size="sm">
-              ログイン中: <Text span fw={600}>{user.email}</Text>
-            </Text>
-            <Text size="sm">
-              許可した後の移動先: <Text span fw={600}>{redirectHost}</Text>
-            </Text>
-          </Stack>
-
-          {needsPassword && (
-            <PasswordInput
-              label="パスワード"
-              description="安全のため、許可する前にパスワードをもう一度入力してください"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.currentTarget.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && password) void approve();
-              }}
-            />
-          )}
-
-          {error && (
-            <Alert color="red" variant="light" radius="md">
-              {error}
-            </Alert>
-          )}
-
-          <Stack gap="xs">
-            <Button size="md" onClick={approve} loading={submitting} disabled={needsPassword && !password} fullWidth>
-              許可する
-            </Button>
-            <Button
-              size="md"
-              variant="default"
-              fullWidth
-              disabled={submitting}
-              onClick={() => window.location.assign(cancelUrl)}
-            >
-              キャンセル
-            </Button>
-          </Stack>
+    <Container size={440} py={48} px="md">
+      <Stack gap="xl">
+        <Stack gap={8}>
+          <Title order={1} fz={24}>Claude との接続</Title>
+          <Text fz={15}>
+            {canWrite
+              ? 'Claude が、この家計簿のデータの読み取りと、取引の記録をしようとしています。'
+              : 'Claude が、この家計簿のデータを読み取ろうとしています。'}
+          </Text>
         </Stack>
-      </Paper>
+
+        <Box>
+          <Text fz={15} fw={600} mb={6}>許可すると、Claude は次のことができます</Text>
+          <List fz={15} spacing={4}>
+            <List.Item>取引の検索と、月・年ごとの集計の読み取り</List.Item>
+            <List.Item>カテゴリ・支払方法・月間予算・定期取引の読み取り</List.Item>
+            {canWrite && <List.Item>取引の追加と、金額・メモなどの編集</List.Item>}
+          </List>
+          <Text fz={15} mt={8}>
+            {canWrite
+              ? '取引の削除と、設定の変更はできません。記録と編集の前に、Claude が内容を見せて確認を求めます。'
+              : '取引や設定の追加・変更・削除はできません。'}
+          </Text>
+        </Box>
+
+        <Stack gap={4}>
+          <Text fz={15}>
+            ログイン中: <Text span inherit fw={600}>{user.email}</Text>
+          </Text>
+          <Text fz={15}>
+            許可した後の移動先: <Text span inherit fw={600}>{redirectHost}</Text>
+          </Text>
+        </Stack>
+
+        {needsPassword && (
+          <PasswordInput
+            label="確認のため、パスワードをもう一度入力"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && password) void approve();
+            }}
+          />
+        )}
+
+        {error && (
+          <Text fz={14} role="alert" style={{ color: 'var(--expense)' }}>{error}</Text>
+        )}
+
+        <Stack gap="xs">
+          <Button h={48} fz={16} onClick={approve} loading={submitting} disabled={needsPassword && !password} fullWidth>
+            許可する
+          </Button>
+          <Button
+            h={48}
+            fz={16}
+            variant="default"
+            fullWidth
+            disabled={submitting}
+            onClick={() => window.location.assign(cancelUrl)}
+          >
+            キャンセル
+          </Button>
+        </Stack>
+      </Stack>
     </Container>
   );
 };
 
 /** 検証に失敗した（client_id や redirect_uri が違う）ときの画面。どこへも移動しない */
 export const ConsentError: React.FC<{ message: string }> = ({ message }) => (
-  <Container size="xs" py={48} px="md">
-    <Paper className="ledger-card" p={28}>
-      <Stack gap="sm">
-        <Title order={1} size="h3">接続できません</Title>
-        <Text size="sm">{message}</Text>
-        <Text size="sm" c="dimmed">
-          Claude の画面に戻り、コネクタの URL と OAuth の Client ID が正しいか確かめてください。
-        </Text>
-      </Stack>
-    </Paper>
+  <Container size={440} py={48} px="md">
+    <Stack gap="sm">
+      <Title order={1} fz={24}>接続できません</Title>
+      <Text fz={15}>{message}</Text>
+      <Text fz={15}>
+        Claude の画面に戻り、コネクタの URL と OAuth の Client ID が正しいか確かめてください。
+      </Text>
+    </Stack>
   </Container>
 );

@@ -8,7 +8,8 @@
 ```
 src/
 ├── app/                # Next.js App Router
-│   ├── layout.tsx      # Mantine テーマ + 4 つの Context プロバイダ + PWA メタデータ
+│   ├── layout.tsx      # 4 つの Context プロバイダ + PWA メタデータ
+│   ├── ThemeProvider.tsx # Mantine のテーマ（ボタンの塗り方が関数なので、クライアントコンポーネントに分けている）
 │   ├── (tabs)/         # タブ配下。ルートグループなので URL には現れない
 │   │   ├── layout.tsx  # 認証ガード + ローディング + 共通ヘッダー + タブバー
 │   │   ├── page.tsx    # ホーム（/）
@@ -22,18 +23,18 @@ src/
 │   └── globals.css     # デザイントークン（CSS 変数）と "Quiet Ledger" スタイル
 ├── features/           # 機能ごとの画面（#124）。外からは各機能の index.ts だけを import する
 │   ├── auth/           # LoginForm
-│   ├── dashboard/      # ホーム: DashboardContent・useDashboardData（表示する数値の組み立て）・BudgetCard（予算の残りとペース）・MonthTotalsCard・ExpenseBreakdownCard・StatLinksCard・詳細モーダル
+│   ├── dashboard/      # ホーム: DashboardContent・useDashboardData（表示する数値の組み立て）・BudgetPace（予算の残りとペース）・MonthTotals・ExpenseBreakdown・StatLinks・詳細モーダル
 │   ├── transactions/   # 取引の入力フォーム（追加は (tabs)/layout.tsx、編集は履歴が開く）・一覧・絞り込み・行・カレンダー
-│   ├── recurring/      # 定期取引の管理・登録・記録の確認・通知
-│   ├── review/         # 年間振り返りの各セクションとグラフ
-│   ├── settings/       # 設定ページの各セクション（カテゴリ/支払方法/予算）
-│   ├── import-export/  # CSV の書き出し・取り込み
+│   ├── recurring/      # 定期取引の一覧（設定に出す）・登録・記録の確認・ホームの知らせ
+│   ├── review/         # 年間振り返り: 1年（YearTotals・MonthlyBreakdown）と推移のグラフ
+│   ├── settings/       # 設定ページの各セクション（予算/カテゴリ/支払方法/額面の推定/アプリ）
+│   ├── import-export/  # データの書き出しと読み込み（DataTransferModal: まるごとバックアップ・CSV）
 │   └── claude-connect/ # Claude 連携の同意画面
 ├── components/         # 共通 UI（特定の機能に依存しない）
-│   ├── charts/         # 自前の SVG のグラフ（ColumnChart・LineChart・ChartReadout）と CategoryBars（カテゴリ別の横棒）
+│   ├── charts/         # 自前の SVG のグラフ（ColumnChart・LineChart・ChartReadout）と CategoryBars（カテゴリ別の額・差・横棒）
 │   ├── entry/          # 金額を入れるフォームの部品（金額・テンキー・カテゴリ・項目の行）。取引と定期取引で共用
 │   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
-│   ├── ui/             # MonthNav, AppModal, DetailModal, lazyModal, MessageScreen（中身を出せないときの画面）, PageLoading, StatTile, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
+│   ├── ui/             # Section（見出しと中身）, HelpTip（「?」の説明）, DeleteAction（その場で確かめる削除）, MonthNav, AppModal, DetailModal, lazyModal, MessageScreen（中身を出せないときの画面）, PageLoading, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
 │   └── pwa/            # Service Worker の登録（ServiceWorker）・インストールの案内（InstallBanner）・インストールの操作（installPrompt）
 ├── config/             # defaultSettings.ts（新規/既存ユーザーの初期設定）, colorPalette.ts
 ├── contexts/           # Auth / Settings / Transactions / RecurringTransactions の 4 Context、書き込み結果（writeResult）・未送信の変更（pendingWrites）
@@ -42,7 +43,7 @@ src/
 ├── lib/                # firebase.ts（初期化・エミュレータ接続）
 ├── types/              # index.ts（取引・集計）, settings.ts（ユーザー設定・役割）
 ├── server/             # サーバー専用（Claude 連携）: Admin SDK・uid で絞った読み出し・MCP のツール・認可サーバー
-├── domain/             # 会計の計算: transactionRules, calculations, monthOverview（予算の残り・前月との差）, annualSummary, budget, paymentSuggestion, cardRewards, categorySettings, recurring, tax/
+├── domain/             # 会計の計算: transactionRules, calculations, monthOverview（予算の残り・前月との差）, listTotals（一覧に添える合計）, annualSummary, budget, paymentSuggestion, cardRewards, categorySettings, recurring, tax/
 └── utils/              # 汎用処理: dateUtils, money（金額の表記）, text, validation
 ```
 
@@ -56,7 +57,7 @@ src/
 - **詳細モーダルの集計は中身のコンポーネントに置く**。Mantine の `Modal` は閉じると中身をアンマウントするので、閉じているあいだは集計が走らない（投資 `InvestmentModal`・貯蓄率 `SavingsRateModal`・カードのポイント `CardRewardsModal`）。
 - **表示中の年月はローカル state ではなく URL クエリ `?month=YYYY-MM`** に持つ。読み書きは `useSelectedMonth`（`src/hooks/`）に集約し、UI は `MonthNav` を使う。`selectedYear` は月文字列から導出。タブバーは `carriesMonth` が立ったタブ（ホーム・履歴）同士でこのクエリを引き継ぐ（`tabHref`）。URL に無ければ付けないので、起動直後は当月になる。
 - **グラフの表示設定も設定ドキュメントに置く**（`chartPreferences`）。端末の `localStorage` は iOS のホーム画面アプリで起動をまたいで消えることがあり、選択が既定に戻ってしまうため使わない。
-- **どのタブを開いているかも URL（パス）が持つ**。タブを state で切り替えないのは、月が URL・タブが state という二重管理を避けるため。副作用として、タブを切り替えるとスクロール位置は保持されない（各タブは上から読む画面なので許容している）。
+- **どのタブを開いているかも URL（パス）が持つ**。タブを state で切り替えないのは、月が URL・タブが state という二重管理を避けるため。副作用として、タブを切り替えるとスクロール位置は保持されない（各タブは上から読む画面なので許容している）。履歴の絞り込み（`?category=` / `?kind=`）と表示の種類（`?view=calendar`）、振り返りの「推移」（`?view=trends`）と年（`?year=`）も URL に持つ。
 
 ## データフロー
 
@@ -144,9 +145,17 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 
 ## デザインシステム "Quiet Ledger"
 
-- フラットな面 + ヘアライン境界。グラデーションやグラスモーフィズムは使わない。
-- デザイントークンは `globals.css` の CSS 変数（面 `--app-surface`、インク `--ink-1/2/3`、境界 `--hairline`、セマンティック色 `--income` / `--expense` / `--accent`（文字・線）/ `--accent-fill`（白い文字を載せる塗り）、角丸・影スケール）。ライト/ダーク両対応。
-- カードは `.ledger-card` クラス。
+通帳のように、白い地に文字と細い線だけで組む（v8.0.0 で全画面をこの形にそろえた）。画面を足すとき・直すときは、次に合わせる。
+
+- **囲まない**: カードは作らない。まとまりは `Section` の見出しと余白で示し、行はヘアラインで分ける。面を使うのは、日付の帯（`--app-surface-2`）・ボタン（`--key`）・浮いているもの（モーダル・候補の一覧）だけ。グラデーション・グラスモーフィズム・飾りのアイコン・色付きの左枠・バッジ・KPI のタイルは使わない。
+- **書かない**: 無くても操作できる説明は画面に出さず、`HelpTip`（見出しの横の「?」）に入れるか消す。同じ事実を1画面に2回書かない。入力欄の名前はラベル1つにする。項目は「、」か括弧でつなぎ、`·` `|` `/` は使わない。
+- **色は意味のある所だけ**: カテゴリの色（四角い印と棒）、収入（`--income`）、赤字とエラーと削除（`--expense`）、カレンダーの曜日。主の操作と選択は墨（`--accent`）で、ダークでは白に替わる。
+- **ボタンは3段階**: 墨の塗り（1画面に1つ）、淡い面（`variant="default"`）、文字だけ（`subtle`）。塗り方は `ThemeProvider.tsx` の `inkVariants`。文は「変更を保存」のように、することを書く。
+- **選んでも動かさない**: 選択は枠か下線で示し、文字の太さや幅を変えない。
+- **グラフ**: 点は四角、棒と線の端は直角。値は `ChartReadout` に列をそろえて出す。
+- **削除はその場で確かめる**（`DeleteAction`）。モーダルの上に確認のモーダルを重ねない。
+- **よく使うクラス**: `.section-head` / `.section-title`（`Section` が使う）、`.amount-row`（名前・額・差・「〉」の列をそろえた行）、`.amount-bar`、`.day-head`（日付の帯）、`.ledger-table`（横に長い表は `data-wide`）、`.ledger-row`（押せる行）。
+- デザイントークンは `globals.css` の CSS 変数。ライト/ダーク両対応で、Mantine の側の色もここから取る。
 - `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
 - `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなり、画面が固まることがある（@mantine/core 8.1.1）。画面の側で `comboboxProps` を渡すとテーマの指定は丸ごと置き換わるので、`keepMounted: false` も一緒に書く。
 

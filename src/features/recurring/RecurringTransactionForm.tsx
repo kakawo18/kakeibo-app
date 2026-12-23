@@ -2,12 +2,10 @@
 
 /** 定期取引の登録・編集。削除もここから行う（一覧での誤操作を防ぐため） */
 import { useState } from 'react';
-import { Button, Text } from '@mantine/core';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { EntryModal, RowSelect } from '@/components/entry/EntryParts';
-import { IconTrash } from '@/components/icons';
+import { DeleteAction } from '@/components/ui/DeleteAction';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { RecurringTransaction } from '@/types';
 import { validateName } from '@/utils/validation';
@@ -45,39 +43,25 @@ const FormBody = ({
     else await addRecurringTransaction(data);
     onClose();
     notifications.show({
-      title: '成功',
-      message: editing ? '定期取引を更新しました' : '定期取引を作成しました',
+      message: editing ? '定期取引を更新しました' : '定期取引を登録しました',
       color: 'green',
     });
   };
 
-  const handleDelete = (target: RecurringTransaction) =>
-    modals.openConfirmModal({
-      title: '定期取引を削除',
-      children: (
-        <Text size="sm">
-          「{target.name}」を削除しますか？この操作は取り消せません。すでに記録した取引は残ります。
-        </Text>
-      ),
-      labels: { confirm: '削除', cancel: 'キャンセル' },
-      confirmProps: { color: 'red' },
-      // 編集フォーム（モーダル。200）の上に重ねる
-      zIndex: 210,
-      onConfirm: async () => {
-        try {
-          await deleteRecurringTransaction(target.id);
-          onClose();
-          notifications.show({ title: '成功', message: '定期取引を削除しました', color: 'green' });
-        } catch (error) {
-          console.error('Error deleting recurring transaction:', error);
-          notifications.show({
-            title: 'エラー',
-            message: '削除に失敗しました。もう一度お試しください。',
-            color: 'red',
-          });
-        }
-      },
-    });
+  const handleDelete = async (target: RecurringTransaction) => {
+    try {
+      await deleteRecurringTransaction(target.id);
+      onClose();
+      notifications.show({ message: '定期取引を削除しました', color: 'green' });
+    } catch (error) {
+      console.error('Error deleting recurring transaction:', error);
+      notifications.show({
+        title: 'エラー',
+        message: '削除に失敗しました。もう一度お試しください。',
+        color: 'red',
+      });
+    }
+  };
 
   return (
     <RecurringEntry
@@ -91,17 +75,11 @@ const FormBody = ({
       submitLabel={editing ? '変更を保存' : '登録する'}
       extra={
         editing && (
-          <Button
-            variant="subtle"
-            color="red"
-            fullWidth
-            h={48}
-            mt={4}
-            leftSection={<IconTrash size={18} />}
-            onClick={() => handleDelete(editing)}
-          >
-            この定期取引を削除
-          </Button>
+          <DeleteAction
+            label="この定期取引を削除"
+            question="削除すると元に戻せません。すでに記録した取引は残ります。"
+            onConfirm={() => handleDelete(editing)}
+          />
         )
       }
       isMobile={isMobile}

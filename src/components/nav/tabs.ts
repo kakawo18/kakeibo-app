@@ -15,6 +15,7 @@ import {
 export interface TabDefinition {
   href: string;
   label: string;
+  /** 下部バーだけで使う */
   icon: Icon;
   /** 表示中の月(?month=)を持つタブか。この印が付いたタブ同士では月を引き継ぐ */
   carriesMonth: boolean;

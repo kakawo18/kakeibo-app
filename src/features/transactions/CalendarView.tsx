@@ -13,7 +13,6 @@ import {
   Box,
   Group,
   SimpleGrid,
-  Stack,
   Text,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
@@ -26,7 +25,6 @@ import { TransactionRow } from './TransactionRow';
 import { pressable } from '@/components/ui/pressable';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { WEEKDAYS } from '@/utils/dateUtils';
-import { formatSignedYen } from '@/utils/money';
 import { formatCellAmount } from './cellAmount';
 
 export interface CalendarViewProps {
@@ -52,9 +50,9 @@ export interface CalendarViewProps {
   swipeable?: boolean;
 }
 
-/** 曜日ごとの文字色。日曜は支出色、土曜はアクセント色を流用する */
-const weekdayColor = (day: number): string =>
-  day === 0 ? 'var(--expense)' : day === 6 ? 'var(--accent)' : 'var(--ink-3)';
+/** 日曜と土曜だけ色を付ける */
+const weekdayColor = (day: number): string | undefined =>
+  day === 0 ? 'var(--sunday)' : day === 6 ? 'var(--saturday)' : undefined;
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   value,
@@ -139,8 +137,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
     return { income, expense, net: income - expense };
   };
 
-  // 収支はカレンダーのセルに出ているので、内訳の見出しでは収入と支出だけ出す
-  const { income: selectedIncome, expense: selectedExpense } = getDailyBalance(selectedDate);
   const selectedDayTransactions = transactionsByDate.get(selectedDate.format('YYYY-MM-DD')) || [];
 
   // 内訳を開いたまま日付を渡り歩けるようにする。
@@ -162,7 +158,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       }
     >
       {/* 曜日 */}
-      <Box pt={fillHeight ? 'calc(12px + env(safe-area-inset-top))' : 0} pb="xs">
+      <Box pt={fillHeight ? 'calc(12px + env(safe-area-inset-top))' : 0} pb={6}>
         <SimpleGrid cols={7} spacing={0}>
           {WEEKDAYS.map((day, index) => (
             <Text
@@ -170,8 +166,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               ta="center"
               size="xs"
               fw={600}
-              pb={6}
-              style={{ color: weekdayColor(index) }}
+              style={{ color: weekdayColor(index) ?? 'var(--ink-2)' }}
             >
               {day}
             </Text>
@@ -190,10 +185,6 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           cols={7}
           spacing={0}
           h={fillHeight ? '100%' : undefined}
-          style={{
-            borderTop: '1px solid var(--hairline)',
-            borderLeft: '1px solid var(--hairline)',
-          }}
         >
           {calendarDays.map((date, index) => {
             const isToday = date.isSame(today, 'day');
@@ -214,13 +205,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   isSelected
                 )}
                 style={{
-                  borderBottom: '1px solid var(--hairline)',
-                  borderRight: '1px solid var(--hairline)',
-                  background: isSelected
-                    ? 'var(--accent-soft)'
-                    : isToday
-                      ? 'color-mix(in srgb, var(--accent) 6%, transparent)'
-                      : 'transparent',
+                  borderTop: '1px solid var(--hairline)',
                   boxShadow: isSelected ? 'inset 0 0 0 2px var(--accent)' : 'none',
                   cursor: 'pointer',
                   display: 'flex',
@@ -228,18 +213,20 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   padding: '4px 1px',
-                  opacity: inCurrentMonth ? 1 : 0.35,
                   minHeight: fillHeight ? 56 : 62,
                 }}
               >
                 <Text
                   size="sm"
-                  fw={isToday ? 700 : 500}
+                  fw={600}
                   my={2}
+                  px={5}
                   className="tabular-nums"
                   style={{
                     lineHeight: 1.2,
-                    color: isToday ? 'var(--accent)' : weekdayColor(date.day()) === 'var(--ink-3)' ? 'var(--ink-1)' : weekdayColor(date.day()),
+                    color: isToday ? 'var(--accent-on)' : weekdayColor(date.day()),
+                    background: isToday ? 'var(--accent-fill)' : undefined,
+                    opacity: inCurrentMonth ? undefined : 0.4,
                   }}
                 >
                   {date.date() === 1 ? `${date.month() + 1}/${date.date()}` : date.date()}
@@ -251,13 +238,13 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     mb={6}
                     // 320px の画面でも「−9,999」がマスに収まる大きさ
                     fz={isSmallScreen ? 'clamp(10px, 2.9vw, 12px)' : 12}
-                    fw={600}
                     className="tabular-nums"
                     style={{
                       lineHeight: 1.2,
                       whiteSpace: 'nowrap',
                       letterSpacing: '-0.02em',
-                      color: net >= 0 ? 'var(--income)' : 'var(--expense)',
+                      color: net > 0 ? 'var(--income)' : 'var(--ink-1)',
+                      opacity: inCurrentMonth ? undefined : 0.4,
                     }}
                   >
                     {formatCellAmount(net)}
@@ -278,11 +265,11 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           pb="calc(6px + env(safe-area-inset-bottom))"
         >
           <Group gap={0} wrap="nowrap">
-            <ActionIcon variant="subtle" color="gray" c="var(--ink-1)" onClick={() => handleMonthChange('prev')} size={48} aria-label="前の月へ">
+            <ActionIcon variant="subtle" onClick={() => handleMonthChange('prev')} size={48} aria-label="前の月へ">
               <IconChevronLeft size={20} />
             </ActionIcon>
             <Text fz={18} fw={700} w={112} ta="center" aria-live="polite">{currentMonth.format('YYYY年M月')}</Text>
-            <ActionIcon variant="subtle" color="gray" c="var(--ink-1)" onClick={() => handleMonthChange('next')} size={48} aria-label="次の月へ">
+            <ActionIcon variant="subtle" onClick={() => handleMonthChange('next')} size={48} aria-label="次の月へ">
               <IconChevronRight size={20} />
             </ActionIcon>
           </Group>
@@ -298,63 +285,40 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           mt="md"
           pt="md"
           mih={220}
-          style={{ borderTop: '1px solid var(--hairline)' }}
+          style={{ borderTop: '1px solid var(--ink-1)' }}
         >
-          <Group justify="space-between" wrap="nowrap" mb="sm">
+          <Group justify="space-between" wrap="nowrap" mb={4}>
             <Group gap={2} wrap="nowrap">
               <ActionIcon
                 variant="subtle"
-                color="gray"
                 onClick={goToPreviousDay}
                 disabled={!canGoPreviousDay}
                 aria-label="前の日へ"
-                size={40}
+                size={44}
               >
                 <IconChevronLeft size={18} />
               </ActionIcon>
-              <Group gap={6} wrap="nowrap" px={2}>
-                <Text fw={700} size="lg" className="tabular-nums">{selectedDate.date()}</Text>
-                <Text fw={600} size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                  {selectedDate.format('M月')}（{WEEKDAYS[selectedDate.day()]}）
-                </Text>
-              </Group>
+              <Text fw={700} fz={16} px={2} className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                {selectedDate.format('M月D日')}（{WEEKDAYS[selectedDate.day()]}）
+              </Text>
               <ActionIcon
                 variant="subtle"
-                color="gray"
                 onClick={goToNextDay}
                 disabled={!canGoNextDay}
                 aria-label="次の日へ"
-                size={40}
+                size={44}
               >
                 <IconChevronRight size={18} />
               </ActionIcon>
             </Group>
-            <Group gap="sm" wrap="nowrap">
-              {selectedIncome > 0 && (
-                <Text size="xs" fw={600} className="tabular-nums amount-income" style={{ whiteSpace: 'nowrap' }}>
-                  {formatSignedYen(selectedIncome)}
-                </Text>
-              )}
-              {selectedExpense > 0 && (
-                <Text size="xs" fw={600} c="dimmed" className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
-                  {formatSignedYen(-selectedExpense)}
-                </Text>
-              )}
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                onClick={() => setDetailVisible(false)}
-                aria-label="内訳を閉じる"
-                size={40}
-              >
-                <IconX size={18} />
-              </ActionIcon>
-            </Group>
+            <ActionIcon variant="subtle" onClick={() => setDetailVisible(false)} aria-label="内訳を閉じる" size={44}>
+              <IconX size={18} />
+            </ActionIcon>
           </Group>
 
           {/* 行の描画は履歴タブと同じ TransactionRow を使う（見た目を揃えるため） */}
           {selectedDayTransactions.length > 0 ? (
-            <Stack gap={0}>
+            <div className="full-bleed">
               {selectedDayTransactions.map((t, index) => (
                 <TransactionRow
                   key={t.id}
@@ -363,7 +327,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   divided={index > 0}
                 />
               ))}
-            </Stack>
+            </div>
           ) : (
             <Text ta="center" c="dimmed" py="lg" size="sm">
               この日の取引はありません

@@ -3,8 +3,7 @@ import { expect, signUp, test } from './fixtures';
 test('定期取引を登録し、編集して、削除できる', async ({ page, account }) => {
   await signUp(page, account);
   await page.goto('/settings');
-  await page.getByRole('button', { name: '管理' }).click();
-  await page.getByRole('button', { name: '新しく追加' }).click();
+  await page.getByRole('button', { name: '定期取引を追加' }).click();
 
   const form = page.getByRole('dialog', { name: '定期取引を追加' });
   await form.getByRole('button', { name: '登録する' }).click();
@@ -27,8 +26,20 @@ test('定期取引を登録し、編集して、削除できる', async ({ page,
   await expect(editForm).toBeHidden();
   await expect(row).toContainText('¥1,280');
 
+  // 止めたものは毎月の合計に入れない
+  await expect(page.getByRole('region', { name: '定期取引' })).toContainText('毎月の合計¥1,280');
+  await page.getByText('毎月の合計').scrollIntoViewIfNeeded();
+  await page.locator('label').filter({ has: page.getByRole('switch', { name: '動画サービスを有効にする' }) }).last().click();
+  await expect(page.getByRole('region', { name: '定期取引' })).toContainText('毎月の合計¥0');
+
+  // 削除はその場で確かめる。やめれば消えない
   await row.click();
-  await editForm.getByRole('button', { name: 'この定期取引を削除' }).click();
-  await page.getByRole('dialog', { name: '定期取引を削除' }).getByRole('button', { name: '削除' }).click();
-  await expect(page.getByText('定期取引が登録されていません').first()).toBeVisible();
+  const remove = editForm.getByRole('button', { name: 'この定期取引を削除' });
+  await remove.click();
+  await editForm.getByRole('button', { name: 'やめる' }).click();
+  await remove.click();
+  await editForm.getByRole('button', { name: '削除する' }).click();
+  await expect(editForm).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText('家賃やサブスクを登録すると')).toBeVisible();
 });

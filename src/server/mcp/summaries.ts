@@ -44,7 +44,7 @@ const ROLE_DESCRIPTIONS: Record<CategoryRole, string> = {
   investment: '投資。支出から除き、投資額として別に集計する',
   advance_payment: '立替金。支出から除く',
   advance_repayment: '立替回収。収入から除く',
-  exclude_from_pace: '支出ペース除外。月間予算との比較から除く（家賃など毎月一定の支出）',
+  exclude_from_pace: '予算の外。月間予算との比較から除く（家賃など毎月一定の支出）',
 };
 
 const settingMeta = (setting: { aliases?: string[]; archived?: boolean }) => ({
@@ -192,7 +192,7 @@ const toCategoryAmounts = (transactions: Transaction[], type: TransactionKind, r
     percentage,
   }));
 
-/** 予算との比較から外れる（支出ペース除外の役割を持つ）カテゴリ・サブカテゴリの名前 */
+/** 予算との比較から外れる（「予算の外」の役割を持つ）カテゴリ・サブカテゴリの名前 */
 const namesExcludedFromBudget = (settings: UserSettings): string[] =>
   settings.categories.flatMap((category) => [
     ...(category.roles.includes('exclude_from_pace') ? [category.name] : []),

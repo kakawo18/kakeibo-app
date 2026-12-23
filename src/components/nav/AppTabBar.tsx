@@ -44,11 +44,11 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
           alignItems: 'center',
           justifyContent: 'center',
           gap: 4,
-          color: active ? 'var(--accent)' : 'var(--ink-2)',
+          color: active ? 'var(--ink-1)' : 'var(--ink-2)',
         }}
       >
         <Icon size={22} weight={active ? 'fill' : 'regular'} />
-        <Text fz={11} fw={active ? 700 : 500} style={{ color: 'inherit', lineHeight: 1 }}>
+        <Text fz={11} fw={600} style={{ color: 'inherit', lineHeight: 1 }}>
           {tab.label}
         </Text>
       </UnstyledButton>
@@ -65,7 +65,7 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           <span className="app-tabbar-add">
-            <IconPlus size={26} weight="bold" />
+            <IconPlus size={24} weight="bold" />
           </span>
         </UnstyledButton>
         {TABS.slice(TABS_BEFORE_ADD).map(renderTab)}

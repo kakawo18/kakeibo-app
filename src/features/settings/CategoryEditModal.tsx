@@ -9,17 +9,18 @@
  */
 import { useRef, useState } from 'react';
 import {
-  Stack,
-  Group,
-  TextInput,
-  Button,
-  Text,
-  Chip,
   ActionIcon,
+  Button,
+  Checkbox,
+  Group,
   MultiSelect,
-  Divider,
+  Stack,
+  Text,
+  TextInput,
 } from '@mantine/core';
 import { AppModal } from '@/components/ui/AppModal';
+import { DeleteAction } from '@/components/ui/DeleteAction';
+import { HelpTip } from '@/components/ui/HelpTip';
 import { useIsDark } from '@/hooks/useIsDark';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconPlus, IconTrash } from '@/components/icons';
@@ -35,8 +36,16 @@ import { SWATCH_COLORS, colorName, pickLeastUsedColor } from '@/config/colorPale
 import { validateName } from '@/utils/validation';
 import { ColorPicker } from './ColorPicker';
 
-const ROLE_OPTIONS = (Object.entries(CATEGORY_ROLE_LABELS) as [CategoryRole, string][])
-  .map(([value, label]) => ({ value, label }));
+/** 支出と収入で意味のある役割。ほかの役割は、すでに付いているときだけ選択肢に残す */
+const ROLES_BY_TYPE: Record<'expense' | 'income', CategoryRole[]> = {
+  expense: ['investment', 'advance_payment', 'exclude_from_pace'],
+  income: ['salary_income', 'advance_repayment'],
+};
+
+const roleOptions = (type: 'expense' | 'income', current: string[]) =>
+  (Object.keys(CATEGORY_ROLE_LABELS) as CategoryRole[])
+    .filter((role) => ROLES_BY_TYPE[type].includes(role) || current.includes(role))
+    .map((role) => ({ value: role, label: CATEGORY_ROLE_LABELS[role] }));
 
 const newId = (): string => crypto.randomUUID();
 
@@ -51,8 +60,8 @@ interface CategoryEditModalProps {
   /** 使用中の色(新規作成時の自動割当に使用) */
   usedColors: CategoryColor[];
   onSave: (category: CategorySetting) => void;
-  /** 編集中のカテゴリを消す（確認は呼び出し側が出す） */
-  onDelete: () => void;
+  /** 編集中のカテゴリを消すときの確認の文と処理。新規作成では null */
+  deletion: { question: string; confirmLabel: string; onConfirm: () => void } | null;
 }
 
 /** 出た時点で見える所まで動かす。下のボタンの列に隠れて、保存できない理由が分からなくなるため */
@@ -66,7 +75,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
   existingNames,
   usedColors,
   onSave,
-  onDelete,
+  deletion,
 }) => {
   const isMobile = useIsMobile();
 
@@ -86,7 +95,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
         existingNames={existingNames}
         usedColors={usedColors}
         onSave={onSave}
-        onDelete={onDelete}
+        deletion={deletion}
         onClose={onClose}
         isMobile={isMobile}
       />
@@ -96,7 +105,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
 
 const CategoryEditor: React.FC<
   Omit<CategoryEditModalProps, 'opened'> & { isMobile: boolean }
-> = ({ type, category, existingNames, usedColors, onSave, onDelete, onClose, isMobile }) => {
+> = ({ type, category, existingNames, usedColors, onSave, deletion, onClose, isMobile }) => {
   const [name, setName] = useState(category?.name ?? '');
   const [color, setColor] = useState<CategoryColor>(
     () => category?.color ?? pickLeastUsedColor(usedColors)
@@ -156,13 +165,15 @@ const CategoryEditor: React.FC<
     onClose();
   };
 
+  const roleChoices = roleOptions(type, category?.roles ?? []);
+
   return (
-    <Stack>
+    <Stack gap="lg">
       <TextInput
         ref={nameRef}
         label="カテゴリ名"
-        placeholder="例: 食費"
         required
+        withAsterisk={false}
         value={name}
         onChange={(e) => {
           setName(e.currentTarget.value);
@@ -183,46 +194,40 @@ const CategoryEditor: React.FC<
       />
 
       <div>
-        <Text size="sm" fw={500} mb={2}>役割</Text>
-        <Text size="xs" c="dimmed" mb={8}>
-          貯蓄率・投資額などの集計はカテゴリ名ではなく役割で判定されます
-        </Text>
-        {/* 役割はラベルだけでは何が起きるか分からないので、1つずつ説明を添える */}
-        <Chip.Group multiple value={roles} onChange={setRoles}>
-          <Stack gap={12}>
-            {ROLE_OPTIONS.map((role) => (
-              <div key={role.value}>
-                <Chip value={role.value} size="sm">
-                  {role.label}
-                </Chip>
-                <Text size="xs" c="dimmed" mt={5} style={{ lineHeight: 1.55 }}>
-                  {CATEGORY_ROLE_DESCRIPTIONS[role.value]}
-                </Text>
-              </div>
+        <Group gap={4} mb={2}>
+          <Text size="sm" fw={500}>集計での扱い</Text>
+          <HelpTip label="集計での扱い">
+            {roleChoices.map((role) => (
+              <Text key={role.value} fz={13} lh={1.7} mb={6}>
+                <b>{role.label}</b> {CATEGORY_ROLE_DESCRIPTIONS[role.value]}
+              </Text>
             ))}
-          </Stack>
-        </Chip.Group>
+          </HelpTip>
+        </Group>
+        <Checkbox.Group value={roles} onChange={setRoles} aria-label="集計での扱い">
+          <Group gap="lg">
+            {roleChoices.map((role) => (
+              <Checkbox key={role.value} value={role.value} label={role.label} styles={{ body: { minHeight: 44, alignItems: 'center' } }} />
+            ))}
+          </Group>
+        </Checkbox.Group>
       </div>
-
-      <Divider />
 
       <div>
         <Group justify="space-between" mb={8}>
           <Text size="sm" fw={500}>サブカテゴリ</Text>
-          <Button
-            variant="light"
-            size="sm"
-            h={40}
-            leftSection={<IconPlus size={14} />}
-            onClick={handleAddSubcategory}
-          >
-            追加
+          <Button variant="default" h={44} leftSection={<IconPlus size={14} />} onClick={handleAddSubcategory}>
+            サブカテゴリを追加
           </Button>
         </Group>
+        {subcategories.length > 0 && (
+          <Group gap="xs" wrap="nowrap" mb={4} fz={13} aria-hidden>
+            <span style={{ flex: 1 }}>名前</span>
+            <span style={{ width: isMobile ? 152 : 200 }}>集計での扱い</span>
+            <span style={{ width: 44 }} />
+          </Group>
+        )}
         <Stack gap="xs">
-          {subcategories.length === 0 && (
-            <Text size="xs" c="dimmed">サブカテゴリはありません</Text>
-          )}
           {subcategories.map((sub) => (
             <Group key={sub.id} gap="xs" align="flex-start" wrap="nowrap">
               <TextInput
@@ -231,20 +236,17 @@ const CategoryEditor: React.FC<
                 value={sub.name}
                 onChange={(e) => handleSubcategoryChange(sub.id, { name: e.currentTarget.value })}
                 style={{ flex: 1, minWidth: 0 }}
-                size="sm"
               />
               <MultiSelect
-                aria-label={`${sub.name || 'サブカテゴリ'}の役割`}
-                placeholder={sub.roles.length === 0 ? '役割' : undefined}
-                data={ROLE_OPTIONS}
+                aria-label={`${sub.name || 'サブカテゴリ'}の集計での扱い`}
+                placeholder={sub.roles.length === 0 ? '通常' : undefined}
+                data={roleOptions(type, sub.roles)}
                 value={sub.roles}
                 onChange={(value) => handleSubcategoryChange(sub.id, { roles: value as CategoryRole[] })}
-                size="sm"
-                w={isMobile ? 132 : 200}
+                w={isMobile ? 152 : 200}
               />
               <ActionIcon
                 variant="subtle"
-                color="red"
                 size={44}
                 onClick={() => handleRemoveSubcategory(sub.id)}
                 aria-label={sub.name ? `${sub.name}を削除` : 'サブカテゴリを削除'}
@@ -257,16 +259,12 @@ const CategoryEditor: React.FC<
         </Stack>
       </div>
 
-      {category && (
-        <Button variant="subtle" color="red" h={44} leftSection={<IconTrash size={16} />} onClick={onDelete}>
-          このカテゴリを削除
-        </Button>
-      )}
+      {deletion && <DeleteAction label="このカテゴリを削除" {...deletion} />}
 
       <Group justify="flex-end" mt="sm" className="modal-actions">
         <Button variant="default" onClick={onClose}>キャンセル</Button>
         <Button onClick={handleSave}>
-          {category ? '更新' : '追加'}
+          {category ? '変更を保存' : 'カテゴリを追加'}
         </Button>
       </Group>
     </Stack>

@@ -5,12 +5,12 @@
  *
  * 定期取引・カテゴリ・支払方法・月間予算などユーザーごとの設定を管理する。
  * 設定は Firestore の users/{uid}/settings/app に保存され、他のタブへリアルタイムに反映される。
- * 上部の定期取引では、毎月の合計と内訳を確かめて管理画面を開ける。
  * 認証ガードとローディングは (tabs)/layout.tsx が持つ。
  */
 import { useState } from 'react';
 import { Container, Stack } from '@mantine/core';
 import { lazyModal } from '@/components/ui/lazyModal';
+import { VersionDisplay } from '@/components/ui/VersionDisplay';
 import {
   AppSection,
   BudgetSection,
@@ -18,26 +18,27 @@ import {
   GrossEstimateSection,
   PaymentMethodSection,
 } from '@/features/settings';
-import { RecurringSummarySection } from '@/features/recurring';
+import { RecurringSection } from '@/features/recurring';
 import { ClaudeConnectionSection } from '@/features/claude-connect';
 
-const CSVImportExport = lazyModal(() => import('@/features/import-export').then((m) => m.CSVImportExport));
+const DataTransferModal = lazyModal(() => import('@/features/import-export').then((m) => m.DataTransferModal));
 
 export default function SettingsPage() {
-  const [backupOpened, setBackupOpened] = useState(false);
+  const [dataOpened, setDataOpened] = useState(false);
 
   return (
     <Container size="sm">
-      <Stack gap="md">
-        <RecurringSummarySection />
+      <Stack gap={44}>
         <BudgetSection />
+        <RecurringSection />
         <CategorySection />
         <PaymentMethodSection />
         <GrossEstimateSection />
         <ClaudeConnectionSection />
-        <AppSection onOpenBackup={() => setBackupOpened(true)} />
+        <AppSection onOpenData={() => setDataOpened(true)} />
+        <VersionDisplay />
       </Stack>
-      <CSVImportExport opened={backupOpened} onClose={() => setBackupOpened(false)} />
+      <DataTransferModal opened={dataOpened} onClose={() => setDataOpened(false)} />
     </Container>
   );
 }

@@ -1,97 +1,63 @@
 'use client';
 
 /**
- * グラフの下に置く数値テーブル
+ * グラフの下に畳んで置く、年ごとの金額の表
  *
- * グラフは傾向を見るためのもので、金額そのものは読み取れない。
- * 凡例と同じ色見本を見出しに付けて、どの系列がどの数字かを対応付ける。
+ * 1年分の額はグラフを押せば読めるので、並べて見たいときだけ開く。
  */
-import { Box, Group, Table, Text } from '@mantine/core';
-import { formatSignedYen, formatYen } from '@/utils/money';
+import { useState } from 'react';
+import { Box, Button } from '@mantine/core';
+import { formatYen } from '@/utils/money';
 
 export interface AnnualValueColumn {
   key: string;
   label: string;
-  /** グラフの系列と対応させる色。省略すると色見本を出さない */
+  /** グラフの系列の色。合計など、グラフに系列が無いものは省く */
   color?: string;
-  /** 正負で色を変え、正には + を付ける（収支など） */
-  signed?: boolean;
-  /** 合計列など、太字で強調する */
-  emphasize?: boolean;
-}
-
-export interface AnnualValueRow {
-  year: number;
-  /** 年の欄の表示。省略すると「2026年」 */
-  yearLabel?: string;
-  values: Record<string, number>;
 }
 
 interface AnnualValueTableProps {
+  /** 何の表か（読み上げに使う） */
+  title: string;
   columns: AnnualValueColumn[];
-  rows: AnnualValueRow[];
-  /** これより狭いと横スクロールになる */
-  minWidth: number;
+  rows: { year: number; yearLabel: string; values: Record<string, number> }[];
 }
 
-export const AnnualValueTable: React.FC<AnnualValueTableProps> = ({ columns, rows, minWidth }) => (
-  <Box mt="lg" pt="md" style={{ borderTop: '1px solid var(--hairline)' }}>
-    <Table.ScrollContainer minWidth={minWidth} type="native">
-      <Table fz="xs" verticalSpacing={7} horizontalSpacing="sm" withRowBorders={false}>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th style={{ whiteSpace: 'nowrap' }}>
-              <Text size="xs" c="dimmed" fw={600}>年</Text>
-            </Table.Th>
-            {columns.map((column) => (
-              <Table.Th key={column.key} ta="right" style={{ whiteSpace: 'nowrap' }}>
-                <Group gap={5} justify="flex-end" wrap="nowrap">
-                  {column.color && (
-                    <Box
-                      w={8}
-                      h={8}
-                      style={{ borderRadius: 2, background: column.color, flexShrink: 0 }}
-                    />
-                  )}
-                  <Text size="xs" c="dimmed" fw={600}>{column.label}</Text>
-                </Group>
-              </Table.Th>
-            ))}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.map((row) => (
-            <Table.Tr key={row.year} style={{ borderTop: '1px solid var(--hairline)' }}>
-              <Table.Td fw={700} style={{ whiteSpace: 'nowrap' }}>{row.yearLabel ?? `${row.year}年`}</Table.Td>
-              {columns.map((column) => {
-                const value = row.values[column.key] ?? 0;
-                return (
-                  <Table.Td
-                    key={column.key}
-                    ta="right"
-                    className="tabular-nums"
-                    style={{
-                      whiteSpace: 'nowrap',
-                      fontWeight: column.emphasize ? 700 : undefined,
-                      color: column.signed
-                        ? value >= 0
-                          ? 'var(--income)'
-                          : 'var(--expense)'
-                        : undefined,
-                    }}
-                  >
-                    {column.signed ? formatSignedYen(value) : formatYen(value)}
-                  </Table.Td>
-                );
-              })}
-            </Table.Tr>
-          ))}
-        </Table.Tbody>
-      </Table>
-    </Table.ScrollContainer>
-    {/* 画面が狭いと列が切れるので、横に振れることを明示する */}
-    <Text size="xs" c="dimmed" mt={6} hiddenFrom="sm">
-      横にスクロールすると残りの列が見られます
-    </Text>
-  </Box>
-);
+export const AnnualValueTable = ({ title, columns, rows }: AnnualValueTableProps) => {
+  const [opened, setOpened] = useState(false);
+
+  return (
+    <Box mt={4}>
+      <Button variant="default" h={44} aria-expanded={opened} onClick={() => setOpened(!opened)}>
+        {opened ? '表を閉じる' : '年ごとの金額を表で見る'}
+      </Button>
+      {opened && (
+        <Box mt={8} style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label={`${title}の表`}>
+          <table className="ledger-table" data-wide>
+            <thead>
+              <tr>
+                <th scope="col">年</th>
+                {columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.year}>
+                  <td>{row.yearLabel}</td>
+                  {columns.map((column) => {
+                    const value = row.values[column.key] ?? 0;
+                    return (
+                      <td key={column.key} style={{ color: value < 0 ? 'var(--expense)' : undefined }}>
+                        {formatYen(value)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Box>
+      )}
+    </Box>
+  );
+};

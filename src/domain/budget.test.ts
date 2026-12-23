@@ -3,7 +3,7 @@ import { testRules as rules, tx } from '@/test/fixtures';
 import { calculateBudgetUsage, isCountedInBudget } from '@/domain/budget';
 
 describe('isCountedInBudget', () => {
-  it('支出の共通の除外（投資・立替・affectsExpense = false）と支出ペース除外を外す', () => {
+  it('支出の共通の除外（投資・立替・affectsExpense = false）と「予算の外」の役割を外す', () => {
     expect(isCountedInBudget(tx('2026-03-05', 'expense', 1_000, '食費'), rules)).toBe(true);
     expect(isCountedInBudget(tx('2026-03-05', 'expense', 1_000, '投資'), rules)).toBe(false);
     expect(isCountedInBudget(tx('2026-03-05', 'expense', 1_000, '固定費', { subcategory: '積立NISA' }), rules)).toBe(false);

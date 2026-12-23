@@ -10,11 +10,11 @@
  * Claude 連携が無効な環境（API が 404）では欄ごと出さない。
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { Box, Button, Group, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
-import { IconPlugConnectedX } from '@/components/icons';
 import dayjs from 'dayjs';
+import { Section } from '@/components/ui/Section';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface Connection {
@@ -27,7 +27,7 @@ type ConnectionState =
   | { status: 'loading' | 'unavailable' | 'error' }
   | { status: 'loaded'; connections: Connection[] };
 
-const formatDateTime = (iso: string) => dayjs(iso).format('YYYY/M/D HH:mm');
+const formatDateTime = (iso: string) => dayjs(iso).format('YYYY年M月D日 H:mm');
 
 export const ClaudeConnectionSection = () => {
   const { user } = useAuth();
@@ -80,7 +80,7 @@ export const ClaudeConnectionSection = () => {
       notifications.show({
         title: '接続を解除しました',
         message: 'Claude からは1時間以内に使えなくなります。Claude の側のコネクタも削除してください。',
-        color: 'teal',
+        color: 'green',
       });
     } catch {
       notifications.show({
@@ -105,7 +105,7 @@ export const ClaudeConnectionSection = () => {
             'もう一度使うときは、Claude のコネクタの画面から接続し直してください。'}
         </Text>
       ),
-      labels: { confirm: '解除する', cancel: 'キャンセル' },
+      labels: { confirm: '解除する', cancel: 'やめる' },
       confirmProps: { color: 'red' },
       onConfirm: () => void revoke(connection?.id),
     });
@@ -114,86 +114,68 @@ export const ClaudeConnectionSection = () => {
   const connections = state.status === 'loaded' ? state.connections : [];
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Stack gap="sm">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <div>
-            <Text className="section-title" mb={4}>Claude との接続</Text>
-            <Text size="xs" c="dimmed">
-              Claude（claude.ai）のチャットから、この家計簿を検索・集計できます。記録も許可した接続では、
-              内容を確かめたうえで取引の追加と編集もできます。取引の削除と設定の変更はできません
-            </Text>
-          </div>
-          {/* 説明文に押されて縮まないようにする（スマホ幅で「接…」と切れていた） */}
-          {state.status === 'loaded' && connections.length > 0 && (
-            <Badge variant="light" color="teal" style={{ flexShrink: 0 }}>
-              {connections.length > 1 ? `接続中 ${connections.length}件` : '接続中'}
-            </Badge>
-          )}
-          {state.status === 'loaded' && connections.length === 0 && (
-            <Badge variant="light" color="gray" style={{ flexShrink: 0 }}>未接続</Badge>
-          )}
-        </Group>
-
-        {state.status === 'error' && (
-          <Text size="xs" c="dimmed">
-            接続の状態を確認できませんでした。時間をおいて開き直してください。
+    <Section
+      title="Claude との接続"
+      help={
+        <>
+          <Text fz={13} lh={1.7} mb={8}>
+            {'Claude（claude.ai）のチャットから、この家計簿を検索したり集計したりできます。記録も許可した接続では、' +
+              '内容を確かめたうえで取引の追加と編集もできます。取引の削除と設定の変更はできません。'}
           </Text>
-        )}
+          <Text fz={13} lh={1.7}>
+            心当たりの無い接続があれば解除してください。パスワードを変えると、それより前に許可した接続は1時間ほどで切れます。
+          </Text>
+        </>
+      }
+    >
+      {state.status === 'loading' && <Text fz={14} c="dimmed">読み込み中…</Text>}
+      {state.status === 'error' && (
+        <Text fz={14} role="alert">接続の状態を確認できませんでした。時間をおいて開き直してください。</Text>
+      )}
+      {state.status === 'loaded' && connections.length === 0 && (
+        <Text fz={14} c="dimmed">接続していません。Claude のコネクタの画面から接続できます。</Text>
+      )}
 
-        {connections.length > 0 && (
-          <>
-            <Stack gap={0}>
-              {connections.map((connection) => (
-                <Group
-                  key={connection.id}
-                  justify="space-between"
-                  wrap="nowrap"
-                  gap="sm"
-                  py="xs"
-                  style={{ borderTop: '1px solid var(--hairline)' }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <Text size="sm">{formatDateTime(connection.connectedAt)} に許可</Text>
-                    <Text size="xs" c="dimmed">最後に使った時期: {formatDateTime(connection.lastActiveAt)}</Text>
-                  </div>
-                  <Button
-                    variant="subtle"
-                    color="red"
-                    size="xs"
-                    style={{ flexShrink: 0 }}
-                    loading={revoking === connection.id}
-                    disabled={revoking !== null && revoking !== connection.id}
-                    onClick={() => confirmRevoke(connection)}
-                  >
-                    解除
-                  </Button>
-                </Group>
-              ))}
-            </Stack>
-
-            <Text size="xs" c="dimmed">
-              心当たりの無い接続があれば解除してください。パスワードを変えた場合も、それより前に許可した接続は1時間ほどで切れます。
-            </Text>
-
-            {connections.length > 1 && (
-              <Group justify="flex-end">
-                <Button
-                  variant="light"
-                  color="red"
-                  size="xs"
-                  leftSection={<IconPlugConnectedX size={14} />}
-                  loading={revoking === 'all'}
-                  disabled={revoking !== null && revoking !== 'all'}
-                  onClick={() => confirmRevoke()}
-                >
-                  すべて解除
-                </Button>
-              </Group>
-            )}
-          </>
-        )}
-      </Stack>
-    </Paper>
+      {connections.map((connection) => (
+        <Group
+          key={connection.id}
+          justify="space-between"
+          wrap="nowrap"
+          gap="sm"
+          py={6}
+          style={{ borderTop: '1px solid var(--hairline)' }}
+        >
+          <Box style={{ minWidth: 0 }}>
+            <Text fz={14}>{formatDateTime(connection.connectedAt)} に許可</Text>
+            <Text fz={13} c="dimmed">最後に使ったのは {formatDateTime(connection.lastActiveAt)} ごろ</Text>
+          </Box>
+          <Button
+            variant="subtle"
+            color="red"
+            h={44}
+            px="sm"
+            style={{ flexShrink: 0 }}
+            loading={revoking === connection.id}
+            disabled={revoking !== null && revoking !== connection.id}
+            onClick={() => confirmRevoke(connection)}
+          >
+            解除
+          </Button>
+        </Group>
+      ))}
+      {connections.length > 1 && (
+        <Button
+          variant="light"
+          color="red"
+          h={44}
+          mt="sm"
+          loading={revoking === 'all'}
+          disabled={revoking !== null && revoking !== 'all'}
+          onClick={() => confirmRevoke()}
+        >
+          すべて解除
+        </Button>
+      )}
+    </Section>
   );
 };

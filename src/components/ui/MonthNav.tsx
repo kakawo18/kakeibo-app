@@ -79,10 +79,8 @@ export const MonthNav = () => {
     <Group gap={0} wrap="nowrap" justify="center">
       <ActionIcon
         variant="subtle"
-        color="gray"
         // 指で押すので 44px を確保する（#111）
         size={44}
-        c="var(--ink-1)"
         onClick={goPreviousMonth}
         aria-label="前の月へ"
       >
@@ -93,10 +91,8 @@ export const MonthNav = () => {
 
       <ActionIcon
         variant="subtle"
-        color="gray"
         // 指で押すので 44px を確保する（#111）
         size={44}
-        c="var(--ink-1)"
         onClick={goNextMonth}
         aria-label="次の月へ"
       >

@@ -38,7 +38,8 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await search.fill('見つからない語');
   await expect(page.getByText('「見つからない語」に一致する取引はありません')).toBeVisible();
   await page.getByRole('button', { name: '検索をやめる' }).click();
-  await expect(page.getByText('1件', { exact: true })).toBeVisible();
+  await expect(page.getByText('検索結果')).toHaveCount(0);
+  await expect(row).toBeVisible();
 
   // 金額を直す
   await row.click();
@@ -50,11 +51,11 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await expect(page.getByRole('button', { name: '食費 -2,000円を編集' })).toBeVisible();
   await expect(row).toHaveCount(0);
 
-  // 編集フォームから削除する（確認ダイアログを通す）
+  // 編集フォームから削除する（その場の確認を通す）
   await page.getByRole('button', { name: '食費 -2,000円を編集' }).click();
-  await page.getByRole('button', { name: 'この取引を削除' }).click();
-  const confirm = page.getByRole('dialog', { name: '取引を削除' });
-  await confirm.getByRole('button', { name: '削除' }).click();
+  await editForm.getByRole('button', { name: 'この取引を削除' }).click();
+  await editForm.getByRole('button', { name: '削除する' }).click();
+  await expect(editForm).toBeHidden();
   await expect(page.getByRole('button', { name: '食費 -2,000円を編集' })).toHaveCount(0);
 
   // 再読み込みしても戻ってこない（Firestore から消えている）
@@ -137,14 +138,14 @@ test('スマホのシートは下へ引いて閉じられる', async ({ page, ac
   test.skip(!isMobile, 'デスクトップではシートにならない');
   await signUp(page, account);
   await page.getByRole('link', { name: '設定' }).click();
-  await page.getByRole('button', { name: 'バックアップ・CSV' }).click();
-  const sheet = page.getByRole('dialog', { name: 'バックアップ・CSV' });
+  await page.getByRole('button', { name: 'データの書き出しと読み込み' }).click();
+  const sheet = page.getByRole('dialog', { name: 'データの書き出しと読み込み' });
   await expect(sheet).toBeVisible();
 
   const cdp = await page.context().newCDPSession(page);
   const drag = async (distance: number) => {
     // 出てくる動きが終わって、位置が決まってから触る
-    const title = sheet.getByRole('heading', { name: 'バックアップ・CSV' });
+    const title = sheet.getByRole('heading', { name: 'データの書き出しと読み込み' });
     await title.click({ trial: true });
     const box = (await title.boundingBox())!;
     const x = box.x + box.width / 2;

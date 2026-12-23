@@ -13,9 +13,10 @@
  * - 入力していないあいだは保存済みの値（他の端末での変更を含む）をそのまま表示する
  */
 import { useState } from 'react';
-import { Paper, Text, NumberInput } from '@mantine/core';
+import { NumberInput, Text } from '@mantine/core';
 import { useDebouncedCallback } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
+import { Section } from '@/components/ui/Section';
 import { useSettings } from '@/contexts/SettingsContext';
 import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
 import { validateAmount } from '@/utils/validation';
@@ -84,11 +85,10 @@ export const BudgetSection = () => {
   };
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Text className="section-title" mb={4}>月間予算</Text>
-      <Text size="xs" c="dimmed" mb="md">
-        ホームの「今月あと使えるお金」の基準になる1か月の予算です
-      </Text>
+    <Section
+      title="月間予算"
+      help="ホームの「今月あと使えるお金」は、この額から今月の支出を引いたものです。「予算の外」にしたカテゴリ、投資、立替金は引きません。"
+    >
       <NumberInput
         value={value}
         onChange={handleChange}
@@ -96,14 +96,15 @@ export const BudgetSection = () => {
         min={1}
         step={1000}
         thousandSeparator=","
-        prefix="¥ "
+        prefix="¥"
+        maw={240}
         allowDecimal={false}
         aria-label="月間予算"
         error={inputError}
       />
       {status !== 'idle' && !inputError && (
         <Text
-          size="xs"
+          fz={13}
           mt={6}
           c={status === 'error' ? 'red' : 'dimmed'}
           role="status"
@@ -112,6 +113,6 @@ export const BudgetSection = () => {
           {STATUS_TEXT[status]}
         </Text>
       )}
-    </Paper>
+    </Section>
   );
 };

@@ -49,11 +49,7 @@ export const InstallBanner = () => {
         pl="md"
         pr={4}
         py={4}
-        style={{
-          border: '1px solid var(--hairline-strong)',
-          borderRadius: 'var(--radius-control)',
-          background: 'var(--app-surface)',
-        }}
+        style={{ borderRadius: 'var(--radius-control)', background: 'var(--app-surface-2)' }}
       >
         <Text fz={13} style={{ flex: 1, minWidth: 0 }}>
           インストールすると、ホーム画面からすぐに開けます
@@ -61,7 +57,7 @@ export const InstallBanner = () => {
         <Button variant="subtle" h={44} px="sm" style={{ flexShrink: 0 }} onClick={() => void install()}>
           インストール
         </Button>
-        <ActionIcon variant="subtle" color="gray" size={44} onClick={dismiss} aria-label="案内を閉じる">
+        <ActionIcon variant="subtle" size={44} onClick={dismiss} aria-label="案内を閉じる">
           <IconX size={16} />
         </ActionIcon>
       </Group>

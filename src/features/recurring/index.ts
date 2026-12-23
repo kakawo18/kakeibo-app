@@ -4,6 +4,5 @@
  * 機能の外（app や他の機能）からはここだけを import する。中のファイルを直接参照しない。
  */
 export { RecurringTransactionConfirm } from './RecurringTransactionConfirm';
-export { RecurringTransactionManager } from './RecurringTransactionManager';
 export { RecurringTransactionNotice } from './RecurringTransactionNotice';
-export { RecurringSummarySection, useRecurringSummary } from './RecurringSummary';
+export { RecurringSection, useRecurringSummary } from './RecurringSection';

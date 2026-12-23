@@ -1,16 +1,17 @@
 'use client';
 
 /**
- * 取引履歴 — 日ごとにカードへまとめたリスト
+ * 取引の一覧。通帳のように、日付の帯と行だけで並べる
  *
  * 絞り込みは CategoryFilterChips、行の描画は TransactionRow（カレンダーの日別内訳と共用）。
  */
 import { useMemo, useState } from 'react';
-import { Box, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
+import { Button, Group, Loader, Text } from '@mantine/core';
 import dayjs from 'dayjs';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import { WEEKDAYS } from '@/utils/dateUtils';
+import { summarizeListTotals } from '@/domain/listTotals';
 import { formatSignedYen, formatYen } from '@/utils/money';
 import { TransactionRow } from './TransactionRow';
 import { matchesFilter, type TransactionFilter } from './CategoryFilterChips';
@@ -19,7 +20,7 @@ interface TransactionListProps {
   transactions: Transaction[];
   onEditTransaction: (transaction: Transaction) => void;
   filter?: TransactionFilter;
-  /** 件数の前に添える見出し（検索結果など） */
+  /** 件数の前に添える見出し（検索結果など）。件数はこれか絞り込みがあるときだけ出す */
   title?: string;
   /** 取引が無いときの文言 */
   emptyText?: string;
@@ -43,9 +44,6 @@ const formatDayHeader = (date: Date, showYear: boolean): string => {
   if (day.isSame(dayjs().subtract(1, 'day'), 'day')) return '昨日';
   return `${day.format(showYear ? 'YYYY年M月D日' : 'D日')}（${WEEKDAYS[day.day()]}）`;
 };
-
-const sumOf = (transactions: Transaction[], type: Transaction['type']) =>
-  transactions.filter((t) => t.type === type).reduce((sum, t) => sum + t.amount, 0);
 
 export const TransactionList: React.FC<TransactionListProps> = ({
   transactions,
@@ -82,63 +80,56 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   }, [filtered, visibleCount]);
 
   if (filtered.length === 0 && !partial) {
-    return (
-      <Paper className="ledger-card">
-        <Text ta="center" c="dimmed" py="xl" px="md" fz={14}>{emptyText}</Text>
-      </Paper>
-    );
+    return <Text ta="center" c="dimmed" py="xl" fz={14}>{emptyText}</Text>;
   }
 
-  const income = sumOf(filtered, 'income');
-  const expense = sumOf(filtered, 'expense');
+  const totals = summarizeListTotals(filtered, rules);
   const hiddenCount = Math.max(0, filtered.length - visibleCount);
 
   return (
-    <Stack gap={10}>
-      {/* 件数と合計。収入と支出が混ざるときは、足し合わせずに分けて出す */}
-      <Group justify="space-between" px={4} gap="xs">
-        <Text fz={14} c="dimmed">
-          {title && `${title} `}
-          {filtered.length.toLocaleString()}件
-        </Text>
-        {partial && (
+    <div>
+      <Group justify="space-between" gap="xs" mih={32} mb={6}>
+        {(title || filter) && (
+          <Text fz={14} fw={600}>
+            {title && `${title} `}
+            {filtered.length.toLocaleString()}件
+          </Text>
+        )}
+        {partial ? (
           <Group gap={6} role="status">
-            <Loader size={14} color="indigo" />
+            <Loader size={14} />
             <Text fz={13} c="dimmed">古い取引も探しています…</Text>
           </Group>
+        ) : (
+          <Group gap="md">
+            {totals.expense > 0 && (
+              <Text fz={14}>支出 <Text component="span" fz={15} fw={700} className="tabular-nums">{formatYen(totals.expense)}</Text></Text>
+            )}
+            {totals.income > 0 && (
+              <Text fz={14}>収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">{formatYen(totals.income)}</Text></Text>
+            )}
+            {totals.excluded > 0 && (
+              <Text fz={14}>合計 <Text component="span" fz={15} fw={700} className="tabular-nums">{formatYen(totals.excluded)}</Text></Text>
+            )}
+          </Group>
         )}
-        <Group gap="sm">
-          {!partial && income > 0 && (
-            <Text fz={14} c="dimmed">
-              収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">{formatYen(income)}</Text>
-            </Text>
-          )}
-          {!partial && expense > 0 && (
-            <Text fz={14} c="dimmed">
-              {income > 0 ? '支出' : '合計'}{' '}
-              <Text component="span" fz={15} fw={700} c="var(--ink-1)" className="tabular-nums">{formatYen(expense)}</Text>
-            </Text>
-          )}
-        </Group>
       </Group>
 
-      {days.map(({ key, date, items }) => {
-        const dayIncome = sumOf(items, 'income');
-        const dayExpense = sumOf(items, 'expense');
-        return (
-          <Box key={key} component="section" aria-label={formatDayHeader(date, true)}>
-            <Group justify="space-between" px={4} mb={6}>
-              <Text fz={13} fw={600} c="dimmed">{formatDayHeader(date, showYear)}</Text>
-              <Group gap="sm">
-                {dayIncome > 0 && (
-                  <Text fz={13} className="tabular-nums amount-income">{formatSignedYen(dayIncome)}</Text>
+      <div className="full-bleed">
+        {days.map(({ key, date, items }) => {
+          const day = summarizeListTotals(items, rules);
+          return (
+            <section key={key} aria-label={formatDayHeader(date, true)}>
+              <div className="day-head">
+                <span>{formatDayHeader(date, showYear)}</span>
+                {/* 1件だけの日は、すぐ下の行と同じ額になるので出さない */}
+                {items.length > 1 && (
+                  <Group gap="sm" className="tabular-nums">
+                    {day.income > 0 && <span className="amount-income">{formatSignedYen(day.income)}</span>}
+                    {day.expense + day.excluded > 0 && <span>{formatYen(day.expense + day.excluded)}</span>}
+                  </Group>
                 )}
-                {dayExpense > 0 && (
-                  <Text fz={13} c="dimmed" className="tabular-nums">{formatYen(dayExpense)}</Text>
-                )}
-              </Group>
-            </Group>
-            <Paper className="ledger-card" style={{ overflow: 'hidden' }}>
+              </div>
               {items.map((transaction, index) => (
                 <TransactionRow
                   key={transaction.id}
@@ -148,16 +139,16 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                   divided={index > 0}
                 />
               ))}
-            </Paper>
-          </Box>
-        );
-      })}
+            </section>
+          );
+        })}
+      </div>
 
       {hiddenCount > 0 && pageSize && (
-        <Button variant="subtle" h={44} c="var(--accent)" onClick={() => setVisibleCount((count) => count + pageSize)}>
+        <Button variant="default" fullWidth h={44} mt="md" onClick={() => setVisibleCount((count) => count + pageSize)}>
           さらに表示（残り{hiddenCount.toLocaleString()}件）
         </Button>
       )}
-    </Stack>
+    </div>
   );
 };

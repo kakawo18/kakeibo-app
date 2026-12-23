@@ -1,13 +1,13 @@
 {
   "name": "家計簿アプリ",
   "short_name": "家計簿",
-  "description": "シンプルで使いやすい家計簿アプリ",
+  "description": "収入と支出を記録し、月の予算の残りを確かめる家計簿",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f5f6f8",
-  "theme_color": "#f5f6f8",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -31,7 +31,7 @@
   ],
   "shortcuts": [
     {
-      "name": "年間振り返り",
+      "name": "振り返り",
       "short_name": "振り返り",
       "description": "年ごとの収入・支出・投資の推移を見る",
       "url": "/review",

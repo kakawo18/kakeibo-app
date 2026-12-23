@@ -4,7 +4,7 @@
  * 折れ線（推移）。1本だけのときは下を塗ることもできる
  */
 import { formatYenTick, niceScale, visibleLabelIndexes } from '@/utils/chartScale';
-import { ChartFrame } from './ChartFrame';
+import { ChartFrame, ChartMark } from './ChartFrame';
 import type { ChartSeries } from './ColumnChart';
 
 interface LineChartProps {
@@ -24,7 +24,7 @@ const GUTTER = 44;
 const TOP = 14;
 const BOTTOM = 26;
 const RIGHT = 14;
-/** これより点が多いと丸がつながって見えるので、選んだ点だけに出す */
+/** これより点が多いと印がつながって見えるので、選んだ点だけに出す */
 const MAX_DOTS = 12;
 const LABEL_WIDTH = 58;
 
@@ -42,7 +42,7 @@ export const LineChart = ({
   const count = labels.length;
   const scale = niceScale(series.flatMap((line) => line.values));
   const y = (value: number) => TOP + (height - TOP - BOTTOM) * (1 - (value - scale.min) / (scale.max - scale.min));
-  // 端の点の丸とラベルが切れないように、左右を少し空ける
+  // 端の点の印とラベルが切れないように、左右を少し空ける
   const left = GUTTER + 14;
   const stepOf = (width: number) => (count > 1 ? (width - left - RIGHT) / (count - 1) : 0);
 
@@ -86,12 +86,12 @@ export const LineChart = ({
               return (
                 <g key={line.label}>
                   {area && count > 1 && (
-                    <polygon points={`${x(0)},${y(0)} ${points} ${x(count - 1)},${y(0)}`} fill={line.color} fillOpacity={0.12} />
+                    <polygon points={`${x(0)},${y(0)} ${points} ${x(count - 1)},${y(0)}`} fill={line.color} fillOpacity={0.1} />
                   )}
-                  <polyline points={points} fill="none" stroke={line.color} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+                  <polyline points={points} fill="none" stroke={line.color} strokeWidth={2} />
                   {line.values.map((value, i) =>
                     (count <= MAX_DOTS || i === selected) && (
-                      <circle key={labels[i]} cx={x(i)} cy={y(value)} r={i === selected ? 6 : 4} fill={line.color} stroke="var(--app-surface)" strokeWidth={2} />
+                      <ChartMark key={labels[i]} x={x(i)} y={y(value)} color={line.color} selected={i === selected} />
                     )
                   )}
                 </g>
