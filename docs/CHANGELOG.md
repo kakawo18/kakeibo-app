@@ -2,6 +2,15 @@
 
 変更を入れたら `package.json` の `version` を更新し、このファイルの先頭に節を追加する（運用ルールは `AGENTS.md` の「バージョン管理」を参照）。
 
+## [7.0.4] - 2026-12-23
+
+### 改善
+- アプリのアイコンの画像を軽くした（合計 440KB → 107KB）。絵柄は変えていない
+
+### 技術的変更
+- ライブラリを更新した: Next.js 16.5.3、firebase-admin 14.7.0、mcp-handler 2.6.0、`@modelcontextprotocol/server` 2.6.0、jose 6.3.1、Playwright 1.66.1 ほか
+- 脆弱性の指摘があった間接の依存（vite・protobufjs・semver）を直った版に上げた
+
 ## [7.0.3] - 2026-12-23
 
 ### 改善
