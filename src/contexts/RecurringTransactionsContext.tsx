@@ -23,6 +23,7 @@ import { RecurringTransaction, Transaction } from '@/types';
 import { shouldShowRecurring } from '@/domain/recurring';
 import { settle } from '@/contexts/writeResult';
 import { RecurringTransactionInput } from '@/data/recurringTransactionSerializer';
+import { readRecurringSnapshot, saveStartupSnapshot } from '@/data/startupSnapshot';
 import {
   createRecurringTransaction,
   deleteRecurringTransaction as deleteRecurringTransactionDoc,
@@ -64,7 +65,10 @@ export const RecurringTransactionsProvider = ({ children }: { children: ReactNod
 
     // 購読と保存形式の変換は data/recurringTransactionRepository.ts（#122）
     const unsubscribe = subscribeRecurringTransactions(db, uid, {
-      onChange: (list) => setReceived({ uid, list }),
+      onChange: (list) => {
+        setReceived({ uid, list });
+        saveStartupSnapshot('recurring', uid, list);
+      },
       onError: (error) => {
         console.error('Error fetching recurring transactions:', error);
         setFailure({ uid, error });
@@ -74,8 +78,10 @@ export const RecurringTransactionsProvider = ({ children }: { children: ReactNod
     return () => unsubscribe();
   }, [user]);
 
-  const current = user && received?.uid === user.uid ? received : null;
-  const recurringTransactions = current?.list ?? NO_RECURRING;
+  // 購読の結果が届くまで、前回の控えを出す。ホームの通知だけ遅れて出て、画面がずれるのを防ぐ
+  const snapshot = useMemo(() => (user ? readRecurringSnapshot(user.uid) : null), [user]);
+  const current = user && received?.uid === user.uid ? received.list : snapshot;
+  const recurringTransactions = current ?? NO_RECURRING;
   /** 取得に失敗したとき。管理画面に表示する（ホームの通知は出ないだけ。#105） */
   const error = user && failure?.uid === user.uid ? failure.error : null;
   const loading = Boolean(user) && !current && !error;

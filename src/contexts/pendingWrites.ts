@@ -11,6 +11,8 @@ import { db } from '@/lib/firebase';
 
 /** これより早く送り終われば「未送信」を表示しない（オンライン時のちらつきを防ぐ） */
 const SHOW_AFTER_MS = 500;
+/** 起動時は接続するまで結果が分からないので、もう少し待つ（起動のたびに一瞬出るのを防ぐ） */
+const SHOW_AFTER_STARTUP_MS = 3000;
 
 let pending = false;
 let generation = 0;
@@ -27,7 +29,12 @@ const setPending = (value: boolean) => {
  *
  * @param queued 書き込みが送信待ちになったと分かっているとき true（すぐ表示する）
  */
-export const watchPendingWrites = (queued = false): void => {
+export const watchPendingWrites = (queued = false): void => watch(queued, SHOW_AFTER_MS);
+
+/** 起動したときに、前回送れなかった変更が残っていないかを見る */
+export const watchPendingWritesAtStartup = (): void => watch(false, SHOW_AFTER_STARTUP_MS);
+
+const watch = (queued: boolean, showAfter: number): void => {
   const current = ++generation;
   let flushed = false;
   if (queued) setPending(true);
@@ -46,7 +53,7 @@ export const watchPendingWrites = (queued = false): void => {
   if (!queued) {
     setTimeout(() => {
       if (!flushed && current === generation) setPending(true);
-    }, SHOW_AFTER_MS);
+    }, showAfter);
   }
 };
 

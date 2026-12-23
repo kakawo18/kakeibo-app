@@ -6,6 +6,7 @@ import { waitForPendingWrites } from 'firebase/firestore';
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { auth, db, clearLocalFirestoreCache } from '@/lib/firebase';
+import { clearStartupSnapshots } from '@/data/startupSnapshot';
 
 /** 未送信の変更が送れるのを待つ時間。これを過ぎたら未送信があるとみなす */
 const PENDING_WRITES_WAIT_MS = 1500;
@@ -71,13 +72,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   /**
    * ログアウト（#126）
    *
-   * 端末に残した Firestore のキャッシュ（家計データ）も消す。共有端末で次の人に残さないため。
+   * 端末に残した Firestore のキャッシュと起動の控え（どちらも家計データ）も消す。共有端末で次の人に残さないため。
    * 未送信の変更があるとキャッシュと一緒に消えてしまうので、先に確認する。
    * キャッシュを消すと Firestore を使えなくなるため、最後にページを読み込み直す。
    */
   const logout = useCallback(async () => {
     if (!(await pendingWritesFlushed()) && !(await confirmDiscardPendingWrites())) return;
     await signOut(auth);
+    clearStartupSnapshots();
     await clearLocalFirestoreCache();
     window.location.reload();
   }, []);
