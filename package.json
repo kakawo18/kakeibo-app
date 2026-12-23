@@ -1,6 +1,6 @@
 {
   "name": "kakeibo-app",
-  "version": "7.0.2",
+  "version": "7.0.3",
   "engines": {
     "node": "22.x"
   },
@@ -30,7 +30,6 @@
     "dayjs": "^1.11.23",
     "firebase": "^11.9.1",
     "firebase-admin": "^14.5.1",
-    "framer-motion": "^12.23.0",
     "jose": "^6.2.17",
     "mcp-handler": "^2.4.0",
     "next": "^16.4.6",

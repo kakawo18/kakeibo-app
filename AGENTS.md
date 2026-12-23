@@ -10,7 +10,7 @@
 - **チャートは自前の SVG**（`src/components/charts`。`ColumnChart` / `LineChart` / `ChartReadout`）。グラフの部品集は入れない
 - **Firebase**（Auth: メール/パスワードのみ、Firestore）。サーバー側は Claude 連携だけが Admin SDK（`firebase-admin`）を使う
 - **mcp-handler 2.x**（Claude 連携の MCP サーバー。`docs/claude-connector/`）
-- **framer-motion**（アニメーション・スワイプ）、**dayjs**（日付）
+- **dayjs**（日付）。アニメーションは CSS、スワイプは自前（`src/components/ui/SwipeArea.tsx`）で、ライブラリは入れない
 
 ## セットアップ・コマンド
 
@@ -54,6 +54,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **状態管理**: グローバルは 4 つの Context（`AuthContext` / `SettingsContext` / `TransactionsContext` / `RecurringTransactionsContext`、`src/app/layout.tsx` でラップ）。Firestore の購読（`onSnapshot`）はコレクションごとに Context の1か所だけに置き、画面やモーダルでは購読しない。取引は起動時に直近13か月だけを読む（#125）。それより前の月・年や全期間を使う画面は `useHistoryFor(needed)`（`src/components/ui/HistoryGate.tsx`）で過去の分を読み、そろうまで金額を出さない（未取得を0円に見せない）。削除の可否など欠けていると困る判断は `historyComplete` を見る。表示中の年月は **URL クエリ `?month=YYYY-MM`** で持ち、`useSearchParams` で読む（専用の state は作らない）。
 - **集計はカテゴリ名ではなく「役割」（`CategoryRole`）で判定する**。投資・立替金・カード引き落とし等の除外判定は `src/domain/transactionRules.ts` の `createTransactionRules` が生成する関数群を使う。カテゴリ名で `if` 分岐しないこと。取引をカテゴリで分類・表示するときは `t.category` ではなく `rules.categoryName(t)` / `rules.chartKey(t)` を使う（改名前の名前を今の名前に読み替える。#97）。
 - **色**: セマンティック色（収入=`--income` / 支出=`--expense` / アクセント=`--accent`。白い文字を載せる塗りは `--accent-fill`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
+- **入力フォーム**: 金額を入れる画面は `src/components/entry/` の部品（`EntryModal` / `AmountField` / `Keypad` / `CategoryGrid` / `RowSelect` / `EntryFooter`）で組む。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。
 - **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
@@ -118,7 +119,7 @@ E2E が確かめているのは、登録・ログイン・ログアウト、取�
 - 画面全体にかかる部分: `src/app/` の `layout.tsx`・`(tabs)/` の画面、`src/contexts/`、`src/components/`（フォーム・ナビ・共通 UI）、`src/hooks/`、`src/app/globals.css`
 - 保存と読み込み: `src/data/`、`src/lib/firebase.ts`、`firestore.rules`、`firestore.indexes.json`
 - 取引の保存内容が変わる `src/domain/` の変更（`deriveTransactionFlags` など、保存するフラグを決める関数）
-- 実行環境: `next.config.ts`（CSP・ヘッダー）、`package.json` / `package-lock.json` の依存の更新（Next.js・React・Mantine・Firebase・framer-motion など画面で使うもの。Dependabot の PR も含む）
+- 実行環境: `next.config.ts`（CSP・ヘッダー）、`package.json` / `package-lock.json` の依存の更新（Next.js・React・Mantine・Firebaseなど画面で使うもの。Dependabot の PR も含む）
 - E2E そのもの: `e2e/`、`playwright.config.ts`、`firebase.e2e.json`、`.github/workflows/e2e.yml`
 
 **付けない**:

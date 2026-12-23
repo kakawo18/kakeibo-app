@@ -30,9 +30,9 @@ src/
 │   └── claude-connect/ # Claude 連携の同意画面
 ├── components/         # 共通 UI（特定の機能に依存しない）
 │   ├── charts/         # CategoryBars（カテゴリ別の横棒。ホームと振り返りで使う）
-│   ├── forms/          # ResponsiveSelect（モバイルはネイティブ select）・formStyles
+│   ├── entry/          # 金額を入れるフォームの部品（金額・テンキー・カテゴリ・項目の行）。取引と定期取引で共用
 │   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
-│   ├── ui/             # MonthNav, DetailModal, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
+│   ├── ui/             # MonthNav, AppModal, DetailModal, lazyModal, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
 │   └── PWAInstaller.tsx
 ├── config/             # defaultSettings.ts（新規/既存ユーザーの初期設定）, colorPalette.ts
 ├── contexts/           # Auth / Settings / Transactions / RecurringTransactions の 4 Context、書き込み結果（writeResult）・未送信の変更（pendingWrites）
@@ -71,7 +71,7 @@ app ─→ features ─→ components（共通 UI）
 
 - `src/app/`: ルーティング・レイアウト・Provider の配置・機能の組み立てだけ。画面の中身は features から import する
 - `src/features/<機能>/`: 機能ごとの画面と表示用フック。機能の外からは `@/features/<機能>`（index.ts）だけを参照し、中のファイルを直接参照しない。機能の中では相対パスで参照する。機能どうしの参照は dashboard → transactions / recurring のみ（循環なし。`npx madge --circular` で確認）
-- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・モーダル・グラフ・フォーム部品など）。グラフは `charts/` の自前の SVG で、`ChartFrame`（幅の計測と点の選択）の上に `ColumnChart` / `LineChart` を作り、選んだ点の値は `ChartReadout` に出す。アイコンは `icons.tsx` を通す。特定の機能に依存しない
+- `src/components/`: 共通 UI（ナビ・月送り・スワイプ・モーダル・グラフ・フォーム部品など）。グラフは `charts/` の自前の SVG で、`ChartFrame`（幅の計測と点の選択）の上に `ColumnChart` / `LineChart` を作り、選んだ点の値は `ChartReadout` に出す。アイコンは `icons.tsx` を通す。全部のタブから開くモーダル（`(tabs)/layout.tsx`）は `lazyModal` で最初に読むプログラムから外す。特定の機能に依存しない
 - 上の3つの規則（features の公開窓口・components の独立・domain の独立）は ESLint の `no-restricted-imports` で検査している
 - `src/domain/`: 会計の計算（役割による判定・月次/年次の集計・カード還元・額面の推定・カテゴリの改名とアーカイブ）。React・Next・Firebase・Mantine にも、画面・Context・データアクセスにも依存しない。取引・設定・対象期間・基準日はすべて引数で受け取る。ESLint の `no-restricted-imports` で検査している
 - `src/data/`: Firestore の読み書きと保存形式・CSV の変換。domain を使ってよい（CSV の取り込みで取引タイプを導出するなど）
@@ -82,6 +82,8 @@ app ─→ features ─→ components（共通 UI）
 ユーザー操作 → コンポーネント → Context（の mutation メソッド）→ Repository（`src/data/*Repository.ts`）→ Firestore → リアルタイムリスナー → Context 更新 → 再レンダリング。
 
 Firestore の操作（購読・作成・更新・削除・初期設定の作成）と保存形式の変換は `src/data/` に置き、Context はユーザーごとの状態・エラー・購読の開始と解除だけを持つ（#122）。Repository は `db` を引数で受け取るので、エミュレータのテストから同じ関数を呼んで契約を確かめている（`repositories.emulator.test.ts`）。
+
+起動を速くするため、直近の取引・設定・定期取引は `localStorage` にもまとめて控えている（`src/data/startupSnapshot.ts`。v7.0.3 から）。Firestore のキャッシュは取引を1件ずつ読むので数百件で1秒以上かかるが、控えは1回で読める。起動時は控えを先に出し、リスナーが届いたら置き換える。控えを出しているあいだは `TransactionsContext` の `provisional` が true になり、2.5秒を超えて続くときは `SyncStatusBanner` が前回の内容であることを示す。控えは uid と形式の版が合うときだけ使い、ログアウトで消す。
 
 Firestore は端末の永続キャッシュ（IndexedDB）付きで初期化している（`src/lib/firebase.ts`）。書き込みはまず端末のキャッシュに入りリスナーへすぐ反映されるが、Promise はサーバーの確定まで解決しない。オフラインで待ち続けないよう、Context の書き込みは `settle()`（`src/contexts/writeResult.ts` → `src/data/pendingWrite.ts`）を通し、オフライン時は `'queued'` を返す。画面は `notifySaved(result, ...)` で通知を出し分ける。取引の計算（月次集計・カテゴリ別・前月比）は `src/domain/calculations.ts` で `useMemo` を通して行う。
 
@@ -152,4 +154,4 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 - `next` の App Router + `public/manifest.json` によるインストール対応。
 - モバイル判定は `useMediaQuery('(max-width: 768px)')`（768px が全体共通のブレークポイント）。
 - 押すものは画面の下に置く（`PageControls`・`.modal-actions`）。画面の端は `viewport-fit=cover` + `env(safe-area-inset-*)`。どちらかが欠けると iPhone のホームインジケータに重なる。
-- 入力はズーム防止で 16px フォント・48px タップ領域。スワイプ操作は framer-motion（`SwipeArea` に集約）。
+- 入力はズーム防止で 16px フォント・48px タップ領域。スワイプ操作は自前（`SwipeArea` に集約）。
