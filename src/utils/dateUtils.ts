@@ -18,9 +18,9 @@ export const getCurrentMonth = (): string => {
   return dayjs().format('YYYY-MM');
 };
 
-/** YYYY-MM 形式を「YYYY年MM月」表記に変換 */
+/** YYYY-MM 形式を「YYYY年M月」表記に変換 */
 export const getMonthName = (monthString: string): string => {
-  return dayjs(monthString).format('YYYY年MM月');
+  return dayjs(monthString).format('YYYY年M月');
 };
 
 /** YYYY-MM 形式を「YYYY/MM」表記に変換（グラフの目盛りなど、幅の狭い所） */

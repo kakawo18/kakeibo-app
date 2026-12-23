@@ -23,6 +23,9 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
     [transactions, rules, year]
   );
 
+  const itemLabel = (item: Transaction) =>
+    `${item.date.getDate()}日 ${item.description || rules.chartKey(item)}`;
+
   if (months.length === 0) {
     return <Text fz={14} c="dimmed" py="lg" ta="center">{year}年の投資の記録はありません</Text>;
   }
@@ -38,25 +41,35 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
       {/* 1つだけなら合計と同じ額が並ぶだけなので出さない */}
       {byCategory.length > 1 && <CategoryBars items={byCategory} />}
 
-      {months.map(({ month, total: monthTotal, transactions: items }) => (
-        <Box key={month} component="section" aria-label={`${Number(month.slice(5))}月`}>
-          <Group justify="space-between" pb={6} style={{ borderBottom: '1px solid var(--hairline)' }}>
-            <Text fz={14} fw={700}>{Number(month.slice(5))}月</Text>
-            <Text fz={14} fw={700} className="tabular-nums">{formatYen(monthTotal)}</Text>
-          </Group>
-          {items.map((item) => (
-            <Group key={item.id} justify="space-between" wrap="nowrap" gap="sm" py={7}>
-              <Text fz={13} c="dimmed" className="tabular-nums" w={34} style={{ flexShrink: 0 }}>
-                {item.date.getDate()}日
+      <Box>
+        {months.map(({ month, total: monthTotal, transactions: items }) => (
+          <Box
+            key={month}
+            component="section"
+            aria-label={`${Number(month.slice(5))}月`}
+            py={9}
+            style={{ borderTop: '1px solid var(--hairline)' }}
+          >
+            <Group justify="space-between" wrap="nowrap" gap="sm">
+              <Text fz={14} fw={700} w={38} style={{ flexShrink: 0 }}>{Number(month.slice(5))}月</Text>
+              {/* 1件だけの月は、同じ額を2行に書かずに1行で済ませる */}
+              <Text fz={14} c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>
+                {items.length === 1 ? itemLabel(items[0]) : `${items.length}件`}
               </Text>
-              <Text fz={14} truncate style={{ flex: 1, minWidth: 0 }}>
-                {item.description || rules.chartKey(item)}
-              </Text>
-              <Text fz={14} className="tabular-nums" style={{ flexShrink: 0 }}>{formatYen(item.amount)}</Text>
+              <Text fz={14} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>{formatYen(monthTotal)}</Text>
             </Group>
-          ))}
-        </Box>
-      ))}
+            {items.length > 1 &&
+              items.map((item) => (
+                <Group key={item.id} justify="space-between" wrap="nowrap" gap="sm" pl={50} pt={6}>
+                  <Text fz={13} c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>{itemLabel(item)}</Text>
+                  <Text fz={13} c="dimmed" className="tabular-nums" style={{ flexShrink: 0 }}>
+                    {formatYen(item.amount)}
+                  </Text>
+                </Group>
+              ))}
+          </Box>
+        ))}
+      </Box>
     </Stack>
   );
 };

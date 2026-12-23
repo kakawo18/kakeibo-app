@@ -140,6 +140,8 @@ export const CategorySection = () => {
       children: <Text size="sm">{message}</Text>,
       labels: { confirm: archive ? 'アーカイブ' : '削除', cancel: 'キャンセル' },
       confirmProps: { color: 'red' },
+      // 編集のモーダルの上に重ねる
+      zIndex: 210,
       onConfirm: () => {
         setEditorOpened(false);
         void saveList(removeCategory(list, category, isUsed));
@@ -198,9 +200,10 @@ export const CategorySection = () => {
         value={type}
         onChange={(value) => setType(value as 'expense' | 'income')}
         fullWidth
-        mb="md"
+        mb="xs"
         radius={10}
       />
+      <Text size="xs" c="dimmed" mb={4}>カテゴリを押すと編集、矢印で並べ替えできます</Text>
 
       <Stack gap={0}>
         {activeList.length === 0 && (

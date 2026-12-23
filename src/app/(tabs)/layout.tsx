@@ -10,15 +10,17 @@
  * `/`・`/history`・`/review`・`/settings` のまま変わらない。
  */
 import { useState } from 'react';
-import { Box, Button, Container, Group, Paper, Stack, Text } from '@mantine/core';
+import { Box, Button, Container, Text } from '@mantine/core';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { LoginForm } from '@/features/auth';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { AppTabBar } from '@/components/nav/AppTabBar';
-import { PWAInstaller } from '@/components/PWAInstaller';
+import { InstallBanner } from '@/components/pwa/InstallBanner';
+import { ServiceWorker } from '@/components/pwa/ServiceWorker';
 import { lazyModal } from '@/components/ui/lazyModal';
+import { MessageScreen } from '@/components/ui/MessageScreen';
 import { PageLoading } from '@/components/ui/PageLoading';
 import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
 
@@ -50,27 +52,19 @@ const LoadErrorState = ({
 }) => {
   const code = errorCode(error);
   return (
-    <Container size="xs" py={80}>
-      <Paper className="ledger-card" p="xl" role="alert">
-        <Stack gap="sm" align="center">
-          <Text fw={700}>データを読み込めませんでした</Text>
-          <Text size="sm" c="dimmed" ta="center">
-            通信状態を確認して、もう一度お試しください。記録したデータが消えたわけではありません。
-          </Text>
-          {code && (
-            <Text size="xs" c="dimmed">
-              エラー: {code}
-            </Text>
-          )}
-          <Group mt="xs">
-            <Button onClick={onRetry}>再読み込み</Button>
-            <Button variant="default" onClick={onLogout}>
-              ログアウト
-            </Button>
-          </Group>
-        </Stack>
-      </Paper>
-    </Container>
+    <MessageScreen
+      alert
+      title="データを読み込めませんでした"
+      actions={
+        <>
+          <Button h={44} onClick={onRetry}>再読み込み</Button>
+          <Button h={44} variant="default" onClick={onLogout}>ログアウト</Button>
+        </>
+      }
+    >
+      通信状態を確認して、もう一度お試しください。記録したデータが消えたわけではありません。
+      {code && <Text size="xs" mt={6}>エラー: {code}</Text>}
+    </MessageScreen>
   );
 };
 
@@ -100,7 +94,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
         <Container size="xs" py="xl">
           <LoginForm />
         </Container>
-        <PWAInstaller />
+        <ServiceWorker />
       </>
     );
   }
@@ -138,6 +132,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
       <AppTabBar onAddTransaction={() => setAddFormOpened(true)} />
 
       <SyncStatusBanner />
+      <InstallBanner />
 
       <Box className="tab-page" component="main" pt={{ base: 4, sm: 'lg' }}>
         {children}
@@ -156,7 +151,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
         onClose={() => setCsvModalOpened(false)}
       />
 
-      <PWAInstaller />
+      <ServiceWorker />
     </>
   );
 }

@@ -225,6 +225,8 @@ export const PaymentMethodSection = () => {
       ),
       labels: { confirm: '削除', cancel: 'キャンセル' },
       confirmProps: { color: 'red' },
+      // 編集のモーダルの上に重ねる
+      zIndex: 210,
       onConfirm: () => {
         setEditorOpened(false);
         void saveList(paymentMethods.filter((m) => m.id !== method.id));

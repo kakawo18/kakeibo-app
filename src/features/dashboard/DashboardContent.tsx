@@ -13,7 +13,7 @@
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Container, Grid, Paper, Stack, Text } from '@mantine/core';
+import { Container, Grid, Paper, Stack, Text } from '@mantine/core';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -23,6 +23,7 @@ import {
   useRecurringSummary,
 } from '@/features/recurring';
 import { PageControls } from '@/components/nav/PageControls';
+import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
@@ -61,7 +62,7 @@ export function DashboardContent() {
 
   const isMobile = useIsMobile();
   const router = useRouter();
-  const { selectedMonth, selectedYear, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const { selectedMonth, selectedYear, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const recurring = useRecurringSummary();
 
   // ------------------------------------------------------------
@@ -232,11 +233,7 @@ export function DashboardContent() {
 
       <PageControls>
         <MonthNav />
-        {selectedMonth !== getCurrentMonth() && (
-          <Button variant="subtle" h={44} px="sm" onClick={() => setMonth(getCurrentMonth())}>
-            今月に戻る
-          </Button>
-        )}
+        <BackToCurrentMonth />
       </PageControls>
 
       {/* ============================================================

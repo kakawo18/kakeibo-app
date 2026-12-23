@@ -19,6 +19,7 @@ import { Anchor, Box, Button, Container, Group, Text, UnstyledButton } from '@ma
 import { IconPlus } from '@/components/icons';
 import dayjs from 'dayjs';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
+import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { TABS, findActiveTab, tabHref } from './tabs';
 import { AppMenu, AppMenuProps } from './AppMenu';
@@ -78,47 +79,52 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
       {/* デスクトップ */}
       <Box className="app-header" component="header" visibleFrom="sm">
         <Container size="lg">
-        <Group justify="space-between" wrap="nowrap" h={60} gap="sm">
-          <Group gap={2} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
-            {TABS.map((tab) => {
-              const active = tab.href === activeTab?.href;
-              const Icon = tab.icon;
-              return (
-                <UnstyledButton
-                  key={tab.href}
-                  component={Link}
-                  href={tabHref(tab, month)}
-                  aria-current={active ? 'page' : undefined}
-                  px={12}
-                  h={40}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    whiteSpace: 'nowrap',
-                    borderRadius: 'var(--radius-control)',
-                    color: active ? 'var(--accent)' : 'var(--ink-2)',
-                    background: active ? 'var(--accent-soft)' : 'transparent',
-                  }}
-                >
-                  <Icon size={18} weight={active ? 'fill' : 'regular'} />
-                  <Text fz={14} fw={active ? 700 : 500} style={{ color: 'inherit' }}>
-                    {tab.label}
-                  </Text>
-                </UnstyledButton>
-              );
-            })}
-          </Group>
+          <Group justify="space-between" wrap="nowrap" h={60} gap="sm">
+            <Group gap={2} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
+              {TABS.map((tab) => {
+                const active = tab.href === activeTab?.href;
+                const Icon = tab.icon;
+                return (
+                  <UnstyledButton
+                    key={tab.href}
+                    component={Link}
+                    href={tabHref(tab, month)}
+                    aria-current={active ? 'page' : undefined}
+                    px={12}
+                    h={40}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      whiteSpace: 'nowrap',
+                      borderRadius: 'var(--radius-control)',
+                      color: active ? 'var(--accent)' : 'var(--ink-2)',
+                      background: active ? 'var(--accent-soft)' : 'transparent',
+                    }}
+                  >
+                    {/* 幅の狭いタブレットでは月の切り替えと並びきらないので、文字だけにする */}
+                    <Box component="span" visibleFrom="md" lh={0}>
+                      <Icon size={18} weight={active ? 'fill' : 'regular'} />
+                    </Box>
+                    <Text fz={14} fw={active ? 700 : 500} style={{ color: 'inherit' }}>
+                      {tab.label}
+                    </Text>
+                  </UnstyledButton>
+                );
+              })}
+            </Group>
 
-          <Group gap={8} wrap="nowrap">
-            {viewLink}
-            {showMonth && <MonthNav />}
-            <Button leftSection={<IconPlus size={17} weight="bold" />} h={40} onClick={props.onAddTransaction}>
-              追加
-            </Button>
-            <AppMenu {...props} />
+            <Group gap={8} wrap="nowrap">
+              {/* 右寄せの列なので、左の端に出し入れしても月の切り替えの位置は動かない */}
+              {showMonth && <BackToCurrentMonth visibleFrom="md" />}
+              {viewLink}
+              {showMonth && <MonthNav />}
+              <Button leftSection={<IconPlus size={17} weight="bold" />} h={40} onClick={props.onAddTransaction}>
+                追加
+              </Button>
+              <AppMenu {...props} />
+            </Group>
           </Group>
-        </Group>
         </Container>
       </Box>
     </>

@@ -46,7 +46,7 @@ export const SyncStatusBanner = () => {
       : 'オフラインです。記録・編集はこの端末に保存され、通信が戻ると自動で送信します';
 
   return (
-    <Container size="lg" pt="sm">
+    <Container size="lg" pt="sm" pb={{ base: 8, sm: 0 }}>
       <Group
         gap={8}
         wrap="nowrap"

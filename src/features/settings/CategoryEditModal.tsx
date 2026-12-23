@@ -55,6 +55,9 @@ interface CategoryEditModalProps {
   onDelete: () => void;
 }
 
+/** 出た時点で見える所まで動かす。下のボタンの列に隠れて、保存できない理由が分からなくなるため */
+const reveal = (node: HTMLElement | null) => node?.scrollIntoView({ block: 'center' });
+
 export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
   opened,
   onClose,
@@ -251,7 +254,7 @@ const CategoryEditor: React.FC<
               </ActionIcon>
             </Group>
           ))}
-          {subcategoryError && <Text size="sm" c="red" role="alert">{subcategoryError}</Text>}
+          {subcategoryError && <Text size="sm" c="red" role="alert" ref={reveal}>{subcategoryError}</Text>}
         </Stack>
       </div>
 

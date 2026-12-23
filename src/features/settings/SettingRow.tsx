@@ -1,4 +1,5 @@
 import { Box, Group, Text } from '@mantine/core';
+import { IconChevronRight } from '@/components/icons';
 import { pressable } from '@/components/ui/pressable';
 
 interface SettingRowProps {
@@ -29,6 +30,7 @@ export const SettingRow = ({ name, color, onEdit, children, actions }: SettingRo
         <Text fz={15} fw={600} truncate>{name}</Text>
         {children}
       </Box>
+      {!actions && <IconChevronRight size={16} style={{ color: 'var(--ink-3)', flexShrink: 0 }} aria-hidden />}
     </Group>
     {actions}
   </Group>

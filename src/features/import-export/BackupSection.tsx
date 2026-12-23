@@ -26,6 +26,7 @@ import {
 } from '@/data/backup';
 import { ImportWriteError, importIdFromText } from '@/data/transactionImport';
 import { downloadFile } from '@/data/csvUtils';
+import { formatYen } from '@/utils/money';
 
 interface BackupSectionProps {
   /** 過去の取引までそろったか（書き出しと重複の判定に全期間が要る） */
@@ -194,7 +195,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
                 {pending.plan.settings
                   ? `設定（カテゴリ${pending.plan.settings.categories?.length ?? 0}件・支払方法${
                       pending.plan.settings.paymentMethods?.length ?? 0
-                    }件・月間予算 ¥${(pending.plan.settings.monthlyBudget ?? 0).toLocaleString()}）をバックアップの内容で上書きする`
+                    }件・月間予算 ${formatYen(pending.plan.settings.monthlyBudget ?? 0)}）をバックアップの内容で上書きする`
                   : '設定はバックアップに無いので変えない'}
               </List.Item>
               <List.Item>
@@ -215,8 +216,8 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
                 </Text>
               </Alert>
             )}
-            <Group justify="flex-end">
-              <Button variant="light" onClick={() => setPending(null)} disabled={restoring}>
+            <Group justify="flex-end" className="modal-actions">
+              <Button variant="default" onClick={() => setPending(null)} disabled={restoring}>
                 やめる
               </Button>
               <Button onClick={handleRestore} loading={restoring}>
