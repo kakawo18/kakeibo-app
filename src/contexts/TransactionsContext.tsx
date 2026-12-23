@@ -14,6 +14,8 @@
  * - 過去: それより前。過去の月・年を表示する画面や CSV の書き出しなどが ensureHistory() を
  *   呼んでから購読し、そのセッション中は続ける。起動時には読まない（起動を速くするため）
  * 期間が重ならないので、2本をつなげても重複しない。
+ *
+ * 起動の直後は、直近の購読の最初の結果が届くまで、前回の控え（data/startupSnapshot.ts）を出す。
  */
 import {
   createContext,
@@ -36,6 +38,7 @@ import {
 import { writeTransactionsInBatches } from '@/data/transactionImport';
 import { mergeTransactionRanges, recentWindowStart } from '@/data/transactionWindow';
 import { WriteResult } from '@/data/pendingWrite';
+import { readTransactionsSnapshot, saveStartupSnapshot } from '@/data/startupSnapshot';
 import { settle } from '@/contexts/writeResult';
 
 /**
@@ -50,6 +53,8 @@ interface TransactionsContextType {
   /** 読み込み済みの取引（日付の新しい順）。過去の分が未読なら直近の分だけ */
   transactions: Transaction[];
   loading: boolean;
+  /** 起動の控えを出していて、購読の結果がまだ届いていない */
+  provisional: boolean;
   /** 直近の購読の開始日時。これより前の取引は historyStatus が loaded のときだけ含まれる */
   recentFrom: Date;
   historyStatus: HistoryStatus;
@@ -115,7 +120,10 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
       db,
       uid,
       {
-        onChange: (transactions) => setRecentReceived({ uid, transactions }),
+        onChange: (transactions) => {
+          setRecentReceived({ uid, transactions });
+          saveStartupSnapshot('transactions', uid, transactions);
+        },
         onError: (error) => {
           console.error('Error listening to recent transactions:', error);
           setFailure({ uid, attempt, error });
@@ -148,7 +156,13 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
     );
   }, [user, attempt, recentFrom, historyRequested]);
 
-  const recent = user && recentReceived?.uid === user.uid ? recentReceived.transactions : null;
+  const received = user && recentReceived?.uid === user.uid ? recentReceived.transactions : null;
+  const snapshot = useMemo(
+    () => (user ? readTransactionsSnapshot(user.uid, recentFrom) : null),
+    [user, recentFrom]
+  );
+  const recent = received ?? snapshot;
+  const provisional = !received && snapshot !== null;
   const older =
     user && historyRequested && olderReceived?.uid === user.uid ? olderReceived.transactions : null;
   const error =
@@ -159,7 +173,10 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
   );
   const historyStatus: HistoryStatus = !historyRequested ? 'idle' : older ? 'loaded' : 'loading';
   const historyComplete =
-    historyStatus === 'loaded' && olderSync?.uid === user?.uid && olderSync?.fromCache === false;
+    historyStatus === 'loaded' &&
+    !provisional &&
+    olderSync?.uid === user?.uid &&
+    olderSync?.fromCache === false;
   // ログイン中で、直近の取引もエラーもまだ届いていないあいだが読み込み中（過去の分は待たない）
   const loading = Boolean(user) && !error && !recent;
 
@@ -227,6 +244,7 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
     () => ({
       transactions,
       loading,
+      provisional,
       recentFrom,
       historyStatus,
       historyComplete,
@@ -238,7 +256,7 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
       updateTransaction,
       deleteTransaction,
     }),
-    [transactions, loading, recentFrom, historyStatus, historyComplete, ensureHistory, error, retry, addTransaction, addTransactions, updateTransaction, deleteTransaction]
+    [transactions, loading, provisional, recentFrom, historyStatus, historyComplete, ensureHistory, error, retry, addTransaction, addTransactions, updateTransaction, deleteTransaction]
   );
 
   return <TransactionsContext.Provider value={value}>{children}</TransactionsContext.Provider>;

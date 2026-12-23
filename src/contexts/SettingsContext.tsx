@@ -25,6 +25,7 @@ import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { UserSettings, CategoryColor, CategorySetting, PaymentMethodSetting } from '@/types';
 import { SettingsPatch } from '@/data/settingsSerializer';
+import { readSettingsSnapshot, saveStartupSnapshot } from '@/data/startupSnapshot';
 import { patchSettings, seedSettingsIfMissing, subscribeSettings } from '@/data/settingsRepository';
 import { NEUTRAL_COLOR } from '@/config/colorPalette';
 import { createTransactionRules, TransactionRules } from '@/domain/transactionRules';
@@ -90,8 +91,11 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    setLoading(true);
     const uid = user.uid;
+    // 購読の結果が届くまで、前回の控えを出す（data/startupSnapshot.ts）
+    const snapshot = readSettingsSnapshot(uid);
+    if (snapshot) setSettings((previous) => previous ?? snapshot);
+    setLoading(!snapshot);
 
     // 購読・初期設定の作成・保存形式の変換は data/settingsRepository.ts（#122）
     const unsubscribe = subscribeSettings(db, uid, {
@@ -103,6 +107,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
             paymentMethods: keepIfSame(previous?.paymentMethods, next.paymentMethods),
           }));
           setLoading(false);
+          saveStartupSnapshot('settings', uid, next);
           return;
         }
 

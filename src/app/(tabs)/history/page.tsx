@@ -8,7 +8,7 @@
  *
  * 検索欄に入力すると、月に関係なく全期間の取引から探して一覧にする
  * （一致の規則は domain/transactionSearch.ts。Claude 連携の検索と同じ）。
- * 全期間を使うので、検索中は過去の取引も読む（#125）。
+ * 全期間を使うので、検索中は過去の取引も読む（#125）。読み終わるまでは直近13か月の結果を先に出す。
  *
  * useSearchParams（表示月）を使うため Suspense で包む。
  */
@@ -136,7 +136,7 @@ function HistoryContent() {
     router.replace(`/history?${next.toString()}`, { scroll: false });
   };
 
-  const canFilter = history.ready && (searching || !isCalendar) && listed.length > 0;
+  const canFilter = (searching || (history.ready && !isCalendar)) && listed.length > 0;
   const activeFilterLabel =
     activeFilter && ('kind' in activeFilter ? (activeFilter.kind === 'income' ? '収入' : '支出') : activeFilter.category);
 
@@ -183,7 +183,7 @@ function HistoryContent() {
         <Stack gap="md">
           <HistoryPartialNotice complete={history.complete} />
 
-          {!history.ready ? (
+          {!history.ready && !searching ? (
             <Paper className="ledger-card">
               <HistoryLoading />
             </Paper>
@@ -193,7 +193,8 @@ function HistoryContent() {
                 transactions={searchResults}
                 onEditTransaction={handleEditTransaction}
                 filter={activeFilter}
-                title="検索結果（全期間）"
+                title={history.ready ? '検索結果（全期間）' : '検索結果（直近13か月）'}
+                partial={!history.ready}
                 emptyText={`「${debouncedQuery}」に一致する取引はありません`}
                 showYear
                 pageSize={SEARCH_PAGE_SIZE}

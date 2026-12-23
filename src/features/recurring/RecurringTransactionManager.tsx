@@ -1,23 +1,16 @@
 'use client';
 
+/** 定期取引の一覧。行を押すと編集し、右のスイッチで一時的に止められる */
 import { useState } from 'react';
-import {
-  Button,
-  Stack,
-  Card,
-  Text,
-  Group,
-  ActionIcon,
-  Switch,
-  Badge,
-} from '@mantine/core';
-import { AppModal } from '@/components/ui/AppModal';
-import { IconPlus, IconPencil, IconTrash } from '@/components/icons';
-import { modals } from '@mantine/modals';
+import { Box, Button, Group, Paper, Stack, Switch, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { IconPlus } from '@/components/icons';
+import { AppModal } from '@/components/ui/AppModal';
+import { pressable } from '@/components/ui/pressable';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
-import { RecurringTransactionForm } from './RecurringTransactionForm';
+import { useSettings } from '@/contexts/SettingsContext';
 import { RecurringTransaction } from '@/types';
+import { RecurringTransactionForm } from './RecurringTransactionForm';
 
 interface RecurringTransactionManagerProps {
   opened: boolean;
@@ -28,63 +21,19 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
   opened,
   onClose,
 }) => {
-  const {
-    recurringTransactions,
-    loading,
-    error,
-    addRecurringTransaction,
-    updateRecurringTransaction,
-    deleteRecurringTransaction,
-  } = useRecurringTransactions();
-
+  const { recurringTransactions, loading, error, updateRecurringTransaction } = useRecurringTransactions();
+  const { rules } = useSettings();
   const [formOpened, setFormOpened] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<RecurringTransaction | null>(null);
 
-  const handleAdd = () => {
-    setEditingTransaction(null);
-    setFormOpened(true);
-  };
-
-  const handleEdit = (transaction: RecurringTransaction) => {
+  const openForm = (transaction: RecurringTransaction | null) => {
     setEditingTransaction(transaction);
     setFormOpened(true);
   };
 
-  const handleDelete = (transaction: RecurringTransaction) => {
-    modals.openConfirmModal({
-      title: '定期取引を削除',
-      children: (
-        <Text size="sm">
-          「{transaction.name}」を削除してもよろしいですか？この操作は取り消せません。
-        </Text>
-      ),
-      labels: { confirm: '削除', cancel: 'キャンセル' },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await deleteRecurringTransaction(transaction.id);
-          notifications.show({
-            title: '成功',
-            message: '定期取引を削除しました',
-            color: 'green',
-          });
-        } catch (error) {
-          console.error('Error deleting recurring transaction:', error);
-          notifications.show({
-            title: 'エラー',
-            message: '削除に失敗しました。もう一度お試しください。',
-            color: 'red',
-          });
-        }
-      },
-    });
-  };
-
   const handleToggleEnabled = async (transaction: RecurringTransaction) => {
     try {
-      await updateRecurringTransaction(transaction.id, {
-        isEnabled: !transaction.isEnabled,
-      });
+      await updateRecurringTransaction(transaction.id, { isEnabled: !transaction.isEnabled });
     } catch (error) {
       console.error('Error toggling recurring transaction:', error);
       notifications.show({
@@ -95,24 +44,54 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
     }
   };
 
-  const handleSave = async (data: Omit<RecurringTransaction, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
-    if (editingTransaction) {
-      await updateRecurringTransaction(editingTransaction.id, data);
-    } else {
-      await addRecurringTransaction(data);
-    }
-    setFormOpened(false);
-    setEditingTransaction(null);
+  const renderRow = (transaction: RecurringTransaction, index: number) => {
+    const subcategory = rules.subcategoryName(transaction);
+    const details = [
+      `毎月${transaction.dayOfMonth}日`,
+      rules.categoryName(transaction) + (subcategory ? `・${subcategory}` : ''),
+      transaction.paymentMethod,
+    ].filter(Boolean);
+    return (
+      <Group
+        key={transaction.id}
+        gap={0}
+        wrap="nowrap"
+        style={{ borderTop: index > 0 ? '1px solid var(--hairline)' : undefined }}
+      >
+        <Group
+          className="ledger-row"
+          gap={12}
+          wrap="nowrap"
+          mih={64}
+          pl="md"
+          pr={12}
+          py={9}
+          style={{ flex: 1, minWidth: 0, cursor: 'pointer', opacity: transaction.isEnabled ? 1 : 0.5 }}
+          {...pressable(() => openForm(transaction), `${transaction.name}を編集`)}
+        >
+          <Box style={{ minWidth: 0, flex: 1 }}>
+            <Text fz={15} fw={600} truncate lh={1.4}>{transaction.name}</Text>
+            <Text fz={13} c="dimmed" truncate lh={1.4}>{details.join('、')}</Text>
+          </Box>
+          <Text fz={16} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>
+            ¥{transaction.amount.toLocaleString()}
+          </Text>
+        </Group>
+        {/* スイッチのまわりも押せるように、欄いっぱいをラベルにする */}
+        <Box component="label" pr="md" pl={4} style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+          <Switch
+            checked={transaction.isEnabled}
+            onChange={() => handleToggleEnabled(transaction)}
+            aria-label={`${transaction.name}を有効にする`}
+          />
+        </Box>
+      </Group>
+    );
   };
 
   return (
     <>
-      <AppModal
-        opened={opened}
-        onClose={onClose}
-        title="定期取引の管理"
-        size="lg"
-      >
+      <AppModal opened={opened} onClose={onClose} title="定期取引の管理" size="lg">
         <Stack>
           {error ? (
             // 取得に失敗したときは「登録されていません」と区別する（#105）
@@ -122,73 +101,16 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
           ) : loading ? (
             <Text ta="center">読み込み中...</Text>
           ) : recurringTransactions.length === 0 ? (
-            <Text ta="center" c="dimmed">
-              定期取引が登録されていません
-            </Text>
+            <Text ta="center" c="dimmed">定期取引が登録されていません</Text>
           ) : (
-            recurringTransactions.map((transaction) => (
-              <Card key={transaction.id} withBorder p="md">
-                <Stack gap="sm">
-                  <Group justify="space-between" align="flex-start">
-                    <div style={{ flex: 1 }}>
-                      <Group gap="xs" mb="xs">
-                        <Text fw={600} size="lg">
-                          {transaction.name}
-                        </Text>
-                        {!transaction.isEnabled && (
-                          <Badge color="gray" size="sm">
-                            無効
-                          </Badge>
-                        )}
-                      </Group>
-                      <Text size="sm" c="dimmed" mb="xs">
-                        ¥{transaction.amount.toLocaleString()} | 毎月{transaction.dayOfMonth}日
-                      </Text>
-                      <Text size="sm" c="dimmed">
-                        {transaction.category}
-                        {transaction.subcategory && ` > ${transaction.subcategory}`}
-                        {' | '}
-                        {transaction.paymentMethod || '未設定'}
-                      </Text>
-                    </div>
-                    <Group gap="xs">
-                      <ActionIcon
-                        variant="light"
-                        color="blue"
-                        size={44}
-                        aria-label={`${transaction.name}を編集`}
-                        onClick={() => handleEdit(transaction)}
-                      >
-                        <IconPencil size={16} />
-                      </ActionIcon>
-                      <ActionIcon
-                        variant="light"
-                        color="red"
-                        size={44}
-                        aria-label={`${transaction.name}を削除`}
-                        onClick={() => handleDelete(transaction)}
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Group>
-                  </Group>
-                  <Group justify="space-between">
-                    <Text size="sm" fw={500}>
-                      有効/無効
-                    </Text>
-                    <Switch
-                      checked={transaction.isEnabled}
-                      onChange={() => handleToggleEnabled(transaction)}
-                    />
-                  </Group>
-                </Stack>
-              </Card>
-            ))
+            <Paper className="ledger-card" style={{ overflow: 'hidden' }}>
+              {recurringTransactions.map(renderRow)}
+            </Paper>
           )}
 
           <Group justify="flex-end" className="modal-actions">
             <Button variant="default" onClick={onClose}>閉じる</Button>
-            <Button leftSection={<IconPlus size={16} />} onClick={handleAdd}>
+            <Button leftSection={<IconPlus size={16} />} onClick={() => openForm(null)}>
               新しく追加
             </Button>
           </Group>
@@ -197,12 +119,8 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
 
       <RecurringTransactionForm
         opened={formOpened}
-        onClose={() => {
-          setFormOpened(false);
-          setEditingTransaction(null);
-        }}
+        onClose={() => setFormOpened(false)}
         editingTransaction={editingTransaction}
-        onSave={handleSave}
       />
     </>
   );

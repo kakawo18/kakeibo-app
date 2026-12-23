@@ -18,13 +18,14 @@ import {
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconChevronLeft, IconChevronRight, IconX } from '@/components/icons';
-import { motion } from 'framer-motion';
 import dayjs, { Dayjs } from 'dayjs';
 import { Transaction } from '@/types';
 import { calculateDailyTotals } from '@/domain/calculations';
 import { useSettings } from '@/contexts/SettingsContext';
 import { TransactionRow } from './TransactionRow';
 import { pressable } from '@/components/ui/pressable';
+import { SwipeArea } from '@/components/ui/SwipeArea';
+import { formatCellAmount } from './cellAmount';
 
 export interface CalendarViewProps {
   value: Date;
@@ -175,22 +176,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </SimpleGrid>
       </Box>
 
-      {/* 日付グリッド。左右スワイプで月を移動する
-          touchAction は pan-y。none にするとページの縦スクロールまで止まる */}
-      <motion.div
-        drag={swipeable ? 'x' : false}
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.2}
-        dragMomentum={false}
-        onDragEnd={(event, info) => {
-          if (info.offset.x > 50) handleMonthChange('prev');
-          else if (info.offset.x < -50) handleMonthChange('next');
-        }}
-        style={
-          fillHeight
-            ? { flex: 1, display: 'flex', flexDirection: 'column', touchAction: 'pan-y' }
-            : { touchAction: 'pan-y' }
-        }
+      {/* 日付グリッド。左右スワイプで月を移動する */}
+      <SwipeArea
+        enabled={swipeable}
+        onPrevious={() => handleMonthChange('prev')}
+        onNext={() => handleMonthChange('next')}
+        style={fillHeight ? { flex: 1, display: 'flex', flexDirection: 'column' } : undefined}
       >
         <SimpleGrid
           cols={7}
@@ -233,7 +224,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'flex-start',
-                  padding: 4,
+                  padding: '4px 1px',
                   opacity: inCurrentMonth ? 1 : 0.35,
                   minHeight: fillHeight ? 56 : 62,
                 }}
@@ -252,36 +243,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 </Text>
 
                 {hasEntries && (
-                  <Stack gap={2} mt="auto" mb={2} align="center" w="100%">
-                    <Group gap={4} h={6}>
-                      {income > 0 && (
-                        <Box w={6} h={6} style={{ borderRadius: '50%', background: 'var(--income)' }} />
-                      )}
-                      {expense > 0 && (
-                        <Box w={6} h={6} style={{ borderRadius: '50%', background: 'var(--expense)' }} />
-                      )}
-                    </Group>
-                    <Text
-                      size={isSmallScreen ? '8px' : '10px'}
-                      fw={600}
-                      className="tabular-nums"
-                      style={{
-                        lineHeight: 1,
-                        color: net >= 0 ? 'var(--income)' : 'var(--expense)',
-                      }}
-                    >
-                      {net >= 0 ? '+' : '−'}
-                      {Math.abs(net) >= 10000
-                        ? `${Math.round(Math.abs(net) / 1000)}k`
-                        : Math.abs(net).toLocaleString()}
-                    </Text>
-                  </Stack>
+                  <Text
+                    mt="auto"
+                    mb={6}
+                    // 320px の画面でも「−9,999」がマスに収まる大きさ
+                    fz={isSmallScreen ? 'clamp(10px, 2.9vw, 12px)' : 12}
+                    fw={600}
+                    className="tabular-nums"
+                    style={{
+                      lineHeight: 1.2,
+                      whiteSpace: 'nowrap',
+                      letterSpacing: '-0.02em',
+                      color: net >= 0 ? 'var(--income)' : 'var(--expense)',
+                    }}
+                  >
+                    {formatCellAmount(net)}
+                  </Text>
                 )}
               </Box>
             );
           })}
         </SimpleGrid>
-      </motion.div>
+      </SwipeArea>
       {/* 月の切り替えと閉じるボタン。親指の届く画面の下に置く */}
       {showHeader && (
         <Group

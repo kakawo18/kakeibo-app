@@ -1,0 +1,40 @@
+import { expect, expectSignedIn, signUp, test } from './fixtures';
+
+const SNAPSHOT_KEY = 'kakeibo-startup:transactions';
+
+/** 起動の控え（src/data/startupSnapshot.ts）。2回目以降の起動で、前回の内容を先に出すためのもの */
+test('起動の控えは正しい値で上書きされ、ログアウトすると端末から消える', async ({ page, account, isMobile }) => {
+  await signUp(page, account);
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('金額', { exact: true }).fill('4321');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), SNAPSHOT_KEY))
+    .toContain('"amount":4321');
+
+  // 控えが古くても、届いた内容で置き換わる
+  await page.evaluate((key) => {
+    localStorage.setItem(key, localStorage.getItem(key)!.replace('"amount":4321', '"amount":9999'));
+  }, SNAPSHOT_KEY);
+  await page.goto('/history');
+  await expect(page.getByRole('button', { name: '食費 -4,321円を編集' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '食費 -9,999円を編集' })).toHaveCount(0);
+
+  if (isMobile) await page.getByRole('link', { name: '設定' }).click();
+  else await page.getByRole('button', { name: 'メニュー' }).click();
+  const reloaded = page.waitForEvent('load');
+  await page.getByRole(isMobile ? 'button' : 'menuitem', { name: 'ログアウト' }).click();
+  await reloaded;
+  await expect(page.getByRole('heading', { name: 'ログイン' })).toBeVisible();
+  const left = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('kakeibo-startup:')));
+  expect(left).toEqual([]);
+});
+
+test('ログインしたまま開き直せる', async ({ page, account }) => {
+  await signUp(page, account);
+  await page.reload();
+  await expectSignedIn(page);
+});

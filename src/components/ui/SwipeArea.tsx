@@ -3,26 +3,31 @@
 /**
  * 左右スワイプで「前へ / 次へ」を発火する領域
  *
- * ホームと履歴では月の移動に、取引フォームでは支出／収入の切り替えに使う。
- * 画面（またはフォーム）全体を包んで使うこと。
+ * ホームと履歴では月の移動に、取引フォームでは支出／収入の切り替えに、日付選びのカレンダーでは
+ * 月の移動に使う。画面（またはフォーム）全体を包んで使うこと。
  *
  * 入れ子にすると1回の操作で2回動いてしまうので、1つの画面にこれを1つだけ置く。
- * （そのため MonthNav とカレンダーは、この中に入るときは自前のスワイプを持たない）
  *
- * touch-action は pan-y。none にすると縦スクロールまで止まる。
+ * touch-action は pan-y。横の動きはこちらで受け取り、縦のスクロールはブラウザに任せる。
  */
-import { motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 
 /** これ以上動かしたらスワイプとみなす距離(px) */
 const SWIPE_THRESHOLD = 60;
+/** 縦か横かを決めるまでに動かす距離(px) */
+const DIRECTION_SLOP = 6;
+/** 中身が指についてくる割合。引けることが分かる程度に、少しだけ動かす */
+const FOLLOW = 0.12;
+const SETTLE = 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)';
 
 interface SwipeAreaProps {
-  /** false のときは何もせず子をそのまま描画する（デスクトップ用） */
+  /** false のときはスワイプを受け取らない（デスクトップ用） */
   enabled?: boolean;
   /** 右へスワイプ（＝左のものへ戻る） */
   onPrevious: () => void;
   /** 左へスワイプ（＝右のものへ進む） */
   onNext: () => void;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -30,25 +35,83 @@ export const SwipeArea: React.FC<SwipeAreaProps> = ({
   enabled = true,
   onPrevious,
   onNext,
+  style,
   children,
 }) => {
-  if (!enabled) return <>{children}</>;
+  const areaRef = useRef<HTMLDivElement>(null);
+  const latest = useRef({ onPrevious, onNext });
+  useEffect(() => {
+    latest.current = { onPrevious, onNext };
+  });
+
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!enabled || !area) return;
+
+    let start: { x: number; y: number } | null = null;
+    let horizontal = false;
+    let dx = 0;
+
+    const settle = () => {
+      if (horizontal) {
+        area.style.transition = SETTLE;
+        area.style.transform = '';
+      }
+      start = null;
+      horizontal = false;
+    };
+
+    const handleStart = (event: TouchEvent) => {
+      // 指を足したら（拡大など）やめる
+      if (event.touches.length > 1) {
+        settle();
+        return;
+      }
+      start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      dx = 0;
+    };
+
+    const handleMove = (event: TouchEvent) => {
+      if (!start) return;
+      dx = event.touches[0].clientX - start.x;
+      const dy = event.touches[0].clientY - start.y;
+      if (!horizontal) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < DIRECTION_SLOP) return;
+        // 縦に動かし始めたときは、最後まで横のスワイプとして扱わない
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          start = null;
+          return;
+        }
+        horizontal = true;
+        area.style.transition = 'none';
+      }
+      area.style.transform = `translateX(${dx * FOLLOW}px)`;
+    };
+
+    const handleEnd = () => {
+      const swiped = horizontal && Math.abs(dx) > SWIPE_THRESHOLD;
+      settle();
+      if (!swiped) return;
+      if (dx > 0) latest.current.onPrevious();
+      else latest.current.onNext();
+    };
+
+    area.addEventListener('touchstart', handleStart, { passive: true });
+    area.addEventListener('touchmove', handleMove, { passive: true });
+    area.addEventListener('touchend', handleEnd);
+    area.addEventListener('touchcancel', settle);
+    return () => {
+      area.style.transform = '';
+      area.removeEventListener('touchstart', handleStart);
+      area.removeEventListener('touchmove', handleMove);
+      area.removeEventListener('touchend', handleEnd);
+      area.removeEventListener('touchcancel', settle);
+    };
+  }, [enabled]);
 
   return (
-    <motion.div
-      drag="x"
-      // 縦に動かし始めたときは横ドラッグとして扱わない（スクロールを優先する）
-      dragDirectionLock
-      dragConstraints={{ left: 0, right: 0 }}
-      dragElastic={0.12}
-      dragMomentum={false}
-      onDragEnd={(event, info) => {
-        if (info.offset.x > SWIPE_THRESHOLD) onPrevious();
-        else if (info.offset.x < -SWIPE_THRESHOLD) onNext();
-      }}
-      style={{ touchAction: 'pan-y' }}
-    >
+    <div ref={areaRef} style={{ ...style, touchAction: enabled ? 'pan-y' : undefined }}>
       {children}
-    </motion.div>
+    </div>
   );
 };

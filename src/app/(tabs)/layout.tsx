@@ -17,11 +17,15 @@ import { useTransactions } from '@/contexts/TransactionsContext';
 import { LoginForm } from '@/features/auth';
 import { AppHeader } from '@/components/nav/AppHeader';
 import { AppTabBar } from '@/components/nav/AppTabBar';
-import { RecurringTransactionManager } from '@/features/recurring';
-import { TransactionForm } from '@/features/transactions';
-import { CSVImportExport } from '@/features/import-export';
 import { PWAInstaller } from '@/components/PWAInstaller';
+import { lazyModal } from '@/components/ui/lazyModal';
 import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
+
+const TransactionForm = lazyModal(() => import('@/features/transactions').then((m) => m.TransactionForm));
+const RecurringTransactionManager = lazyModal(() =>
+  import('@/features/recurring').then((m) => m.RecurringTransactionManager)
+);
+const CSVImportExport = lazyModal(() => import('@/features/import-export').then((m) => m.CSVImportExport));
 
 /** この時間を過ぎても読み込み中なら、時間がかかっている理由を添える */
 const SLOW_LOADING_MS = 4000;

@@ -6,27 +6,41 @@
  * オフラインでも記録・編集は端末に保存され、通信が戻ると Firestore が自動で送信する。
  * 保存したのにサーバーへ届いていない状態を利用者が見分けられるよう、
  * オフライン中と、未送信の変更が残っているあいだだけ表示する。
+ * 起動の控え（data/startupSnapshot.ts）を出したまま最新の内容が届かないときも、それを示す。
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Container, Group, Text } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
 import { IconCloudOff, IconCloudUpload } from '@/components/icons';
-import { usePendingWrites, watchPendingWrites } from '@/contexts/pendingWrites';
+import { useTransactions } from '@/contexts/TransactionsContext';
+import { usePendingWrites, watchPendingWritesAtStartup } from '@/contexts/pendingWrites';
+
+/** 控えから最新への入れ替わりは普通1秒以内。それより長いときだけ知らせる */
+const PROVISIONAL_NOTICE_MS = 2500;
 
 export const SyncStatusBanner = () => {
   const { online } = useNetwork();
   const hasPendingWrites = usePendingWrites();
+  const { provisional } = useTransactions();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), PROVISIONAL_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const stale = provisional && slow;
 
   // 前回オフラインで保存したまま閉じた変更が残っていれば、起動時から表示する
   useEffect(() => {
-    watchPendingWrites();
+    watchPendingWritesAtStartup();
   }, []);
 
-  if (online && !hasPendingWrites) return null;
+  if (online && !hasPendingWrites && !stale) return null;
 
   const Icon = online ? IconCloudUpload : IconCloudOff;
   const message = online
-    ? '未送信の変更を送信しています…'
+    ? hasPendingWrites
+      ? '未送信の変更を送信しています…'
+      : '前回開いたときの内容です。最新の内容を確認しています…'
     : hasPendingWrites
       ? 'オフラインです。未送信の変更はこの端末に保存されていて、通信が戻ると自動で送信します'
       : 'オフラインです。記録・編集はこの端末に保存され、通信が戻ると自動で送信します';

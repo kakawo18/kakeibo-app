@@ -603,6 +603,7 @@ body:has([data-searching]) .page-heading {
 
 /* 入力中であることは行の下線で示す（枠はスクロール領域の端で切れるため） */
 .entry-row select:focus-visible,
+.entry-row input:focus-visible,
 .entry-row textarea:focus-visible {
   outline: none;
 }
@@ -613,6 +614,7 @@ body:has([data-searching]) .page-heading {
 }
 
 .entry-row select,
+.entry-row input,
 .entry-row textarea {
   flex: 1;
   min-width: 0;
@@ -653,6 +655,10 @@ body:has([data-searching]) .page-heading {
   text-align: left;
 }
 
+.entry-row input {
+  height: 48px;
+}
+.entry-row input::placeholder,
 .entry-row textarea::placeholder {
   color: var(--ink-3);
 }

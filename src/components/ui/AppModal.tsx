@@ -7,7 +7,7 @@
  * 入力の途中でうっかり閉じると困るものは fullScreen にする（全画面は引いても閉じない）。
  */
 import { useEffect, useRef } from 'react';
-import { Modal, ModalProps } from '@mantine/core';
+import { Modal, ModalProps, VisuallyHidden } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 
 /** これより速く払ったら（px/ms）、短い距離でも閉じる */
@@ -131,16 +131,31 @@ export const AppModal = ({ children, ...props }: ModalProps) => {
   const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
   const isSheet = isMobile && !props.fullScreen;
 
-  if (!isSheet) return <Modal {...props}>{children}</Modal>;
+  // Mantine は aria-label を外側の要素に付けるので、題名の無いモーダルは名前なしで読み上げられる。
+  // 見えない題名を置いて、ダイアログそのものに名前を付ける
+  const { 'aria-label': label, ...rest } = props;
+  const shared = { closeButtonProps: { 'aria-label': '閉じる' }, ...rest };
+  const content = (
+    <>
+      {label && !props.title && (
+        <VisuallyHidden>
+          <Modal.Title>{label}</Modal.Title>
+        </VisuallyHidden>
+      )}
+      {children}
+    </>
+  );
+
+  if (!isSheet) return <Modal {...shared}>{content}</Modal>;
 
   return (
     <Modal
       transitionProps={{ transition: 'slide-up', duration: 260, exitDuration: 200, timingFunction: EASING }}
-      {...props}
+      {...shared}
       data-sheet
     >
       <SheetDrag opened={props.opened} onClose={props.onClose} />
-      {children}
+      {content}
     </Modal>
   );
 };
