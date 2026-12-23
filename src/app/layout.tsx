@@ -20,6 +20,9 @@ import { RecurringTransactionsProvider } from '@/contexts/RecurringTransactionsC
  * 既定では閉じていても画面に残り、位置の計算が続く。画面の高さが変わったとき（スマホの
  * アドレスバーの出入りや回転など）に、上と下のどちらに出すかが決まらず描き直しが終わらなくなり、
  * 設定画面が固まることがあった（@mantine/core 8.1.1）。
+ *
+ * 画面の側で comboboxProps を渡すと、ここの指定は合わさらずに丸ごと置き換わる。渡すときは
+ * keepMounted: false も一緒に書くこと（カテゴリの編集で書き漏らし、画面が固まっていた）。
  */
 const comboboxProps = { keepMounted: false };
 

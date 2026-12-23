@@ -148,7 +148,7 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 - デザイントークンは `globals.css` の CSS 変数（面 `--app-surface`、インク `--ink-1/2/3`、境界 `--hairline`、セマンティック色 `--income` / `--expense` / `--accent`（文字・線）/ `--accent-fill`（白い文字を載せる塗り）、角丸・影スケール）。ライト/ダーク両対応。
 - カードは `.ledger-card` クラス。
 - `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
-- `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなることがある（@mantine/core 8.1.1）。
+- `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなり、画面が固まることがある（@mantine/core 8.1.1）。画面の側で `comboboxProps` を渡すとテーマの指定は丸ごと置き換わるので、`keepMounted: false` も一緒に書く。
 
 ## PWA / モバイル最適化
 

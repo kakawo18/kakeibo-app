@@ -241,7 +241,6 @@ const CategoryEditor: React.FC<
                 onChange={(value) => handleSubcategoryChange(sub.id, { roles: value as CategoryRole[] })}
                 size="sm"
                 w={isMobile ? 132 : 200}
-                comboboxProps={{ withinPortal: true }}
               />
               <ActionIcon
                 variant="subtle"
