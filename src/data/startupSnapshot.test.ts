@@ -101,4 +101,12 @@ describe('起動の控え', () => {
     vi.runAllTimers();
     expect(storage.items.size).toBe(0);
   });
+
+  it('消したあとも、もう一度ログインすれば控えられる', () => {
+    snapshot.clearStartupSnapshots(storage);
+    snapshot.allowStartupSnapshots();
+    snapshot.saveStartupSnapshot('transactions', 'u2', [], storage);
+    vi.runAllTimers();
+    expect(snapshot.readTransactionsSnapshot('u2', FROM, storage)).toEqual([]);
+  });
 });

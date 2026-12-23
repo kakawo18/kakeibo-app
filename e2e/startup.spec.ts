@@ -33,6 +33,29 @@ test('起動の控えは正しい値で上書きされ、ログアウトする�
   expect(left).toEqual([]);
 });
 
+test('ログインが切れたら、起動の控えを消す', async ({ page, account }) => {
+  await signUp(page, account);
+  const count = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('kakeibo-startup:')).length);
+  await expect.poll(count).toBe(3);
+
+  // 端末に保存されたログインの情報が無くなった状態で開き直す
+  await page.goto('/manifest.json');
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('firebaseLocalStorageDb');
+        request.onsuccess = resolve;
+        request.onerror = reject;
+        request.onblocked = reject;
+      })
+  );
+  expect(await count()).toBe(3);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'ログイン' })).toBeVisible();
+  await expect.poll(count).toBe(0);
+});
+
 test('ログインしたまま開き直せる', async ({ page, account }) => {
   await signUp(page, account);
   await page.reload();

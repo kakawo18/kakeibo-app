@@ -83,7 +83,7 @@ app ─→ features ─→ components（共通 UI）
 
 Firestore の操作（購読・作成・更新・削除・初期設定の作成）と保存形式の変換は `src/data/` に置き、Context はユーザーごとの状態・エラー・購読の開始と解除だけを持つ（#122）。Repository は `db` を引数で受け取るので、エミュレータのテストから同じ関数を呼んで契約を確かめている（`repositories.emulator.test.ts`）。
 
-起動を速くするため、直近の取引・設定・定期取引は `localStorage` にもまとめて控えている（`src/data/startupSnapshot.ts`。v7.0.3 から）。Firestore のキャッシュは取引を1件ずつ読むので数百件で1秒以上かかるが、控えは1回で読める。起動時は控えを先に出し、リスナーが届いたら置き換える。控えを出しているあいだは `TransactionsContext` の `provisional` が true になり、2.5秒を超えて続くときは `SyncStatusBanner` が前回の内容であることを示す。控えは uid と形式の版が合うときだけ使い、ログアウトで消す。
+起動を速くするため、直近の取引・設定・定期取引は `localStorage` にもまとめて控えている（`src/data/startupSnapshot.ts`。v7.0.3 から）。Firestore のキャッシュは取引を1件ずつ読むので数百件で1秒以上かかるが、控えは1回で読める。起動時は控えを先に出し、リスナーが届いたら置き換える。控えを出しているあいだは `TransactionsContext` の `provisional` が true になり、2.5秒を超えて続くときは `SyncStatusBanner` が前回の内容であることを示す。控えは uid と形式の版が合うときだけ使い、ログアウトやログイン切れで消す。
 
 Firestore は端末の永続キャッシュ（IndexedDB）付きで初期化している（`src/lib/firebase.ts`）。書き込みはまず端末のキャッシュに入りリスナーへすぐ反映されるが、Promise はサーバーの確定まで解決しない。オフラインで待ち続けないよう、Context の書き込みは `settle()`（`src/contexts/writeResult.ts` → `src/data/pendingWrite.ts`）を通し、オフライン時は `'queued'` を返す。画面は `notifySaved(result, ...)` で通知を出し分ける。取引の計算（月次集計・カテゴリ別・前月比）は `src/domain/calculations.ts` で `useMemo` を通して行う。
 

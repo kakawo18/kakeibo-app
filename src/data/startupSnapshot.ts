@@ -6,7 +6,7 @@
  * 届くまでの間だけ、控えの内容で画面を出す。正しい値は必ず購読の結果で上書きされる。
  *
  * - 控えは無くてもよい。読めない・形が違う・別のユーザーのものなら使わずに捨てる
- * - 中身は家計データなので、ログアウトのときに clearStartupSnapshots で消す
+ * - 中身は家計データなので、ログインが切れたら clearStartupSnapshots で消す（AuthContext が呼ぶ）
  * - 保存形式の検査は Firestore から読むときと同じ関数（from〜Doc・deserializeSettings）で行う
  */
 import { DocumentData, Timestamp } from 'firebase/firestore';
@@ -156,10 +156,15 @@ export const saveStartupSnapshot = <P extends Part>(
   waiting.set(part, { timer, write });
 };
 
-/** 控えを消す（ログアウト時）。この後ページを読み込み直すまで、新しく書かない */
+/** 控えを消す（ログインが切れたとき）。次にログインする（allowStartupSnapshots）まで、新しく書かない */
 export const clearStartupSnapshots = (storage = browserStorage()): void => {
   cleared = true;
   waiting.forEach(({ timer }) => clearTimeout(timer));
   waiting.clear();
   if (storage) PARTS.forEach((part) => remove(part, storage));
+};
+
+/** ログインしたので、控えてよい */
+export const allowStartupSnapshots = (): void => {
+  cleared = false;
 };
