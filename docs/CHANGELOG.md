@@ -16,6 +16,9 @@
 - 書体を替えた。日本語・英語・数字が同じ系統（IBM Plex Sans）でそろい、日付や件数の数字も金額と同じ見た目になる（版数を変えずに後から反映）
 - 定期取引の管理は、全画面ではなく下から出る形にした
 
+### 修正
+- 書体を替えたあと、初回の表示で書体のファイルを全部（365件・約4MB）読み込んで遅くなっていたのを直した。画面に出た文字の分だけを読む（版数を変えずに後から反映）
+
 ### 技術的変更
 - グラフの Recharts をやめ、`src/components/charts` の自前の SVG にした（目盛りの計算は `src/utils/chartScale.ts`）
 - モーダルは `AppModal`、アイコンは `src/components/icons.tsx`（Phosphor）を通して使う（ESLint で検査）。Tabler Icons をやめた
