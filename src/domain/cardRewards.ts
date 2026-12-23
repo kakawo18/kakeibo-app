@@ -6,9 +6,14 @@
  */
 import { Transaction, PaymentMethodSetting } from '@/types';
 
-// カード還元ポイント計算(小数点以下切り捨て)
+/**
+ * 1件分のポイント（1ポイント未満は切り捨て）
+ *
+ * 6,000円の0.45%はちょうど27ポイントだが、浮動小数点では 26.999… になる。
+ * そのまま切り捨てると1ポイント少なくなるので、誤差の桁を丸めてから切り捨てる。
+ */
 const calculateCardRewards = (amount: number, rate: number): number =>
-  Math.floor(amount * rate);
+  Math.floor(Number((amount * rate).toFixed(6)));
 
 // 月間カード別還元ポイント集計
 export const calculateMonthlyCardRewards = (

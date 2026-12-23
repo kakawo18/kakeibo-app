@@ -41,9 +41,9 @@ import { MonthTotalsCard } from './MonthTotalsCard';
 import { ExpenseBreakdownCard } from './ExpenseBreakdownCard';
 import { CategoryBars } from '@/components/charts/CategoryBars';
 import { StatLinksCard } from './StatLinksCard';
-import { CardRewardsDisplay } from './CardRewardsDisplay';
-import { InvestmentHistoryModal } from './InvestmentHistoryModal';
-import { SavingsRateDetailModal } from './SavingsRateDetailModal';
+import { CardRewardsModal } from './CardRewardsModal';
+import { InvestmentModal } from './InvestmentModal';
+import { SavingsRateModal } from './SavingsRateModal';
 
 // ============================================================
 // メインコンポーネント
@@ -256,21 +256,21 @@ export function DashboardContent() {
         onConfirm={handleConfirmRecurringTransaction}
       />
 
-      <CardRewardsDisplay
+      <CardRewardsModal
         transactions={transactions}
-        selectedMonth={selectedMonth}
+        month={selectedMonth}
         opened={cardRewardsOpened}
         onClose={() => setCardRewardsOpened(false)}
       />
 
-      <InvestmentHistoryModal
+      <InvestmentModal
         opened={investmentHistoryOpened}
         onClose={() => setInvestmentHistoryOpened(false)}
         transactions={transactions}
         year={selectedYear}
       />
 
-      <SavingsRateDetailModal
+      <SavingsRateModal
         opened={savingsRateDetailOpened}
         onClose={() => setSavingsRateDetailOpened(false)}
         transactions={transactions}

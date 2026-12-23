@@ -19,4 +19,13 @@ describe('calculateMonthlyCardRewards', () => {
     expect(result.totalPoints).toBe(20);
     expect(result.totalAmount).toBe(2_100);
   });
+
+  it('割り切れるはずの額を、小数の計算の誤差で1ポイント少なくしない', () => {
+    // 6,000 × 0.45% はちょうど 27。浮動小数点では 26.999… になる
+    const result = calculateMonthlyCardRewards(
+      [tx('2026-03-01', 'expense', 6_000, '食費', { paymentMethod: 'カード' })],
+      [{ id: 'card', name: 'カード', color: '#000000', isCash: false, rewardRate: 0.0045 }]
+    );
+    expect(result.totalPoints).toBe(27);
+  });
 });
