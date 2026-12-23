@@ -50,21 +50,27 @@ export const ClaudeConnectionSection = () => {
     [user]
   );
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (): Promise<ConnectionState> => {
     try {
       const response = await request('GET');
-      if (response.status === 404) return setState({ status: 'unavailable' });
-      if (!response.ok) return setState({ status: 'error' });
+      if (response.status === 404) return { status: 'unavailable' };
+      if (!response.ok) return { status: 'error' };
       const body = (await response.json()) as { connections?: Connection[] };
-      setState({ status: 'loaded', connections: body.connections ?? [] });
+      return { status: 'loaded', connections: body.connections ?? [] };
     } catch {
-      setState({ status: 'error' });
+      return { status: 'error' };
     }
   }, [request]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    void load().then((next) => {
+      if (active) setState(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [load]);
 
   const revoke = async (connectionId?: string) => {
     setRevoking(connectionId ?? 'all');
@@ -84,7 +90,7 @@ export const ClaudeConnectionSection = () => {
       });
     }
     setRevoking(null);
-    await refresh();
+    setState(await load());
   };
 
   const confirmRevoke = (connection?: Connection) =>
@@ -94,8 +100,8 @@ export const ClaudeConnectionSection = () => {
         <Text size="sm">
           {(connection
             ? `${formatDateTime(connection.connectedAt)} に許可した接続を解除します。`
-            : 'Claude から家計簿を読み取れないようにします。') +
-            'すでに渡した通行証が切れるまで、最長1時間は読み取れることがあります。' +
+            : 'Claude から家計簿を使えないようにします。') +
+            'すでに渡した通行証が切れるまで、最長1時間は使えることがあります。' +
             'もう一度使うときは、Claude のコネクタの画面から接続し直してください。'}
         </Text>
       ),
@@ -114,7 +120,8 @@ export const ClaudeConnectionSection = () => {
           <div>
             <Text className="section-title" mb={4}>Claude との接続</Text>
             <Text size="xs" c="dimmed">
-              Claude（claude.ai）のチャットから、この家計簿を読み取り専用で検索・集計できます。取引や設定は変更されません
+              Claude（claude.ai）のチャットから、この家計簿を検索・集計できます。記録も許可した接続では、
+              内容を確かめたうえで取引の追加と編集もできます。取引の削除と設定の変更はできません
             </Text>
           </div>
           {/* 説明文に押されて縮まないようにする（スマホ幅で「接…」と切れていた） */}
