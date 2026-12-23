@@ -22,7 +22,7 @@ import {
   Divider,
 } from '@mantine/core';
 import { AppModal } from '@/components/ui/AppModal';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconPlus, IconTrash } from '@/components/icons';
 import {
   CategorySetting,
@@ -62,7 +62,7 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
   usedColors,
   onSave,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
 
   return (
     <AppModal

@@ -9,11 +9,13 @@
  * 店の名前などのメモを主役にし、カテゴリと支払方法は下に添える（メモが無ければカテゴリが主役）。
  * 行を押すと編集フォームが開く。削除は編集フォームから行う（一覧での誤操作を防ぐため）。
  */
-import { Badge, Box, Group, Text, useComputedColorScheme } from '@mantine/core';
+import { Badge, Box, Group, Text } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
 import { pressable } from '@/components/ui/pressable';
 import { findMatchRanges } from '@/domain/transactionSearch';
+import { formatSignedYen, formatYen } from '@/utils/money';
 
 interface TransactionRowProps {
   transaction: Transaction;
@@ -55,7 +57,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   divided = false,
 }) => {
   const { getColor, rules } = useSettings();
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
 
   // 改名前の名前で記録された取引も今の名前で表示する（#97）
   const category = rules.categoryName(transaction);
@@ -109,7 +111,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
         className={`tabular-nums ${isIncome ? 'amount-income' : ''}`}
         style={{ flexShrink: 0 }}
       >
-        {isIncome ? '+' : ''}¥{transaction.amount.toLocaleString()}
+        {isIncome ? formatSignedYen(transaction.amount) : formatYen(transaction.amount)}
       </Text>
     </Group>
   );

@@ -10,8 +10,10 @@ import { Box, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
 import dayjs from 'dayjs';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
+import { WEEKDAYS } from '@/utils/dateUtils';
+import { formatSignedYen, formatYen } from '@/utils/money';
 import { TransactionRow } from './TransactionRow';
-import type { TransactionFilter } from './CategoryFilterChips';
+import { matchesFilter, type TransactionFilter } from './CategoryFilterChips';
 
 interface TransactionListProps {
   transactions: Transaction[];
@@ -33,8 +35,6 @@ interface TransactionListProps {
   /** 検索語（正規化済み）。行のメモ・支払方法の一致した部分を強調する */
   highlightTerms?: string[];
 }
-
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 /** 「今日」「昨日」「20日（日）」。showYear なら「2025年12月20日（土）」 */
 const formatDayHeader = (date: Date, showYear: boolean): string => {
@@ -62,11 +62,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const { rules } = useSettings();
 
   const filtered = useMemo(
-    () =>
-      transactions.filter((t) => {
-        if (!filter) return true;
-        return 'kind' in filter ? t.type === filter.kind : rules.chartKey(t) === filter.category;
-      }),
+    () => transactions.filter((t) => matchesFilter(t, filter, rules)),
     [transactions, filter, rules]
   );
 
@@ -114,13 +110,13 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         <Group gap="sm">
           {!partial && income > 0 && (
             <Text fz={14} c="dimmed">
-              収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">¥{income.toLocaleString()}</Text>
+              収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">{formatYen(income)}</Text>
             </Text>
           )}
           {!partial && expense > 0 && (
             <Text fz={14} c="dimmed">
               {income > 0 ? '支出' : '合計'}{' '}
-              <Text component="span" fz={15} fw={700} c="var(--ink-1)" className="tabular-nums">¥{expense.toLocaleString()}</Text>
+              <Text component="span" fz={15} fw={700} c="var(--ink-1)" className="tabular-nums">{formatYen(expense)}</Text>
             </Text>
           )}
         </Group>
@@ -135,10 +131,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               <Text fz={13} fw={600} c="dimmed">{formatDayHeader(date, showYear)}</Text>
               <Group gap="sm">
                 {dayIncome > 0 && (
-                  <Text fz={13} className="tabular-nums amount-income">+¥{dayIncome.toLocaleString()}</Text>
+                  <Text fz={13} className="tabular-nums amount-income">{formatSignedYen(dayIncome)}</Text>
                 )}
                 {dayExpense > 0 && (
-                  <Text fz={13} c="dimmed" className="tabular-nums">¥{dayExpense.toLocaleString()}</Text>
+                  <Text fz={13} c="dimmed" className="tabular-nums">{formatYen(dayExpense)}</Text>
                 )}
               </Group>
             </Group>

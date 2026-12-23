@@ -1,17 +1,16 @@
 'use client';
 
-import { Group, Paper, Stack, Text } from '@mantine/core';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout, ReadoutItem } from '@/components/charts/ChartReadout';
 import { ColumnChart } from '@/components/charts/ColumnChart';
 import { AnnualSummary } from '@/domain/annualSummary';
+import { formatYen } from '@/utils/money';
 import { AnnualValueColumn, AnnualValueTable } from './AnnualValueTable';
+import { ReviewCard } from './ReviewCard';
 
 interface AnnualFlowChartProps {
   summaries: AnnualSummary[];
 }
-
-const yen = (value: number) => `¥${value.toLocaleString()}`;
 
 /**
  * 支出と投資の推移
@@ -23,12 +22,7 @@ export const AnnualFlowChart: React.FC<AnnualFlowChartProps> = ({ summaries }) =
   const { selected, setPicked } = useChartSelection(summaries.length);
 
   if (summaries.length === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title" mb="md">支出と投資の推移</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">データがありません</Text>
-      </Paper>
-    );
+    return <ReviewCard title="支出と投資の推移" />;
   }
 
   const columns: AnnualValueColumn[] = [
@@ -40,20 +34,13 @@ export const AnnualFlowChart: React.FC<AnnualFlowChartProps> = ({ summaries }) =
 
   const current = summaries[selected];
   const readout: ReadoutItem[] = [
-    { label: '手取り収入', color: 'var(--income)', shape: 'line', value: yen(current.netIncome) },
-    { label: '支出', color: 'var(--expense)', value: yen(current.expense) },
-    { label: '投資', color: 'var(--series-investment)', value: yen(current.investment) },
+    { label: '手取り収入', color: 'var(--income)', shape: 'line', value: formatYen(current.netIncome) },
+    { label: '支出', color: 'var(--expense)', value: formatYen(current.expense) },
+    { label: '投資', color: 'var(--series-investment)', value: formatYen(current.investment) },
   ];
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Stack gap={2}>
-          <Text className="section-title">支出と投資の推移</Text>
-          <Text size="xs" c="dimmed">線が棒より上にあれば、その差が手元に残った分</Text>
-        </Stack>
-      </Group>
-
+    <ReviewCard title="支出と投資の推移" description="線が棒より上にあれば、その差が手元に残った分">
       <ChartReadout title={`${current.year}年`} items={readout} />
       <ColumnChart
         labels={summaries.map((summary) => `${summary.year}年`)}
@@ -81,6 +68,6 @@ export const AnnualFlowChart: React.FC<AnnualFlowChartProps> = ({ summaries }) =
         }))}
         minWidth={520}
       />
-    </Paper>
+    </ReviewCard>
   );
 };

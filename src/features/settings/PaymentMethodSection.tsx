@@ -22,7 +22,7 @@ import {
   Switch,
 } from '@mantine/core';
 import { AppModal } from '@/components/ui/AppModal';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconPencil, IconTrash, IconPlus } from '@/components/icons';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
@@ -54,7 +54,7 @@ const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
   existingNames,
   onSave,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
 
   return (
     <AppModal

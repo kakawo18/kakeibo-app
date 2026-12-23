@@ -4,9 +4,9 @@
  * カレンダー本体（月グリッド + 日別内訳ドロワー）
  *
  * モーダルを含まないので、ページに直接埋め込める。
- * フルスクリーンのモーダルとして使う場合は MobileCalendar が包む。
+ * 取引フォームの日付選択では、フルスクリーンのモーダル（MobileCalendar）が包む。
  */
-import { useState, useEffect, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ActionIcon,
   Button,
@@ -25,16 +25,20 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { TransactionRow } from './TransactionRow';
 import { pressable } from '@/components/ui/pressable';
 import { SwipeArea } from '@/components/ui/SwipeArea';
+import { WEEKDAYS } from '@/utils/dateUtils';
+import { formatSignedYen } from '@/utils/money';
 import { formatCellAmount } from './cellAmount';
 
 export interface CalendarViewProps {
   value: Date;
-  onChange: (date: Date) => void;
+  /**
+   * 日付をタップしたとき（取引フォームの日付選択用）
+   * 渡すと日付を選ぶだけになり、日別の内訳は出さない
+   */
+  onSelectDate?: (date: Date) => void;
   transactions?: Transaction[];
-  /** 日別内訳の行をタップしたとき。省略すると行は編集できない */
+  /** 日別内訳の行をタップしたとき */
   onEditTransaction?: (transaction: Transaction) => void;
-  /** true なら日付タップで即 onChange（取引フォームの日付選択用） */
-  isSelector?: boolean;
   /** 月と前後ボタンの列を下に出すか。ページ側に月ナビがある場合は false */
   showHeader?: boolean;
   /** 指定すると月の切り替えの横に閉じるボタンを出す（モーダル用） */
@@ -48,17 +52,14 @@ export interface CalendarViewProps {
   swipeable?: boolean;
 }
 
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
 /** 曜日ごとの文字色。日曜は支出色、土曜はアクセント色を流用する */
 const weekdayColor = (day: number): string =>
   day === 0 ? 'var(--expense)' : day === 6 ? 'var(--accent)' : 'var(--ink-3)';
 
 export const CalendarView: React.FC<CalendarViewProps> = ({
   value,
-  onChange,
+  onSelectDate,
   transactions = [],
-  isSelector = false,
   showHeader = true,
   onClose,
   fillHeight = false,
@@ -73,15 +74,17 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const isSmallScreen = useMediaQuery('(max-width: 380px)');
 
   // 親から渡される日付が変わったら追従する
-  useEffect(() => {
+  const [followedValue, setFollowedValue] = useState(value);
+  if (followedValue.getTime() !== value.getTime()) {
+    setFollowedValue(value);
     setSelectedDate(dayjs(value));
     setCurrentMonth(dayjs(value));
-  }, [value]);
+  }
 
   const handleDateClick = (date: Dayjs) => {
     setSelectedDate(date);
-    if (isSelector) {
-      onChange(date.toDate());
+    if (onSelectDate) {
+      onSelectDate(date.toDate());
     } else {
       setDetailVisible(true);
     }
@@ -290,7 +293,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       )}
       {/* 日別の内訳。カレンダーに被せず、その下に並べる。
           画面下から出すシートにすると月の後半が隠れて選べなかったため。 */}
-      {!isSelector && detailVisible && (
+      {onEditTransaction && detailVisible && (
         <Box
           mt="md"
           pt="md"
@@ -329,12 +332,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <Group gap="sm" wrap="nowrap">
               {selectedIncome > 0 && (
                 <Text size="xs" fw={600} className="tabular-nums amount-income" style={{ whiteSpace: 'nowrap' }}>
-                  +¥{selectedIncome.toLocaleString()}
+                  {formatSignedYen(selectedIncome)}
                 </Text>
               )}
               {selectedExpense > 0 && (
                 <Text size="xs" fw={600} c="dimmed" className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
-                  -¥{selectedExpense.toLocaleString()}
+                  {formatSignedYen(-selectedExpense)}
                 </Text>
               )}
               <ActionIcon
@@ -356,7 +359,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 <TransactionRow
                   key={t.id}
                   transaction={t}
-                  onEdit={onEditTransaction ?? (() => {})}
+                  onEdit={onEditTransaction}
                   divided={index > 0}
                 />
               ))}

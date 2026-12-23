@@ -1,30 +1,35 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Paper, Text, Group, MultiSelect, ActionIcon, Stack, useComputedColorScheme } from '@mantine/core';
+import { ActionIcon, Group, MultiSelect, Text } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { LineChart } from '@/components/charts/LineChart';
 import { notifications } from '@mantine/notifications';
 import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { Transaction } from '@/types';
-import { getCurrentMonth, getMonthName } from '@/utils/dateUtils';
+import { formatMonthSlash, getCurrentMonth, getMonthName } from '@/utils/dateUtils';
+import { formatYen } from '@/utils/money';
 import { calculateCategoryTrend } from '@/domain/calculations';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useTransactions } from '@/contexts/TransactionsContext';
+import { ReviewCard } from './ReviewCard';
 
-const DISPLAY_MONTHS = 6; // 一度に表示する月数
+/** 一度に表示する月数 */
+const DISPLAY_MONTHS = 6;
 
-interface CategoryTrendChartProps {
-  title: string;
-  transactions?: Transaction[]; // カテゴリ分析用
-}
+/** 一度に比べられるカテゴリの数。これより多いと線を見分けにくい */
+const MAX_CATEGORIES = 5;
 
-export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, transactions = [] }) => {
-  // 'auto' を実際の light/dark に解決する。useMantineColorScheme().colorScheme は
-  // ユーザーが明示的に選ぶまで 'auto' のままなので、そのまま比較すると
-  // OS がダークでも isDark が false になる
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+const TITLE = 'カテゴリ別支出の推移';
+
+/** 「2026/07 〜 2026/12」 */
+const periodLabel = (months: { month: string }[]): string =>
+  `${formatMonthSlash(months[0].month)} 〜 ${formatMonthSlash(months[months.length - 1].month)}`;
+
+/** カテゴリ別支出の月ごとの推移。振り返りは全期間の取引を読んでから表示するので、過去へはそのまま送れる */
+export const CategoryTrendChart = ({ transactions }: { transactions: Transaction[] }) => {
+  const isDark = useIsDark();
   const { rules, getColor, settings, updateSettings } = useSettings();
 
   // 月ごとのカテゴリ別支出。ホームの支出と同じ除外ルールで数え、
@@ -63,11 +68,9 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
 
   // ユーザーがページングするまでは常に最新期間を表示する
   // （固定値で初期化すると、データ月数が変わったとき初期表示がずれる）。
-  // 位置は月（YYYY-MM）で持つ。過去の取引を読み込むと先頭に月が増えるので、
+  // 位置は月（YYYY-MM）で持つ。過去の取引が届くと先頭に月が増えるので、
   // 添字で持つと表示中の期間がずれてしまう（#125）
   const [userStartMonth, setUserStartMonth] = useState<string | null>(null);
-  // 直近13か月より前は、いちばん前まで送ったときに読み込む（#125）
-  const { historyStatus, ensureHistory } = useTransactions();
 
   // 支出Top 3カテゴリ（デフォルト選択用）
   const defaultTopCategories = useMemo(
@@ -94,50 +97,19 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
   const userStartIndex = userStartMonth
     ? trend.months.findIndex(({ month }) => month === userStartMonth)
     : -1;
-  const displayStartIndex =
-    userStartIndex >= 0 ? userStartIndex : Math.max(0, trend.months.length - DISPLAY_MONTHS);
-
+  const lastStartIndex = Math.max(0, trend.months.length - DISPLAY_MONTHS);
+  const displayStartIndex = userStartIndex >= 0 ? userStartIndex : lastStartIndex;
   const shownMonths = useMemo(
     () => trend.months.slice(displayStartIndex, displayStartIndex + DISPLAY_MONTHS),
     [trend, displayStartIndex]
   );
   const { selected, setPicked } = useChartSelection(shownMonths.length);
 
-  // ページング制御。いちばん前でも、過去の取引をまだ読んでいなければさらに前へ送れる
-  const canLoadOlder = historyStatus === 'idle';
-  const canGoPrev = displayStartIndex > 0 || canLoadOlder;
-  const canGoNext = displayStartIndex + DISPLAY_MONTHS < trend.months.length;
-  const monthAt = (index: number) => trend.months[index]?.month ?? null;
-
-  const handlePrev = () => {
-    if (displayStartIndex > 0) {
-      setUserStartMonth(monthAt(Math.max(0, displayStartIndex - DISPLAY_MONTHS)));
-      return;
-    }
-    if (canLoadOlder) {
-      // 今の表示位置を固定してから読む。読み終わったらもう一度押すとさらに前へ進める
-      setUserStartMonth(monthAt(displayStartIndex));
-      ensureHistory();
-    }
-  };
-
-  const handleNext = () => {
-    if (canGoNext) {
-      setUserStartMonth(
-        monthAt(Math.min(trend.months.length - DISPLAY_MONTHS, displayStartIndex + DISPLAY_MONTHS))
-      );
-    }
-  };
+  const moveTo = (index: number) =>
+    setUserStartMonth(trend.months[Math.min(lastStartIndex, Math.max(0, index))].month);
 
   if (trend.months.length === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title">{title}</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">
-          データがありません
-        </Text>
-      </Paper>
-    );
+    return <ReviewCard title={TITLE} />;
   }
 
   const lines = selectedCategories.map((category) => ({
@@ -150,39 +122,30 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
     label,
     color,
     shape: 'line' as const,
-    value: `¥${values[selected].toLocaleString()}`,
+    value: formatYen(values[selected]),
   }));
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Stack gap={2}>
-          <Text className="section-title">{title}</Text>
-          <Text size="xs" c="dimmed">月別の推移を比較</Text>
-        </Stack>
-      </Group>
-
-      {/* ページングコントロール */}
-      {(trend.months.length > DISPLAY_MONTHS || canLoadOlder) && (
+    <ReviewCard title={TITLE} description={`カテゴリを${MAX_CATEGORIES}つまで選んで比べられます`}>
+      {trend.months.length > DISPLAY_MONTHS && (
         <Group justify="center" mb="sm" gap="xs">
           <ActionIcon
             variant="default"
             size={44}
-            onClick={handlePrev}
-            disabled={!canGoPrev}
-            loading={historyStatus === 'loading' && displayStartIndex === 0}
+            onClick={() => moveTo(displayStartIndex - DISPLAY_MONTHS)}
+            disabled={displayStartIndex === 0}
             aria-label="前の期間へ"
           >
             <IconChevronLeft size={15} />
           </ActionIcon>
-          <Text size="xs" c="dimmed" className="tabular-nums">
-            {displayStartIndex + 1} - {Math.min(displayStartIndex + DISPLAY_MONTHS, trend.months.length)} / {trend.months.length}ヶ月
+          <Text size="sm" fw={600} className="tabular-nums" miw={168} ta="center" aria-live="polite">
+            {periodLabel(shownMonths)}
           </Text>
           <ActionIcon
             variant="default"
             size={44}
-            onClick={handleNext}
-            disabled={!canGoNext}
+            onClick={() => moveTo(displayStartIndex + DISPLAY_MONTHS)}
+            disabled={displayStartIndex >= lastStartIndex}
             aria-label="次の期間へ"
           >
             <IconChevronRight size={15} />
@@ -195,10 +158,11 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
         data={availableCategories}
         value={selectedCategories}
         onChange={handleSelectedCategoriesChange}
-        placeholder="比較するカテゴリを選択"
+        aria-label="比べるカテゴリ"
+        placeholder={selectedCategories.length < MAX_CATEGORIES ? '比べるカテゴリを選ぶ' : undefined}
         size="sm"
         mb="lg"
-        maxValues={5}
+        maxValues={MAX_CATEGORIES}
         searchable
         clearable
         hidePickedOptions
@@ -206,14 +170,14 @@ export const CategoryTrendChart: React.FC<CategoryTrendChartProps> = ({ title, t
 
       <ChartReadout title={selectedMonthName} items={readout} />
       <LineChart
-        labels={shownMonths.map(({ month }) => getMonthName(month).replace('年', '/').replace('月', ''))}
+        labels={shownMonths.map(({ month }) => formatMonthSlash(month))}
         series={lines}
         selected={selected}
         onSelect={setPicked}
-        label={`${title}のグラフ`}
+        label={`${TITLE}のグラフ`}
         valueText={`${selectedMonthName} ${readout.map((item) => `${item.label} ${item.value}`).join('、')}`}
         height={250}
       />
-    </Paper>
+    </ReviewCard>
   );
 };

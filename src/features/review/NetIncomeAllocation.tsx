@@ -1,7 +1,9 @@
 'use client';
 
-import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { Box, Group, Stack, Text } from '@mantine/core';
 import { AnnualSummary } from '@/domain/annualSummary';
+import { formatYen } from '@/utils/money';
+import { ReviewCard } from './ReviewCard';
 
 interface NetIncomeAllocationProps {
   summary: AnnualSummary;
@@ -33,26 +35,21 @@ export const NetIncomeAllocation: React.FC<NetIncomeAllocationProps> = ({ summar
 
   const total = segments.reduce((sum, segment) => sum + segment.amount, 0);
 
+  const title = `${summary.year}年 手取りの使い道`;
+
   if (summary.netIncome === 0 && total === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title" mb="md">手取りの使い道</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">データがありません</Text>
-      </Paper>
-    );
+    return <ReviewCard title={title} />;
   }
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Stack gap={2} mb="md">
-        <Text className="section-title">{summary.year}年 手取りの使い道</Text>
-        <Text size="xs" c="dimmed">
-          {isOverspent
-            ? `手取り ¥${summary.netIncome.toLocaleString()} に対して 支出+投資 ¥${total.toLocaleString()}`
-            : `手取り ¥${summary.netIncome.toLocaleString()} の内訳`}
-        </Text>
-      </Stack>
-
+    <ReviewCard
+      title={title}
+      description={
+        isOverspent
+          ? `手取り ${formatYen(summary.netIncome)} に対して 支出+投資 ${formatYen(total)}`
+          : `手取り ${formatYen(summary.netIncome)} の内訳`
+      }
+    >
       <Box
         style={{
           display: 'flex',
@@ -69,7 +66,7 @@ export const NetIncomeAllocation: React.FC<NetIncomeAllocationProps> = ({ summar
             <Box
               key={segment.label}
               style={{ flexGrow: segment.amount, background: segment.color }}
-              title={`${segment.label} ¥${segment.amount.toLocaleString()}`}
+              title={`${segment.label} ${formatYen(segment.amount)}`}
             />
           ))}
       </Box>
@@ -86,7 +83,7 @@ export const NetIncomeAllocation: React.FC<NetIncomeAllocationProps> = ({ summar
                 {total > 0 ? Math.round((segment.amount / total) * 100) : 0}%
               </Text>
               <Text size="sm" fw={600} className="tabular-nums">
-                ¥{segment.amount.toLocaleString()}
+                {formatYen(segment.amount)}
               </Text>
             </Group>
           </Group>
@@ -98,11 +95,11 @@ export const NetIncomeAllocation: React.FC<NetIncomeAllocationProps> = ({ summar
               手取りを超過
             </Text>
             <Text size="sm" fw={700} className="tabular-nums" style={{ color: 'var(--expense)' }}>
-              ¥{Math.abs(summary.remaining).toLocaleString()}
+              {formatYen(-summary.remaining)}
             </Text>
           </Group>
         )}
       </Stack>
-    </Paper>
+    </ReviewCard>
   );
 };

@@ -23,6 +23,12 @@ export const getMonthName = (monthString: string): string => {
   return dayjs(monthString).format('YYYY年MM月');
 };
 
+/** YYYY-MM 形式を「YYYY/MM」表記に変換（グラフの目盛りなど、幅の狭い所） */
+export const formatMonthSlash = (monthString: string): string => monthString.replace('-', '/');
+
+/** 曜日の1文字（日曜始まり。Date の getDay() の値で引く） */
+export const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
 /** 「2026年7月3日(金)」形式にフォーマット（フォームの日付表示用） */
 export const formatDateJa = (date: Date): string => {
   return date.toLocaleDateString('ja-JP', {

@@ -6,16 +6,12 @@
  */
 import { DocumentData, FieldValue, deleteField } from 'firebase/firestore';
 import { RecurringTransaction } from '@/types';
+import { trimmedOrUndefined } from '@/utils/text';
 
 export type RecurringTransactionInput = Omit<
   RecurringTransaction,
   'id' | 'userId' | 'createdAt' | 'updatedAt'
 >;
-
-const trimmedOrUndefined = (value: string | undefined): string | undefined => {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
-};
 
 /** 作成時に書き込むデータ。空の任意項目はキーごと書かない */
 export const toRecurringCreateData = (input: RecurringTransactionInput): DocumentData => {

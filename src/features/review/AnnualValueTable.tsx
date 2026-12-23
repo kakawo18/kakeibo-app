@@ -7,6 +7,7 @@
  * 凡例と同じ色見本を見出しに付けて、どの系列がどの数字かを対応付ける。
  */
 import { Box, Group, Table, Text } from '@mantine/core';
+import { formatSignedYen, formatYen } from '@/utils/money';
 
 export interface AnnualValueColumn {
   key: string;
@@ -32,11 +33,6 @@ interface AnnualValueTableProps {
   /** これより狭いと横スクロールになる */
   minWidth: number;
 }
-
-const formatYen = (value: number, signed?: boolean): string => {
-  const sign = signed && value > 0 ? '+' : value < 0 ? '−' : '';
-  return `${sign}¥${Math.abs(value).toLocaleString()}`;
-};
 
 export const AnnualValueTable: React.FC<AnnualValueTableProps> = ({ columns, rows, minWidth }) => (
   <Box mt="lg" pt="md" style={{ borderTop: '1px solid var(--hairline)' }}>
@@ -84,7 +80,7 @@ export const AnnualValueTable: React.FC<AnnualValueTableProps> = ({ columns, row
                         : undefined,
                     }}
                   >
-                    {formatYen(value, column.signed)}
+                    {column.signed ? formatSignedYen(value) : formatYen(value)}
                   </Table.Td>
                 );
               })}

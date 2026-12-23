@@ -17,15 +17,14 @@ import {
   SimpleGrid,
   Stack,
   Text,
-  useComputedColorScheme,
 } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import { IconRepeat } from '@/components/icons';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { RecurringSummary, summarizeRecurring } from '@/domain/recurring';
+import { formatYen } from '@/utils/money';
 import { RecurringTransactionManager } from './RecurringTransactionManager';
-
-const yen = (amount: number) => `¥${amount.toLocaleString()}`;
 
 /** 有効な定期取引の毎月の合計と内訳 */
 export const useRecurringSummary = () => {
@@ -57,7 +56,7 @@ const roleParts = (summary: RecurringSummary) => {
 export const RecurringSummarySection = () => {
   const { summary, loading, error } = useRecurringSummary();
   const { getColor } = useSettings();
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
   const [managerOpened, setManagerOpened] = useState(false);
 
   const renderBody = () => {
@@ -91,7 +90,7 @@ export const RecurringSummarySection = () => {
             className="tabular-nums"
             style={{ fontSize: 24, lineHeight: 1.1, letterSpacing: '-0.015em' }}
           >
-            {yen(summary.total)}
+            {formatYen(summary.total)}
           </Text>
         </Box>
 
@@ -102,7 +101,7 @@ export const RecurringSummarySection = () => {
               <Box key={part.label} style={{ minWidth: 0 }}>
                 <Text className="overline-label" truncate>{part.label}</Text>
                 <Text size="sm" fw={600} className="tabular-nums" truncate>
-                  {yen(part.amount)}
+                  {formatYen(part.amount)}
                 </Text>
               </Box>
             ))}
@@ -127,7 +126,7 @@ export const RecurringSummarySection = () => {
                   <Text size="sm" fw={600} truncate>{group.category}</Text>
                 </Group>
                 <Text size="sm" fw={600} className="tabular-nums" style={{ flexShrink: 0 }}>
-                  {yen(group.total)}
+                  {formatYen(group.total)}
                 </Text>
               </Group>
               {group.items.map((item) => (
@@ -139,7 +138,7 @@ export const RecurringSummarySection = () => {
                     </Text>
                   </Group>
                   <Text size="xs" c="var(--ink-2)" className="tabular-nums" style={{ flexShrink: 0 }}>
-                    {yen(item.amount)}
+                    {formatYen(item.amount)}
                   </Text>
                 </Group>
               ))}
@@ -168,7 +167,7 @@ export const RecurringSummarySection = () => {
         <Button
           variant="light"
           size="sm"
-              h={40}
+          h={40}
           leftSection={<IconRepeat size={14} />}
           onClick={() => setManagerOpened(true)}
           style={{ flexShrink: 0 }}

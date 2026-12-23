@@ -10,6 +10,7 @@ import { pressable } from '@/components/ui/pressable';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { RecurringTransaction } from '@/types';
+import { formatYen } from '@/utils/money';
 import { RecurringTransactionForm } from './RecurringTransactionForm';
 
 interface RecurringTransactionManagerProps {
@@ -74,7 +75,7 @@ export const RecurringTransactionManager: React.FC<RecurringTransactionManagerPr
             <Text fz={13} c="dimmed" truncate lh={1.4}>{details.join('、')}</Text>
           </Box>
           <Text fz={16} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>
-            ¥{transaction.amount.toLocaleString()}
+            {formatYen(transaction.amount)}
           </Text>
         </Group>
         {/* スイッチのまわりも押せるように、欄いっぱいをラベルにする */}

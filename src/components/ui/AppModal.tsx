@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { Modal, ModalProps, VisuallyHidden } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 
 /** これより速く払ったら（px/ms）、短い距離でも閉じる */
 const FLICK_SPEED = 0.5;
@@ -128,7 +128,7 @@ const SheetDrag = ({ opened, onClose }: { opened: boolean; onClose: () => void }
 };
 
 export const AppModal = ({ children, ...props }: ModalProps) => {
-  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
+  const isMobile = useIsMobile();
   const isSheet = isMobile && !props.fullScreen;
 
   // Mantine は aria-label を外側の要素に付けるので、題名の無いモーダルは名前なしで読み上げられる。

@@ -10,7 +10,7 @@
  * 両方に持たせると、この上でスワイプしたときに月が2つ進む。
  */
 import { ActionIcon, Group, Select } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { useMemo } from 'react';
 import dayjs from 'dayjs';
@@ -23,7 +23,7 @@ const DEFAULT_YEARS_BACK = 2;
 const DEFAULT_YEARS_FORWARD = 1;
 
 export const MonthNav = () => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
   const { selectedMonth, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const { transactions, ensureHistory } = useTransactions();
 

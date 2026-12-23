@@ -10,14 +10,18 @@
  */
 import { useState } from 'react';
 import { Container, Stack } from '@mantine/core';
-import { AppSection } from '@/features/settings';
-import { BudgetSection } from '@/features/settings';
-import { GrossEstimateSection } from '@/features/settings';
-import { CategorySection } from '@/features/settings';
-import { PaymentMethodSection } from '@/features/settings';
+import { lazyModal } from '@/components/ui/lazyModal';
+import {
+  AppSection,
+  BudgetSection,
+  CategorySection,
+  GrossEstimateSection,
+  PaymentMethodSection,
+} from '@/features/settings';
 import { RecurringSummarySection } from '@/features/recurring';
 import { ClaudeConnectionSection } from '@/features/claude-connect';
-import { CSVImportExport } from '@/features/import-export';
+
+const CSVImportExport = lazyModal(() => import('@/features/import-export').then((m) => m.CSVImportExport));
 
 export default function SettingsPage() {
   const [backupOpened, setBackupOpened] = useState(false);

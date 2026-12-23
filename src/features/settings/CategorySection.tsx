@@ -20,8 +20,8 @@ import {
   Badge,
   Button,
   ColorSwatch,
-  useComputedColorScheme,
 } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import {
   IconChevronUp,
   IconChevronDown,
@@ -54,7 +54,7 @@ export const CategorySection = () => {
   // 'auto' を実際の light/dark に解決する。useMantineColorScheme().colorScheme は
   // ユーザーが明示的に選ぶまで 'auto' のままなので、そのまま比較すると
   // OS がダークでも isDark が false になる
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
 
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [editorOpened, setEditorOpened] = useState(false);

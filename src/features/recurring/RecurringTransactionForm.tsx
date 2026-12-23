@@ -3,7 +3,7 @@
 /** 定期取引の登録・編集。削除もここから行う（一覧での誤操作を防ぐため） */
 import { useState } from 'react';
 import { Button, Text } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { EntryModal, RowSelect } from '@/components/entry/EntryParts';
@@ -116,7 +116,7 @@ export const RecurringTransactionForm: React.FC<RecurringTransactionFormProps> =
   onClose,
   editingTransaction,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
+  const isMobile = useIsMobile();
   return (
     <EntryModal
       opened={opened}

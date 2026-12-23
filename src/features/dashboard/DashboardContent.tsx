@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * ホームタブの中身 — 選択中の月を見る画面
  *
@@ -9,12 +11,10 @@
  * タブ・追加ボタン・認証ガードと、デスクトップの月の切り替えは (tabs)/layout.tsx と AppHeader が持つ。
  * 取引の一覧とカレンダーは履歴タブ (/history) にある。
  */
-'use client';
-
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Container, Grid, Paper, Stack, Text } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
@@ -28,6 +28,7 @@ import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { VersionDisplay } from '@/components/ui/VersionDisplay';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
+import { formatYen } from '@/utils/money';
 import { recurringRecordId } from '@/domain/recurring';
 import { RecurringTransaction } from '@/types';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
@@ -58,7 +59,7 @@ export function DashboardContent() {
   const [investmentHistoryOpened, setInvestmentHistoryOpened] = useState(false);
   const [savingsRateDetailOpened, setSavingsRateDetailOpened] = useState(false);
 
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
   const router = useRouter();
   const { selectedMonth, selectedYear, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const recurring = useRecurringSummary();
@@ -119,7 +120,7 @@ export function DashboardContent() {
   const openCategory = (name: string) =>
     router.push(`/history?${new URLSearchParams({ month: selectedMonth, category: name })}`);
 
-  const yearLabel = selectedYear === new Date().getFullYear() ? '今年' : `${selectedYear}年`;
+  const yearLabel = selectedYear === Number(getCurrentMonth().slice(0, 4)) ? '今年' : `${selectedYear}年`;
   const monthLabel =
     selectedMonth === getCurrentMonth() ? '今月' : `${Number(selectedMonth.split('-')[1])}月`;
 
@@ -133,7 +134,7 @@ export function DashboardContent() {
     {
       label: '投資',
       period: yearLabel,
-      value: `¥${savingsData.investment.toLocaleString()}`,
+      value: formatYen(savingsData.investment),
       onOpen: () => setInvestmentHistoryOpened(true),
     },
     // 読み込み中・失敗・未登録のときは出さない（設定タブで案内する）
@@ -142,7 +143,7 @@ export function DashboardContent() {
       : [{
           label: '定期取引',
           period: '毎月',
-          value: `¥${recurring.summary.total.toLocaleString()}`,
+          value: formatYen(recurring.summary.total),
           onOpen: () => router.push('/settings'),
         }]),
     {
@@ -196,7 +197,7 @@ export function DashboardContent() {
             <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
             {notice}
             <MonthTotalsCard
- month={selectedMonth}
+              month={selectedMonth}
               overview={overview}
               onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
             />

@@ -1,7 +1,8 @@
 'use client';
 
 /** 右上の「⋮」メニュー。使う頻度の低い操作と、ログイン中のアカウントをまとめる */
-import { ActionIcon, Menu, useComputedColorScheme, useMantineColorScheme } from '@mantine/core';
+import { ActionIcon, Menu, useMantineColorScheme } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import {
   IconDotsVertical,
   IconFileImport,
@@ -23,7 +24,7 @@ export const AppMenu: React.FC<AppMenuProps> = ({ onOpenRecurringManager, onOpen
   // useMantineColorScheme().colorScheme は、ユーザーが明示的に選ぶまで 'auto' のまま。
   // 'dark' と比較すると OS がダークでも false になり、最初の1回だけ押しても変わらなくなるので、
   // 'auto' を実際の light/dark に解決する useComputedColorScheme を使う
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
 
   return (
     <Menu width={230} position="bottom-end">

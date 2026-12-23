@@ -2,6 +2,7 @@
 
 import { Box, Button, Group, Stack, Text } from '@mantine/core';
 import { RecurringTransaction } from '@/types';
+import { formatYen } from '@/utils/money';
 
 interface RecurringTransactionNoticeProps {
   recurringTransactions: RecurringTransaction[];
@@ -36,7 +37,7 @@ export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProp
               <Text fz={14} truncate>
                 <Text component="span" fz={14} fw={700}>{transaction.name}</Text>
                 <Text component="span" fz={14} className="tabular-nums" ml={8}>
-                  ¥{transaction.amount.toLocaleString()}
+                  {formatYen(transaction.amount)}
                 </Text>
               </Text>
               <Text fz={13} c="dimmed">
