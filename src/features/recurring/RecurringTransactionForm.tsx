@@ -1,239 +1,136 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import {
-  Button,
-  NumberInput,
-  Stack,
-  Group,
-  TextInput,
-} from '@mantine/core';
-import { AppModal } from '@/components/ui/AppModal';
-import { useForm } from '@mantine/form';
-import { notifications } from '@mantine/notifications';
+/** 定期取引の登録・編集。削除もここから行う（一覧での誤操作を防ぐため） */
+import { useState } from 'react';
+import { Button, Text } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
+import { modals } from '@mantine/modals';
+import { notifications } from '@mantine/notifications';
+import { EntryModal, RowSelect } from '@/components/entry/EntryParts';
+import { IconTrash } from '@/components/icons';
+import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { RecurringTransaction } from '@/types';
-import { useSettings } from '@/contexts/SettingsContext';
-import { ResponsiveSelect } from '@/components/forms/ResponsiveSelect';
-import { getInputStyles } from '@/components/forms/formStyles';
-import { validateAmount, validateName } from '@/utils/validation';
-import { activeCategories } from '@/domain/categorySettings';
+import { validateName } from '@/utils/validation';
+import { RecurringEntry, RecurringEntryValues } from './RecurringEntry';
 
 interface RecurringTransactionFormProps {
   opened: boolean;
   onClose: () => void;
-  editingTransaction?: RecurringTransaction | null;
-  onSave: (data: Omit<RecurringTransaction, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  editingTransaction: RecurringTransaction | null;
 }
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
+  value: String(i + 1),
+  // 29日以降は無い月があり、その月は月末日に記録する（domain/recurring.ts）
+  label: `毎月${i + 1}日${i >= 28 ? '（無い月は月末）' : ''}`,
+}));
+
+const FormBody = ({
+  editing,
+  isMobile,
+  onClose,
+}: {
+  editing: RecurringTransaction | null;
+  isMobile: boolean;
+  onClose: () => void;
+}) => {
+  const { addRecurringTransaction, updateRecurringTransaction, deleteRecurringTransaction } =
+    useRecurringTransactions();
+  const [day, setDay] = useState(editing ? String(editing.dayOfMonth) : '');
+
+  const handleSubmit = async ({ text, ...values }: RecurringEntryValues) => {
+    // 空文字は「その項目を消す」。新規作成では書かず、編集では削除する（#98）
+    const data = { ...values, name: text, dayOfMonth: Number(day), isEnabled: editing?.isEnabled ?? true };
+    if (editing) await updateRecurringTransaction(editing.id, data);
+    else await addRecurringTransaction(data);
+    onClose();
+    notifications.show({
+      title: '成功',
+      message: editing ? '定期取引を更新しました' : '定期取引を作成しました',
+      color: 'green',
+    });
+  };
+
+  const handleDelete = (target: RecurringTransaction) =>
+    modals.openConfirmModal({
+      title: '定期取引を削除',
+      children: (
+        <Text size="sm">
+          「{target.name}」を削除しますか？この操作は取り消せません。すでに記録した取引は残ります。
+        </Text>
+      ),
+      labels: { confirm: '削除', cancel: 'キャンセル' },
+      confirmProps: { color: 'red' },
+      // 編集フォーム（モーダル。200）の上に重ねる
+      zIndex: 210,
+      onConfirm: async () => {
+        try {
+          await deleteRecurringTransaction(target.id);
+          onClose();
+          notifications.show({ title: '成功', message: '定期取引を削除しました', color: 'green' });
+        } catch (error) {
+          console.error('Error deleting recurring transaction:', error);
+          notifications.show({
+            title: 'エラー',
+            message: '削除に失敗しました。もう一度お試しください。',
+            color: 'red',
+          });
+        }
+      },
+    });
+
+  return (
+    <RecurringEntry
+      title={editing ? '定期取引を編集' : '定期取引を追加'}
+      recurring={editing}
+      textLabel="名前"
+      textPlaceholder="家賃、サブスクなど"
+      validateText={(value) => validateName(value, '名前')}
+      dateRow={<RowSelect label="実行日" value={day} options={DAY_OPTIONS} onChange={setDay} />}
+      validateDate={() => (day ? null : '実行日を選択してください')}
+      submitLabel={editing ? '変更を保存' : '登録する'}
+      extra={
+        editing && (
+          <Button
+            variant="subtle"
+            color="red"
+            fullWidth
+            h={48}
+            mt={4}
+            leftSection={<IconTrash size={18} />}
+            onClick={() => handleDelete(editing)}
+          >
+            この定期取引を削除
+          </Button>
+        )
+      }
+      isMobile={isMobile}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+    />
+  );
+};
 
 export const RecurringTransactionForm: React.FC<RecurringTransactionFormProps> = ({
   opened,
   onClose,
   editingTransaction,
-  onSave,
 }) => {
-  const { expenseCategories, paymentMethods, rules } = useSettings();
-  const [loading, setLoading] = useState(false);
-  const isMobile = useMediaQuery('(max-width: 768px)');
-  const inputStyles = getInputStyles(isMobile ?? false);
-
-  const form = useForm({
-    initialValues: {
-      name: '',
-      amount: '',
-      category: '',
-      subcategory: '',
-      paymentMethod: '',
-      dayOfMonth: '',
-      isEnabled: true,
-    },
-    validate: {
-      name: (value) => validateName(value, '名前'),
-      amount: (value) => validateAmount(value),
-      category: (value) => (!value || value.trim() === '' ? 'カテゴリを選択してください' : null),
-      dayOfMonth: (value) => {
-        const num = Number(value);
-        if (!value || !Number.isInteger(num) || num < 1 || num > 31) {
-          return '実行日は1〜31の範囲で入力してください';
-        }
-        return null;
-      },
-    },
-  });
-
-  useEffect(() => {
-    if (!opened) return;
-
-    if (editingTransaction) {
-      form.setValues({
-        name: editingTransaction.name,
-        amount: editingTransaction.amount.toString(),
-        // 改名前の名前で登録した定期取引は今の名前で開く（#97）
-        category: rules.categoryName(editingTransaction),
-        subcategory: rules.subcategoryName(editingTransaction) || '',
-        paymentMethod: editingTransaction.paymentMethod || '',
-        dayOfMonth: editingTransaction.dayOfMonth.toString(),
-        isEnabled: editingTransaction.isEnabled,
-      });
-    } else {
-      form.reset();
-    }
-    form.resetDirty();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [opened, editingTransaction]);
-
-  // 編集時: 設定から削除されたカテゴリ/サブカテゴリ/支払方法でも現値を失わないよう注入
-  // アーカイブしたカテゴリは選択肢に出さない（#97）
-  const categories = useMemo(() => activeCategories(expenseCategories), [expenseCategories]);
-  const currentCategory = editingTransaction ? rules.categoryName(editingTransaction) : undefined;
-  const currentSubcategory = editingTransaction ? rules.subcategoryName(editingTransaction) : undefined;
-
-  const categoryOptions = useMemo(() => {
-    const options = categories.map(cat => ({ value: cat.name, label: cat.name }));
-    const current = currentCategory;
-    if (current && !options.some(o => o.value === current)) {
-      options.push({ value: current, label: current });
-    }
-    return options;
-  }, [categories, currentCategory]);
-
-  const subcategoryOptions = useMemo(() => {
-    const selected = categories.find(cat => cat.name === form.values.category);
-    const options = (selected?.subcategories ?? []).map(sub => ({ value: sub.name, label: sub.name }));
-    const current = currentSubcategory;
-    if (
-      current &&
-      currentCategory === form.values.category &&
-      !options.some(o => o.value === current)
-    ) {
-      options.push({ value: current, label: current });
-    }
-    return options;
-  }, [form.values.category, categories, currentCategory, currentSubcategory]);
-
-  const paymentMethodOptions = useMemo(() => {
-    const options = paymentMethods.map(method => ({ value: method.name, label: method.name }));
-    const current = editingTransaction?.paymentMethod;
-    if (current && !options.some(o => o.value === current)) {
-      options.push({ value: current, label: current });
-    }
-    return options;
-  }, [paymentMethods, editingTransaction]);
-
-  const handleCategoryChange = (category: string) => {
-    form.setFieldValue('category', category);
-    form.setFieldValue('subcategory', '');
-  };
-
-  const handleSubmit = async (values: typeof form.values) => {
-    setLoading(true);
-    try {
-      const data: Omit<RecurringTransaction, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
-        name: values.name.trim(),
-        amount: Math.floor(Number(values.amount)),
-        category: values.category,
-        dayOfMonth: Number(values.dayOfMonth),
-        isEnabled: values.isEnabled,
-        // 空文字は「その項目を消す」。新規作成では書かず、編集では削除する（#98）
-        subcategory: values.subcategory?.trim() ?? '',
-        paymentMethod: values.paymentMethod?.trim() ?? '',
-      };
-
-      await onSave(data);
-      onClose();
-
-      notifications.show({
-        title: '成功',
-        message: editingTransaction ? '定期取引を更新しました' : '定期取引を作成しました',
-        color: 'green',
-      });
-    } catch (error) {
-      console.error('Error saving recurring transaction:', error);
-      notifications.show({
-        title: 'エラー',
-        message: '保存に失敗しました。もう一度お試しください。',
-        color: 'red',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
   return (
-    <AppModal
+    <EntryModal
       opened={opened}
       onClose={onClose}
-      title={editingTransaction ? '定期取引を編集' : '新しい定期取引を追加'}
-      size={isMobile ? 'full' : 'lg'}
-      fullScreen={isMobile}
-      radius={isMobile ? 0 : undefined}
+      isMobile={isMobile}
+      label={editingTransaction ? '定期取引を編集' : '定期取引を追加'}
     >
-      <form onSubmit={form.onSubmit(handleSubmit)}>
-        <Stack>
-          <TextInput
-            label="名前"
-            placeholder="例: 家賃、サブスク"
-            required
-            {...form.getInputProps('name')}
-            styles={inputStyles}
-          />
-
-          <NumberInput
-            label="金額"
-            placeholder="金額を入力"
-            min={1}
-            required
-            {...form.getInputProps('amount')}
-            styles={inputStyles}
-          />
-
-          <ResponsiveSelect
-            label="カテゴリ"
-            placeholder="カテゴリを選択"
-            required
-            data={categoryOptions}
-            value={form.values.category}
-            onChange={handleCategoryChange}
-            error={form.errors.category}
-          />
-
-          {subcategoryOptions.length > 0 && (
-            <ResponsiveSelect
-              label="サブカテゴリ"
-              placeholder="サブカテゴリを選択（任意）"
-              data={subcategoryOptions}
-              {...form.getInputProps('subcategory')}
-            />
-          )}
-
-          <ResponsiveSelect
-            label="支払方法"
-            placeholder="支払方法を選択（任意）"
-            data={paymentMethodOptions}
-            {...form.getInputProps('paymentMethod')}
-          />
-
-          <NumberInput
-            label="実行日"
-            placeholder="1〜31"
-            min={1}
-            max={31}
-            allowDecimal={false}
-            required
-            {...form.getInputProps('dayOfMonth')}
-            styles={inputStyles}
-          />
-
-          <Group justify="flex-end" className="modal-actions">
-            <Button variant="light" onClick={onClose}>
-              キャンセル
-            </Button>
-            <Button type="submit" loading={loading}>
-              {editingTransaction ? '更新' : '作成'}
-            </Button>
-          </Group>
-        </Stack>
-      </form>
-    </AppModal>
+      <FormBody
+        // 開いている定期取引が変わったら作り直す
+        key={editingTransaction?.id ?? 'new'}
+        editing={editingTransaction}
+        isMobile={isMobile}
+        onClose={onClose}
+      />
+    </EntryModal>
   );
 };

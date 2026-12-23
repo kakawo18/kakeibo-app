@@ -11,16 +11,24 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  ActionIcon,
   Button,
   SegmentedControl,
   Text,
-  useComputedColorScheme,
 } from '@mantine/core';
-import { AppModal } from '@/components/ui/AppModal';
+import {
+  AmountField,
+  CategoryGrid,
+  EntryFooter,
+  EntryHeader,
+  EntryModal,
+  Keypad,
+  RowSelect,
+  withCurrent,
+} from '@/components/entry/EntryParts';
+import { parseAmountText } from '@/components/entry/amountInput';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconTrash, IconX } from '@/components/icons';
+import { IconTrash } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SwipeArea } from '@/components/ui/SwipeArea';
@@ -32,7 +40,6 @@ import { suggestPaymentMethod } from '@/domain/paymentSuggestion';
 import { activeCategories } from '@/domain/categorySettings';
 import { validateAmount, validateDescription } from '@/utils/validation';
 import { notifySaved } from '@/contexts/writeResult';
-import { appendDigits, formatAmount, parseAmountText } from './amountInput';
 import { EntryDateRow } from './EntryDateRow';
 import { useDeleteTransaction } from './useDeleteTransaction';
 
@@ -42,42 +49,8 @@ interface TransactionFormProps {
   editingTransaction?: Transaction | null;
 }
 
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'];
-
 /** これより長いメモは左寄せにする（右寄せのまま折り返すと行頭がそろわない） */
 const LONG_MEMO_LENGTH = 16;
-
-/** 選択肢に今の値が無ければ末尾に足す（設定から消した名前でも、編集で今の値を失わないように） */
-const withCurrent = (names: string[], current: string | undefined): string[] =>
-  current && !names.includes(current) ? [...names, current] : names;
-
-interface RowSelectProps {
-  label: string;
-  value: string;
-  options: string[];
-  onChange: (value: string) => void;
-}
-
-/** 「項目名 … 値」の1行。押すと OS の選択画面が開く */
-const RowSelect = ({ label, value, options, onChange }: RowSelectProps) => {
-  const id = useId();
-  return (
-    <div className="entry-row">
-      <label className="entry-row-label" htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value}
-        data-empty={value === '' || undefined}
-        onChange={(event) => onChange(event.currentTarget.value)}
-      >
-        <option value="">選択なし</option>
-        {options.map((option) => (
-          <option key={option} value={option}>{option}</option>
-        ))}
-      </select>
-    </div>
-  );
-};
 
 /** フォームの中身。開くたびに作り直されるので、初期値は useState の初期値だけで決まる */
 const EntryForm = ({
@@ -90,9 +63,8 @@ const EntryForm = ({
   isMobile: boolean;
 }) => {
   const { addTransaction, updateTransaction, transactions } = useTransactions();
-  const { settings, expenseCategories, incomeCategories, paymentMethods, rules, getColor } = useSettings();
+  const { settings, expenseCategories, incomeCategories, paymentMethods, rules } = useSettings();
   const confirmDelete = useDeleteTransaction();
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
 
   // 改名前の名前で記録された取引は今の名前で開く（#97）
   const editingCategory = editing ? rules.categoryName(editing) : undefined;
@@ -114,7 +86,6 @@ const EntryForm = ({
 
   const [errors, setErrors] = useState<{ amount?: string; category?: string; memo?: string }>({});
   const [saving, setSaving] = useState(false);
-  const amountId = useId();
   const memoId = useId();
 
   // 開いたときにメモの全文が見える高さにする
@@ -277,50 +248,9 @@ const EntryForm = ({
       noValidate
     >
       {/* デスクトップの上端。モバイルでは親指の届くテンキーの周りに置く */}
-      {!isMobile && (
-        <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center' }}>
-          <ActionIcon variant="subtle" color="gray" size={44} c="var(--ink-1)" ml={-10} onClick={onClose} aria-label="閉じる">
-            <IconX size={22} />
-          </ActionIcon>
-          {typeSwitch}
-        </div>
-      )}
+      {!isMobile && <EntryHeader onClose={onClose}>{typeSwitch}</EntryHeader>}
 
-      {/* 金額 */}
-      <div className="entry-amount" onClick={() => document.getElementById(amountId)?.focus()}>
-        <span aria-hidden style={{ fontSize: 34 }}>¥</span>
-        <span className="entry-amount-field">
-          <span aria-hidden>{formatAmount(amount) || '0'}</span>
-          <input
-            id={amountId}
-            aria-label="金額"
-            aria-invalid={Boolean(errors.amount)}
-            aria-describedby={`${amountId}-note`}
-            value={formatAmount(amount)}
-            onChange={(event) => {
-              const next = parseAmountText(event.currentTarget.value);
-              changeAmount(() => next);
-            }}
-            placeholder="0"
-            // モバイルは画面の中のテンキーを使うので、OS のキーボードは出さない
-            inputMode={isMobile ? 'none' : 'numeric'}
-            autoComplete="off"
-            data-autofocus
-          />
-        </span>
-      </div>
-      <Text
-        id={`${amountId}-note`}
-        ta="center"
-        fz={13}
-        mih={22}
-        mb={10}
-        className="tabular-nums"
-        role={errors.amount ? 'alert' : undefined}
-        style={{ color: errors.amount ? 'var(--expense)' : 'var(--ink-2)' }}
-      >
-        {errors.amount ?? hint}
-      </Text>
+      <AmountField value={amount} onChange={changeAmount} isMobile={isMobile} error={errors.amount} hint={hint} />
 
       <div className="entry-form-scroll">
         {/* スマホでは左右スワイプでも支出／収入を切り替えられる（並び順と同じ向き） */}
@@ -329,27 +259,7 @@ const EntryForm = ({
           onPrevious={() => changeType('expense')}
           onNext={() => changeType('income')}
         >
-          {errors.category && (
-            <Text fz={13} mb={6} role="alert" style={{ color: 'var(--expense)' }}>{errors.category}</Text>
-          )}
-          <div className="category-grid" role="radiogroup" aria-label="カテゴリ">
-            {categoryNames.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="radio"
-                aria-checked={name === category}
-                className="category-chip"
-                onClick={() => changeCategory(name)}
-              >
-                <span
-                  aria-hidden
-                  style={{ width: 8, height: 8, borderRadius: '50%', background: getColor(name, isDark), flexShrink: 0 }}
-                />
-                <span>{name}</span>
-              </button>
-            ))}
-          </div>
+          <CategoryGrid names={categoryNames} value={category} onChange={changeCategory} error={errors.category} />
 
           <div style={{ borderTop: '1px solid var(--hairline)', marginTop: 12 }}>
             {subcategoryNames.length > 0 && (
@@ -411,38 +321,16 @@ const EntryForm = ({
         // 押しても金額の欄からフォーカスを外さない
         <div onMouseDown={(event) => event.preventDefault()}>
           <div style={{ padding: '8px 0' }}>{typeSwitch}</div>
-          <div className="keypad" role="group" aria-label="金額のテンキー">
-          {KEYS.map((key) => (
-            <button key={key} type="button" onClick={() => changeAmount((current) => appendDigits(current, key))}>
-              {key}
-            </button>
-          ))}
-          <button type="button" data-plain onClick={() => changeAmount((current) => current.slice(0, -1))}>
-            消す
-          </button>
-          </div>
+          <Keypad onChange={changeAmount} />
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginTop: isMobile ? 10 : 16 }}>
-        {isMobile && (
-          <ActionIcon variant="default" w={52} h={52} radius={12} c="var(--ink-1)" onClick={onClose} aria-label="閉じる">
-            <IconX size={22} />
-          </ActionIcon>
-        )}
-        <Button
-          type="submit"
-          h={52}
-          radius={12}
-          fz={16}
-          loading={saving}
-          style={{ flex: 1, minWidth: 0 }}
-          // メモから直接押したとき、フォーカスが外れてテンキーが戻る動きで押し損ねないように
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
-        </Button>
-      </div>
+      <EntryFooter
+        label={editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
+        saving={saving}
+        isMobile={isMobile}
+        onClose={onClose}
+      />
     </form>
   );
 };
@@ -451,16 +339,11 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClos
   const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
 
   return (
-    <AppModal
+    <EntryModal
       opened={opened}
       onClose={onClose}
-      withCloseButton={false}
-      fullScreen={isMobile}
-      size={460}
-      radius={isMobile ? 0 : undefined}
-      padding={0}
-      centered={!isMobile}
-      aria-label={editingTransaction ? '取引を編集' : '取引を追加'}
+      isMobile={isMobile}
+      label={editingTransaction ? '取引を編集' : '取引を追加'}
     >
       <EntryForm
         // 開いている取引が変わったら作り直す
@@ -469,6 +352,6 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClos
         editing={editingTransaction ?? null}
         isMobile={isMobile}
       />
-    </AppModal>
+    </EntryModal>
   );
 };
