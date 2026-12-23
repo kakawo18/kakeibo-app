@@ -39,7 +39,7 @@ const round1 = (value: number): number => Math.round(value * 10) / 10;
 // ============================================================
 
 /** 役割の意味（Claude が集計の前提を理解するための説明） */
-export const ROLE_DESCRIPTIONS: Record<CategoryRole, string> = {
+const ROLE_DESCRIPTIONS: Record<CategoryRole, string> = {
   salary_income: '給与収入。貯蓄率の分母と額面年収の推定に使う',
   investment: '投資。支出から除き、投資額として別に集計する',
   advance_payment: '立替金。支出から除く',

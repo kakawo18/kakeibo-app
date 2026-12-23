@@ -10,7 +10,7 @@ import { UserFacingError } from '../errors';
  * トークンの検証結果（verifyMcpToken が extra.uid に入れた値）から uid を取り出す。
  * uid をツールの入力から受け取ることはしない（docs/claude-connector/仕様書.md 7.2）
  */
-export const uidFrom = (ctx: ServerContext): string => {
+const uidFrom = (ctx: ServerContext): string => {
   const uid = ctx.http?.authInfo?.extra?.uid;
   if (typeof uid !== 'string' || !uid) throw new Error('Authenticated uid is missing');
   return uid;

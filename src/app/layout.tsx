@@ -230,9 +230,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body
-        className={`${plexSans.variable} ${plexSansJP.variable} antialiased`}
-      >
+      <body className={`${plexSans.variable} ${plexSansJP.variable}`}>
         <MantineProvider theme={theme} defaultColorScheme="auto">
           <ModalsProvider>
             <Notifications />

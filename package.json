@@ -41,13 +41,11 @@
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
     "@playwright/test": "^1.66.1",
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
-    "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.12"
   },

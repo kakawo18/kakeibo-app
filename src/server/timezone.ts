@@ -10,7 +10,7 @@ import 'server-only';
 process.env.TZ = 'Asia/Tokyo';
 
 /** 日本時間で動いているか。集計の前に確かめ、違えば誤った月で集計しないよう止める */
-export const isJapanTime = (): boolean => new Date(2026, 0, 1).getTimezoneOffset() === -540;
+const isJapanTime = (): boolean => new Date(2026, 0, 1).getTimezoneOffset() === -540;
 
 export const assertJapanTime = (): void => {
   if (!isJapanTime()) throw new Error('Server timezone is not Asia/Tokyo');

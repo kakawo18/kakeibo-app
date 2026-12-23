@@ -16,7 +16,7 @@ export const AUTHORIZATION_CODES = 'oauthAuthorizationCodes';
 export const REFRESH_TOKENS = 'oauthRefreshTokens';
 
 export const CODE_TTL_MS = 5 * 60 * 1000;
-export const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** 使用済みのリフレッシュトークンがこの時間内に再び使われたら、同時の更新とみなす */
 export const REFRESH_REUSE_GRACE_MS = 60 * 1000;
 /**

@@ -79,7 +79,7 @@ type ViewSource = CategoryLike &
 const kindLabel = (type: TransactionKind) => (type === 'income' ? '収入' : '支出');
 
 /** アプリの集計でどう扱われるか（役割の付いたカテゴリを選んだことに、承認の前に気づけるように） */
-export const describeAccounting = (t: CategoryLike & Pick<Transaction, 'type'>, rules: TransactionRules): string => {
+const describeAccounting = (t: CategoryLike & Pick<Transaction, 'type'>, rules: TransactionRules): string => {
   if (t.type === 'income') return rules.isExcludedFromIncome(t) ? '立替回収（収入に含めない）' : '収入に含める';
   if (rules.isInvestment(t)) return '投資として別に集計（支出に含めない）';
   if (rules.isAdvancePayment(t)) return '立替金（支出に含めない）';

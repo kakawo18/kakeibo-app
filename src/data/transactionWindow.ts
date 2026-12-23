@@ -10,7 +10,7 @@
 import { Transaction } from '@/types';
 
 /** 直近として常に購読する月数（今月を含む） */
-export const RECENT_MONTHS = 13;
+const RECENT_MONTHS = 13;
 
 /**
  * 直近の購読の開始日時（この日時以降が直近、より前が過去）

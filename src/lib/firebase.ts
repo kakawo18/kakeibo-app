@@ -143,5 +143,3 @@ if (
   connectAuthEmulator(auth, `http://127.0.0.1:${authPort}`, { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', firestorePort);
 }
-
-export default app;

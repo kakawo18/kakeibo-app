@@ -1,22 +1,20 @@
 /**
- * 計算ユーティリティ
- * 
- * このファイルは家計簿アプリの各種計算ロジックを提供します。
- * 
- * 【主要な関数】
- * - calculateMonthlyData: 月別の収入・支出・収支を計算
- * - calculateCategoryChartData: 内訳用のカテゴリ別データを計算
- * - calculateMonthlyComparison: 前月比較データを計算
- * 
- * 【重要な計算ルール】
- * - 投資・立替金などの除外判定は rules（transactionRules.ts）に従う
- * - 収支(net) = その月の収入 - 支出。口座残高ではない（アプリは口座残高を扱わない）
+ * 取引の集計（月別・日別・カテゴリ別）
+ *
+ * - calculateMonthlyData: 月別の収入・支出・収支
+ * - calculateMonthlyComparison: 前月との増減（Claude 連携の月次集計で使う）
+ * - calculateCategoryChartData: カテゴリ別の内訳
+ * - calculateDailyTotals: 日別の収入・支出（カレンダー）
+ * - calculateCategoryTrend: カテゴリ別支出の月次推移（振り返り）
+ *
+ * 集計のルール:
+ * - 投資・立替金などを除くかどうかは rules（transactionRules.ts）に従う
+ * - 収支（net）= その月の収入 − 支出。口座残高ではない（アプリは口座残高を扱わない）
  * - カード払いは購入月の支出として計上する（引き落とし月には計上しない）
  */
 import { Transaction, MonthlyData, ChartData, Trend } from '@/types';
 import { formatDate, formatMonthLocal, getNextMonth, monthRange } from '@/utils/dateUtils';
 import { TransactionRules } from './transactionRules';
-
 
 /**
  * 月別データを計算する
@@ -34,22 +32,12 @@ export const calculateMonthlyData = (
   transactions: Transaction[],
   rules: TransactionRules
 ): MonthlyData[] => {
-  const monthlyMap = new Map<string, MonthlyData>();
+  const monthlyMap = new Map<string, { income: number; expense: number }>();
 
-  // ステップ1: 各月の収入・支出を集計
   transactions.forEach((transaction) => {
     const month = formatMonthLocal(transaction.date);
-
-    if (!monthlyMap.has(month)) {
-      monthlyMap.set(month, {
-        month,
-        income: 0,
-        expense: 0,
-        net: 0,
-      });
-    }
-
-    const monthData = monthlyMap.get(month)!;
+    const monthData = monthlyMap.get(month) ?? { income: 0, expense: 0 };
+    monthlyMap.set(month, monthData);
 
     if (transaction.type === 'income') {
       // 収入: そのまま加算（立替回収は除外）
@@ -64,35 +52,15 @@ export const calculateMonthlyData = (
     }
   });
 
-  // 最小月から最大月+1まで連続した月データを作成
-  if (monthlyMap.size > 0) {
-    const months = Array.from(monthlyMap.keys()).sort();
-    const startMonth = months[0];
-    const endMonth = getNextMonth(months[months.length - 1]); // 最後の月の次月まで
+  if (monthlyMap.size === 0) return [];
 
-    let currentMonth = startMonth;
-    while (currentMonth <= endMonth) {
-      if (!monthlyMap.has(currentMonth)) {
-        monthlyMap.set(currentMonth, {
-          month: currentMonth,
-          income: 0,
-          expense: 0,
-          net: 0,
-        });
-      }
-      currentMonth = getNextMonth(currentMonth);
-    }
-  }
-
-  const sortedData = Array.from(monthlyMap.values()).sort((a, b) => a.month.localeCompare(b.month));
-
-  sortedData.forEach((monthData) => {
-    // 収支 = 収入 - 支出（口座残高ではない）
-    // ※立替分はすでに income/expense 集計段階で除外済み
-    monthData.net = monthData.income - monthData.expense;
+  // 取引の無い月も0円で埋め、最初の月から最後の月の翌月までを連続で並べる
+  const months = Array.from(monthlyMap.keys()).sort();
+  return monthRange(months[0], getNextMonth(months[months.length - 1])).map((month) => {
+    const { income, expense } = monthlyMap.get(month) ?? { income: 0, expense: 0 };
+    // 立替分は上の集計で除外済み
+    return { month, income, expense, net: income - expense };
   });
-
-  return sortedData;
 };
 
 /**
@@ -164,6 +132,7 @@ export const calculateMonthlyComparison = (
     net: { value: currentData.net, ...net },
   };
 };
+
 /**
  * 日付（YYYY-MM-DD）ごとの収入・支出（カレンダー用）
  *
@@ -201,7 +170,7 @@ export interface CategoryTrend {
 }
 
 /**
- * カテゴリ別支出の月次推移（ホームの推移グラフ用）
+ * カテゴリ別支出の月次推移（振り返りの推移グラフ用）
  *
  * - 支出はホームと同じ除外ルール（投資・立替・affectsExpense = false）で数える（#100）
  * - 最初の取引の月から「最後の取引の月か今月の遅い方」までを連続で並べ、

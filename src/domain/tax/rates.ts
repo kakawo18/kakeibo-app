@@ -165,8 +165,8 @@ const TAX_YEARS: Record<number, TaxYearRates> = {
   },
 };
 
-export const EARLIEST_TAX_YEAR = 2024;
-export const LATEST_TAX_YEAR = 2026;
+const EARLIEST_TAX_YEAR = 2024;
+const LATEST_TAX_YEAR = 2026;
 
 /** 指定年に適用する料率を返す。範囲外の年は最も近い年で代用する */
 export const getTaxYearRates = (year: number): TaxYearRates => {

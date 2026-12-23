@@ -27,7 +27,7 @@ export const CATEGORY_PALETTE: CategoryColor[] = [
 export const NEUTRAL_COLOR: CategoryColor = { light: '#8b919e', dark: '#82868f' };
 
 /** 弱いニュートラル(立替金・立替回収など収支から除外される項目用) */
-export const NEUTRAL_MUTED_COLOR: CategoryColor = { light: '#adb2bc', dark: '#6d7178' };
+const NEUTRAL_MUTED_COLOR: CategoryColor = { light: '#adb2bc', dark: '#6d7178' };
 
 /** 設定UIのスウォッチに表示する全色(シリーズ色+ニュートラル2種) */
 export const SWATCH_COLORS: CategoryColor[] = [
