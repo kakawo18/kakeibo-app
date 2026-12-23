@@ -51,7 +51,10 @@ export const LoginForm = () => {
 
   // ホーム画面のアプリでは、表示した直後の focus が効かないことがあるので少し待つ
   useEffect(() => {
-    const timer = setTimeout(() => emailInputRef.current?.focus(), 100);
+    const timer = setTimeout(() => {
+      // 先に欄へ入力し始めていたら動かさない。途中で移すと、パスワードの続きがメールアドレスの欄に見える形で入る
+      if (document.activeElement === document.body) emailInputRef.current?.focus();
+    }, 100);
     return () => clearTimeout(timer);
   }, []);
 

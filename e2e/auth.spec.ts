@@ -37,3 +37,21 @@ test('パスワードが違うとログインできない', async ({ page, accou
   await expect(page.getByText('メールアドレスまたはパスワードが正しくありません。')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'メインナビゲーション' })).toHaveCount(0);
 });
+
+test('入力を始めたら、メールアドレスの欄へフォーカスを移さない', async ({ page }) => {
+  // 表示した少し後にメールアドレスの欄を選ぶ処理が、パスワードを入れている途中に割り込んでいた。
+  // 表示と同時に入力を始めた状態を作るため、パスワードの欄が出たらすぐに選ぶ
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const password = document.querySelector<HTMLInputElement>('input[type="password"]');
+      if (!password) return;
+      observer.disconnect();
+      password.focus();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/');
+  await expect(page.getByLabel('パスワード')).toBeFocused();
+  await page.waitForTimeout(400);
+  await expect(page.getByLabel('パスワード')).toBeFocused();
+});

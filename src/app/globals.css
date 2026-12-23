@@ -193,6 +193,8 @@ html:root[data-mantine-color-scheme="dark"] {
   --mantine-color-default-hover: var(--app-surface-2);
   --mantine-color-default-border: var(--hairline-strong);
   --mantine-color-input-bg: var(--app-surface);
+  /* 既定の色はほぼ白で、削除のボタンがほかのボタンと見分けられない */
+  --mantine-color-red-light-color: var(--expense);
   --mantine-color-input-border: var(--hairline-strong);
 }
 
