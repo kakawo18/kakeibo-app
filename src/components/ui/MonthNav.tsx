@@ -55,6 +55,8 @@ export const MonthNav = () => {
       rightSection={null}
       rightSectionWidth={0}
       withCheckIcon={false}
+      // 欄の幅のままだと「2026年10月」が折り返すので、一覧は少し広くする
+      comboboxProps={{ width: 132, position: isMobile ? 'top' : 'bottom', keepMounted: false }}
       size="sm"
       variant="unstyled"
       aria-label="表示する年月"
@@ -68,7 +70,7 @@ export const MonthNav = () => {
           cursor: 'pointer',
         },
         dropdown: { maxHeight: '60vh' },
-        option: { fontSize: '14px', padding: '10px' },
+        option: { fontSize: '14px', padding: '10px', whiteSpace: 'nowrap', justifyContent: 'center' },
       }}
     />
   );
