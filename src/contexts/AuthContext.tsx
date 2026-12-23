@@ -6,7 +6,7 @@ import { waitForPendingWrites } from 'firebase/firestore';
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { auth, db, clearLocalFirestoreCache } from '@/lib/firebase';
-import { clearStartupSnapshots } from '@/data/startupSnapshot';
+import { allowStartupSnapshots, clearStartupSnapshots } from '@/data/startupSnapshot';
 
 /** 未送信の変更が送れるのを待つ時間。これを過ぎたら未送信があるとみなす */
 const PENDING_WRITES_WAIT_MS = 1500;
@@ -62,6 +62,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      // ログアウトのほか、別のタブでのログアウトやパスワードの変更でログインが切れたときにも控えを消す
+      if (user) allowStartupSnapshots();
+      else clearStartupSnapshots();
       setUser(user);
       setLoading(false);
     });
