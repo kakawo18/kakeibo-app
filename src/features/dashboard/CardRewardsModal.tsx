@@ -40,7 +40,7 @@ const CardRewards = ({ transactions, month }: CardRewardsProps) => {
     return (
       <Text fz={14} c="dimmed" py="lg" ta="center">
         {getMonthName(month)}は、還元率を設定したカードでの支払いがありません。
-        還元率は設定の「支払い方法」で決められます。
+        還元率は設定の「支払方法・カード」で決められます。
       </Text>
     );
   }

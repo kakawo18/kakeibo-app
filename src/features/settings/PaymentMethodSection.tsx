@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 支払い方法・カード管理セクション
+ * 支払方法・カード管理セクション
  *
  * 支払方法(現金/クレジットカード)の追加・編集・削除と、
  * カードの還元率・表示色の設定を行う。
@@ -12,26 +12,24 @@ import {
   Text,
   Group,
   Stack,
-  ActionIcon,
-  Badge,
   Button,
-  ColorSwatch,
-  CheckIcon,
   TextInput,
   NumberInput,
   Switch,
 } from '@mantine/core';
 import { AppModal } from '@/components/ui/AppModal';
 import { useIsMobile } from '@/hooks/useIsMobile';
-import { IconPencil, IconTrash, IconPlus } from '@/components/icons';
+import { IconPlus, IconTrash } from '@/components/icons';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { PaymentMethodSetting } from '@/types';
-import { PAYMENT_METHOD_SWATCHES } from '@/config/colorPalette';
+import { PAYMENT_METHOD_SWATCHES, colorName } from '@/config/colorPalette';
 import { validateName } from '@/utils/validation';
 import { useHistoryFor } from '@/components/ui/HistoryGate';
+import { ColorPicker } from './ColorPicker';
+import { SettingRow } from './SettingRow';
 
 const newId = (): string => crypto.randomUUID();
 
@@ -45,6 +43,8 @@ interface PaymentMethodEditModalProps {
   method: PaymentMethodSetting | null;
   existingNames: string[];
   onSave: (method: PaymentMethodSetting) => void;
+  /** 編集中の支払方法を消す（確認は呼び出し側が出す） */
+  onDelete: () => void;
 }
 
 const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
@@ -53,6 +53,7 @@ const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
   method,
   existingNames,
   onSave,
+  onDelete,
 }) => {
   const isMobile = useIsMobile();
 
@@ -70,6 +71,7 @@ const PaymentMethodEditModal: React.FC<PaymentMethodEditModalProps> = ({
         method={method}
         existingNames={existingNames}
         onSave={onSave}
+        onDelete={onDelete}
         onClose={onClose}
       />
     </AppModal>
@@ -80,12 +82,14 @@ const PaymentMethodEditor: React.FC<Omit<PaymentMethodEditModalProps, 'opened'>>
   method,
   existingNames,
   onSave,
+  onDelete,
   onClose,
 }) => {
   const [name, setName] = useState(method?.name ?? '');
   const [isCash, setIsCash] = useState(method?.isCash ?? false);
   const [rewardRatePercent, setRewardRatePercent] = useState<number | string>(
-    method ? method.rewardRate * 100 : 0
+    // 0.0045 × 100 は 0.44999… になるので、入力できる桁（小数2桁）に丸める
+    method ? Number((method.rewardRate * 100).toFixed(2)) : 0
   );
   const [color, setColor] = useState(method?.color ?? PAYMENT_METHOD_SWATCHES[0]);
   const [error, setError] = useState<string | null>(null);
@@ -114,64 +118,57 @@ const PaymentMethodEditor: React.FC<Omit<PaymentMethodEditModalProps, 'opened'>>
   };
 
   return (
-      <Stack>
-        <TextInput
-          label="名前"
-          placeholder="例: 楽天カード"
-          required
-          value={name}
-          onChange={(e) => {
-            setName(e.currentTarget.value);
-            setError(null);
-          }}
-          error={error}
+    <Stack>
+      <TextInput
+        label="名前"
+        placeholder="例: 楽天カード"
+        required
+        value={name}
+        onChange={(e) => {
+          setName(e.currentTarget.value);
+          setError(null);
+        }}
+        error={error}
+      />
+
+      <Switch
+        label="現金扱い（カード支払いとして扱わない）"
+        description="現金や口座振替など、その場で決済される方法ならオン。カードとして扱わず、還元ポイントの対象外になります"
+        checked={isCash}
+        onChange={(e) => setIsCash(e.currentTarget.checked)}
+      />
+
+      {!isCash && (
+        <NumberInput
+          label="ポイント還元率（%）"
+          placeholder="例: 1.0"
+          min={0}
+          max={100}
+          step={0.05}
+          decimalScale={2}
+          value={rewardRatePercent}
+          onChange={setRewardRatePercent}
         />
+      )}
 
-        <Switch
-          label="現金扱い(カード支払いとして扱わない)"
-          description="現金や口座振替など、その場で決済される方法ならオン。カードとして扱わず、還元ポイントの対象外になります"
-          checked={isCash}
-          onChange={(e) => setIsCash(e.currentTarget.checked)}
-        />
+      <ColorPicker
+        label="色"
+        options={PAYMENT_METHOD_SWATCHES.map((swatch) => ({ value: swatch, color: swatch, name: colorName(swatch) }))}
+        value={color}
+        onChange={setColor}
+      />
 
-        {!isCash && (
-          <NumberInput
-            label="ポイント還元率(%)"
-            placeholder="例: 1.0"
-            min={0}
-            max={100}
-            step={0.05}
-            decimalScale={2}
-            value={rewardRatePercent}
-            onChange={setRewardRatePercent}
-          />
-        )}
+      {method && (
+        <Button variant="subtle" color="red" h={44} leftSection={<IconTrash size={16} />} onClick={onDelete}>
+          この支払方法を削除
+        </Button>
+      )}
 
-        <div>
-          <Text size="sm" fw={500} mb={6}>表示色</Text>
-          <Group gap={8}>
-            {PAYMENT_METHOD_SWATCHES.map((swatch) => (
-              <ColorSwatch
-                key={swatch}
-                color={swatch}
-                size={28}
-                style={{ cursor: 'pointer' }}
-                onClick={() => setColor(swatch)}
-                component="button"
-                type="button"
-                aria-label={`色 ${swatch}`}
-              >
-                {color === swatch && <CheckIcon size={12} color="#fff" />}
-              </ColorSwatch>
-            ))}
-          </Group>
-        </div>
-
-        <Group justify="flex-end" mt="sm" className="modal-actions">
-          <Button variant="light" onClick={onClose}>キャンセル</Button>
-          <Button onClick={handleSave}>{method ? '更新' : '追加'}</Button>
-        </Group>
-      </Stack>
+      <Group justify="flex-end" mt="sm" className="modal-actions">
+        <Button variant="default" onClick={onClose}>キャンセル</Button>
+        <Button onClick={handleSave}>{method ? '更新' : '追加'}</Button>
+      </Group>
+    </Stack>
   );
 };
 
@@ -228,8 +225,10 @@ export const PaymentMethodSection = () => {
       ),
       labels: { confirm: '削除', cancel: 'キャンセル' },
       confirmProps: { color: 'red' },
-      onConfirm: () =>
-        void saveList(paymentMethods.filter((m) => m.id !== method.id)),
+      onConfirm: () => {
+        setEditorOpened(false);
+        void saveList(paymentMethods.filter((m) => m.id !== method.id));
+      },
     });
   };
 
@@ -244,7 +243,7 @@ export const PaymentMethodSection = () => {
   return (
     <Paper className="ledger-card" p="lg">
       <Group justify="space-between" mb="md">
-        <Text className="section-title">支払い方法・カード</Text>
+        <Text className="section-title">支払方法・カード</Text>
         <Button
           variant="light"
           size="sm"
@@ -263,49 +262,15 @@ export const PaymentMethodSection = () => {
           </Text>
         )}
         {paymentMethods.map((method) => (
-          <Group
-            key={method.id}
-            justify="space-between"
-            wrap="nowrap"
-            py={10}
-            px={4}
-            style={{ borderBottom: '1px solid var(--hairline)' }}
-          >
-            <Group gap={10} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-              <ColorSwatch color={method.color} size={14} />
-              <Text size="sm" fw={600} truncate>
-                {method.name}
-              </Text>
-              {method.isCash ? (
-                <Badge size="xs" variant="light" color="gray">現金扱い</Badge>
-              ) : (
-                <Badge size="xs" variant="light" color="green">
-                  還元率 {(method.rewardRate * 100).toFixed(2)}%
-                </Badge>
-              )}
-            </Group>
-
-            <Group gap={2} wrap="nowrap">
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size={40}
-                onClick={() => handleEdit(method)}
-                aria-label="編集"
-              >
-                <IconPencil size={15} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                size={40}
-                onClick={() => handleDelete(method)}
-                aria-label="削除"
-              >
-                <IconTrash size={15} />
-              </ActionIcon>
-            </Group>
-          </Group>
+          <SettingRow key={method.id} name={method.name} color={method.color} onEdit={() => handleEdit(method)}>
+            <Text fz={13} c="dimmed">
+              {method.isCash
+                ? '現金扱い'
+                : method.rewardRate > 0
+                  ? `還元率 ${Number((method.rewardRate * 100).toFixed(2))}%`
+                  : 'ポイント還元なし'}
+            </Text>
+          </SettingRow>
         ))}
       </Stack>
 
@@ -317,6 +282,7 @@ export const PaymentMethodSection = () => {
           .filter((m) => m.id !== editingMethod?.id)
           .map((m) => m.name)}
         onSave={handleSave}
+        onDelete={() => editingMethod && handleDelete(editingMethod)}
       />
     </Paper>
   );
