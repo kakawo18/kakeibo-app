@@ -57,9 +57,10 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **入力フォーム**: 金額を入れる画面は `src/components/entry/` の部品（`EntryModal` / `AmountField` / `Keypad` / `CategoryGrid` / `RowSelect` / `EntryFooter`）で組む。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。
 - **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
+- **金額の表記**は `src/utils/money.ts` の `formatYen` / `formatSignedYen` を使う（マイナスの記号は `−` にそろえる）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: フラットな面 + ヘアライン境界（グラデーション/グラスモーフィズムは使わない）。カードは `.ledger-card`。
-- **レスポンシブ**: モバイル判定は `useMediaQuery('(max-width: 768px)')` の `isMobile`。この 768px ブレークポイントが全体で共通。
+- **レスポンシブ**: モバイル判定は `useIsMobile()`（`src/hooks/useIsMobile.ts`。`(max-width: 768px)`）、ダーク表示の判定は `useIsDark()`。この 768px ブレークポイントが全体で共通。
 
 ## 重要な注意点（ハマりどころ）
 
@@ -74,7 +75,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 
 ## セキュリティ
 
-- `.env.local` は**コミットしない**（`.gitignore` 済み）。クライアントに出してよい値は `NEXT_PUBLIC_*` のみ。`next.config.ts` の `env` は使わない（`NEXT_PUBLIC_` 無しでもバンドルに埋め込まれるため、秘密情報の混入に気づけない）。
+- `.env.local` は**コミットしない**（`.gitignore` 済み）。クライアントに出してよい値は `NEXT_PUBLIC_*` のみ。`next.config.ts` の `env` は使わない（`NEXT_PUBLIC_` 無しでもバンドルに埋め込まれるため、秘密情報の混入に気づけない）。版の番号だけは `compiler.define` の `__APP_VERSION__` で渡す（`package.json` を画面から import すると、依存の一覧まで全部入る）。
 - **画面からの Firestore のアクセス制御は `firestore.rules` だけで担保している**（クライアント直結で、画面用のサーバー側の API 層は無い）。
 - **例外は Claude 連携のサーバー（`src/server/`）で、Admin SDK は `firestore.rules` を通らない。** 利用者のデータを読むのは `src/server/kakeiboReader.ts`、書くのは `src/server/kakeiboWriter.ts` の関数だけにし、必ず uid（トークンの検証結果から得たもの）で絞る。書き込みはルールを通らないので、ルールと同じ形・上限で書く（`docs/claude-connector/書き込み仕様書.md` 6章）。uid をツールの入力から受け取らない。認可コードとリフレッシュトークン（`oauthAuthorizationCodes` / `oauthRefreshTokens`）はクライアントから一切触れないようルールで拒否している。詳細は `docs/claude-connector/仕様書.md` の 7.2 と 8章。
 - 画面のデータの置き場所: 取引はトップレベル `transactions`（`userId` フィールドで所有者判定）、設定と定期取引は `users/{uid}/` 配下。**コレクション構成を変えたら必ず `firestore.rules` も更新し、`firebase deploy --only firestore:rules` で反映する。**
