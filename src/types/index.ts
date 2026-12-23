@@ -105,7 +105,7 @@ export interface MonthlyData {
 export interface ChartData {
   name: string;       // カテゴリ名
   value: number;      // 金額
-  percentage: number; // 割合（%）
+  percentage: number; // 割合（%。小数1桁）
 }
 
 

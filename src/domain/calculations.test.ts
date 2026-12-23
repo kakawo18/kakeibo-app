@@ -67,6 +67,19 @@ describe('calculateCategoryChartData', () => {
     const monthly = calculateMonthlyData(transactions, rules)[0];
     expect(chart.reduce((sum, c) => sum + c.value, 0)).toBe(monthly.expense);
   });
+
+  it('割合は小数1桁で、0.5%に満たないカテゴリも0%にしない', () => {
+    const chart = calculateCategoryChartData(
+      [
+        tx('2026-03-05', 'expense', 66_600, '食費'),
+        tx('2026-03-06', 'expense', 33_000, '固定費', { subcategory: '家賃' }),
+        tx('2026-03-07', 'expense', 400, '交通費'),
+      ],
+      'expense',
+      rules
+    );
+    expect(chart.map((c) => c.percentage)).toEqual([66.6, 33, 0.4]);
+  });
 });
 
 describe('calculateMonthlyComparison', () => {

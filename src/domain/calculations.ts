@@ -93,7 +93,7 @@ export const calculateCategoryChartData = (
     .map(([name, value]) => ({
       name,
       value,
-      percentage: total > 0 ? Math.round((value / total) * 100) : 0,
+      percentage: total > 0 ? Math.round((value / total) * 1000) / 10 : 0,
     }))
     .sort((a, b) => b.value - a.value);
 };
