@@ -15,13 +15,14 @@ import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
 import { calculateMonthOverview, calculateMonthPace } from '@/domain/monthOverview';
 import { calculateYearlySavings } from '@/domain/annualSummary';
 import { calculateMonthlyCardRewards } from '@/domain/cardRewards';
+import { shouldShowRecurring } from '@/domain/recurring';
 import { formatMonthLocal } from '@/utils/dateUtils';
 
 export const useDashboardData = (selectedMonth: string, selectedYear: number) => {
   const { transactions } = useTransactions();
   const { rules, settings, paymentMethods } = useSettings();
   const budget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;
-  const { getActiveRecurringTransactions, shouldShowRecurringTransaction } = useRecurringTransactions();
+  const { recurringTransactions } = useRecurringTransactions();
 
   // 予算の残りと支出のペース
   const pace = useMemo(
@@ -56,10 +57,11 @@ export const useDashboardData = (selectedMonth: string, selectedYear: number) =>
     [selectedMonthTransactions, paymentMethods]
   );
 
-  const displayRecurringTransactions = useMemo(() => {
-    const active = getActiveRecurringTransactions();
-    return active.filter(transaction => shouldShowRecurringTransaction(transaction, transactions));
-  }, [getActiveRecurringTransactions, shouldShowRecurringTransaction, transactions]);
+  // 実行日を過ぎて、今月まだ記録していない定期取引
+  const displayRecurringTransactions = useMemo(
+    () => recurringTransactions.filter((item) => item.isEnabled && shouldShowRecurring(item, transactions)),
+    [recurringTransactions, transactions]
+  );
 
   return {
     transactions,

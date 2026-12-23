@@ -21,23 +21,25 @@ import {
   Button,
   CloseButton,
   Container,
-  Loader,
   Paper,
   Stack,
   Text,
   TextInput,
 } from '@mantine/core';
-import { useDebouncedValue, useMediaQuery } from '@mantine/hooks';
+import { useDebouncedValue } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconCalendar, IconFilter, IconList, IconSearch, IconX } from '@/components/icons';
 import { PageControls } from '@/components/nav/PageControls';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { MonthNav } from '@/components/ui/MonthNav';
+import { PageLoading } from '@/components/ui/PageLoading';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import {
   CalendarView,
   CategoryFilterChips,
   TransactionForm,
   TransactionList,
+  matchesFilter,
   type TransactionFilter,
 } from '@/features/transactions';
 import { useTransactions } from '@/contexts/TransactionsContext';
@@ -54,7 +56,7 @@ const SEARCH_PAGE_SIZE = 100;
 
 function HistoryContent() {
   const router = useRouter();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
   const { transactions, recentFrom } = useTransactions();
   const { rules } = useSettings();
   const { selectedMonth, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
@@ -111,11 +113,7 @@ function HistoryContent() {
   const listed = searching ? searchResults : selectedMonthTransactions;
   // 絞り込んでいるカテゴリの取引がこの月に無ければ、絞り込まずに出す
   // （空の一覧だけが残り、外すチップも見えない状態にしない）
-  const activeFilter =
-    filter &&
-    listed.some((t) => ('kind' in filter ? t.type === filter.kind : rules.chartKey(t) === filter.category))
-      ? filter
-      : null;
+  const activeFilter = listed.some((t) => matchesFilter(t, filter, rules)) ? filter : null;
 
   const openSearch = () => {
     // iOS は、押した操作の中で欄にフォーカスしないとキーボードを出さない。先に欄を描いてから移す
@@ -214,8 +212,6 @@ function HistoryContent() {
             <Paper key="calendar" className="ledger-card chart-swap" p="xs">
               <CalendarView
                 value={calendarValue}
-                // 日付タップは下の欄に内訳を出すだけなので、選択の通知は不要
-                onChange={() => {}}
                 // 前後の月の日付も画面に出て選べるので、表示月に絞らずに渡す。
                 // カレンダー側が画面に出ている42日分だけを使う（#114）
                 transactions={transactions}
@@ -291,16 +287,7 @@ function HistoryContent() {
 
 export default function HistoryPage() {
   return (
-    <Suspense
-      fallback={
-        <Container size="lg" py={80}>
-          <Stack align="center" gap="sm">
-            <Loader size="sm" color="indigo" />
-            <Text size="sm" c="dimmed">データを読み込み中...</Text>
-          </Stack>
-        </Container>
-      }
-    >
+    <Suspense fallback={<PageLoading />}>
       <HistoryContent />
     </Suspense>
   );

@@ -1,10 +1,10 @@
 'use client';
 
-import { Group, Paper, Stack, Text } from '@mantine/core';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { LineChart } from '@/components/charts/LineChart';
 import { AnnualSummary } from '@/domain/annualSummary';
+import { ReviewCard } from './ReviewCard';
 
 interface SavingsRateTrendChartProps {
   summaries: AnnualSummary[];
@@ -19,26 +19,14 @@ export const SavingsRateTrendChart: React.FC<SavingsRateTrendChartProps> = ({ su
   const { selected, setPicked } = useChartSelection(chartData.length);
 
   if (chartData.length === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title" mb="md">貯蓄率の推移</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">データがありません</Text>
-      </Paper>
-    );
+    return <ReviewCard title="貯蓄率の推移" />;
   }
 
   const current = chartData[selected];
   const rate = `${current.rate.toFixed(1)}%`;
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Stack gap={2}>
-          <Text className="section-title">貯蓄率の推移</Text>
-          <Text size="xs" c="dimmed">年間投資額 ÷ 給与収入(手取り)</Text>
-        </Stack>
-      </Group>
-
+    <ReviewCard title="貯蓄率の推移" description="年間投資額 ÷ 給与収入（手取り）">
       <ChartReadout title={`${current.year}年`} items={[{ label: '貯蓄率', value: rate }]} />
       <LineChart
         labels={chartData.map(({ year }) => `${year}年`)}
@@ -49,6 +37,6 @@ export const SavingsRateTrendChart: React.FC<SavingsRateTrendChartProps> = ({ su
         label="貯蓄率の推移のグラフ"
         valueText={`${current.year}年 ${rate}`}
       />
-    </Paper>
+    </ReviewCard>
   );
 };

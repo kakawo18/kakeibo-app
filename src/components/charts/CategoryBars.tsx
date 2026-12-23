@@ -5,9 +5,11 @@
  * （ホームの支出・収入の内訳と、振り返りの年間の内訳で共用）
  */
 import { useState } from 'react';
-import { Box, Button, Group, Stack, Text, useComputedColorScheme } from '@mantine/core';
+import { Box, Button, Group, Stack, Text } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import { pressable } from '@/components/ui/pressable';
 import { useSettings } from '@/contexts/SettingsContext';
+import { formatYen } from '@/utils/money';
 
 export interface CategoryBarItem {
   name: string;
@@ -28,7 +30,7 @@ interface CategoryBarsProps {
 
 export const CategoryBars = ({ items, onSelect }: CategoryBarsProps) => {
   const { getColor } = useSettings();
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
   const [expanded, setExpanded] = useState(false);
   const bars = items.filter((item) => !item.note);
   const max = Math.max(...bars.map((item) => item.amount), 1);
@@ -43,7 +45,7 @@ export const CategoryBars = ({ items, onSelect }: CategoryBarsProps) => {
   return (
     <Stack gap={0}>
       {shown.map((item, index) => {
-        const label = `${item.name} ¥${item.amount.toLocaleString()}`;
+        const label = `${item.name} ${formatYen(item.amount)}`;
         // 棒の無い行（予算の外）は、棒のある行と線で区切る
         const divided = Boolean(item.note) && index > 0;
         return (
@@ -63,7 +65,7 @@ export const CategoryBars = ({ items, onSelect }: CategoryBarsProps) => {
                 {item.note && <Text component="span" fz={13} c="dimmed" ml={8}>{item.note}</Text>}
               </Text>
               <Text fz={15} fw={700} className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
-                ¥{item.amount.toLocaleString()}
+                {formatYen(item.amount)}
               </Text>
               {hasDetail && (
                 <Text fz={13} c="dimmed" ta="right" miw={62} className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>

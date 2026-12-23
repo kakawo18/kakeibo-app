@@ -65,48 +65,37 @@ const SettingsContext = createContext<SettingsContextType | null>(null);
 const keepIfSame = <T,>(previous: T | undefined, next: T): T =>
   previous !== undefined && JSON.stringify(previous) === JSON.stringify(next) ? previous : next;
 
-/** 設定ロード前でも安全に呼べるフォールバックルール(空設定由来) */
-const EMPTY_SETTINGS: UserSettings = {
-  schemaVersion: 1,
-  monthlyBudget: 0,
-  categories: [],
-  paymentMethods: [],
-  createdAt: new Date(0),
-  updatedAt: new Date(0),
-};
-
 export const SettingsProvider = ({ children }: { children: ReactNode }) => {
-  const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  // 受け取った設定は「どのユーザーのものか」と一緒に持ち、
+  // ユーザーが切り替わった直後に前のユーザーの設定が見えないようにする
+  const [received, setReceived] = useState<{ uid: string; settings: UserSettings } | null>(null);
   const seedingRef = useRef(false);
   // 取得・初期設定の作成に失敗したとき。どのユーザーの何回目の購読かと一緒に持つ（#105）
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<{ uid: string; attempt: number; error: Error } | null>(null);
+  // 購読の結果が届くまで、前回の控えを出す（data/startupSnapshot.ts）
+  const snapshot = useMemo(() => (user ? readSettingsSnapshot(user.uid) : null), [user]);
 
   useEffect(() => {
-    if (!user) {
-      setSettings(null);
-      setLoading(false);
-      return;
-    }
-
+    if (!user) return;
     const uid = user.uid;
-    // 購読の結果が届くまで、前回の控えを出す（data/startupSnapshot.ts）
-    const snapshot = readSettingsSnapshot(uid);
-    if (snapshot) setSettings((previous) => previous ?? snapshot);
-    setLoading(!snapshot);
 
     // 購読・初期設定の作成・保存形式の変換は data/settingsRepository.ts（#122）
     const unsubscribe = subscribeSettings(db, uid, {
       onChange: async (next) => {
         if (next) {
-          setSettings((previous) => ({
-            ...next,
-            categories: keepIfSame(previous?.categories, next.categories),
-            paymentMethods: keepIfSame(previous?.paymentMethods, next.paymentMethods),
-          }));
-          setLoading(false);
+          setReceived((current) => {
+            const previous = current?.uid === uid ? current.settings : snapshot;
+            return {
+              uid,
+              settings: {
+                ...next,
+                categories: keepIfSame(previous?.categories, next.categories),
+                paymentMethods: keepIfSame(previous?.paymentMethods, next.paymentMethods),
+              },
+            };
+          });
           saveStartupSnapshot('settings', uid, next);
           return;
         }
@@ -120,7 +109,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
           console.error('Error seeding user settings:', error);
           // 空の設定のまま画面を出すと、役割が無いので集計が静かにずれる。失敗として扱う
           setFailure({ uid, attempt, error: error as Error });
-          setLoading(false);
         } finally {
           seedingRef.current = false;
         }
@@ -128,15 +116,16 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       onError: (error) => {
         console.error('Error listening to user settings:', error);
         setFailure({ uid, attempt, error });
-        setLoading(false);
       },
     });
 
     return unsubscribe;
-  }, [user, attempt]);
+  }, [user, attempt, snapshot]);
 
+  const settings = user && received?.uid === user.uid ? received.settings : snapshot;
   const error =
     user && failure?.uid === user.uid && failure.attempt === attempt ? failure.error : null;
+  const loading = Boolean(user) && !settings && !error;
 
   /** 購読をやり直す（取得に失敗したときの再試行） */
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
@@ -167,12 +156,7 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   // 集計ルールはカテゴリと支払方法だけから作る。予算やグラフの表示設定が
   // 変わっても作り直さない（作り直すと全画面の集計がやり直しになる）
   const rules = useMemo(
-    () =>
-      createTransactionRules({
-        ...EMPTY_SETTINGS,
-        categories: categories ?? [],
-        paymentMethods: paymentMethodList ?? [],
-      }),
+    () => createTransactionRules({ categories: categories ?? [], paymentMethods: paymentMethodList ?? [] }),
     [categories, paymentMethodList]
   );
 

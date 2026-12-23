@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import packageJson from "./package.json";
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -51,8 +52,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  /* config options here */
-
   // Vercelデプロイ最適化
   experimental: {
     optimizePackageImports: ['@mantine/core', '@mantine/hooks', '@phosphor-icons/react'],
@@ -68,6 +67,8 @@ const nextConfig: NextConfig = {
   // 障害調査のため console.error だけは残す。
   compiler: {
     removeConsole: isDev ? false : { exclude: ['error'] },
+    // 画面に出すバージョン。画面から package.json を読むと、依存の一覧まで画面用の JS に入ってしまう
+    define: { __APP_VERSION__: packageJson.version },
   },
 
   // パフォーマンス最適化
@@ -91,11 +92,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // 名前に版が付かないファイルなので、長く持たせると変更がいつまでも届かない
         source: '/manifest.json',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: 'public, max-age=0, must-revalidate',
           },
         ],
       },

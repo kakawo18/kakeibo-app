@@ -13,7 +13,7 @@ import { TransactionInput } from '@/types';
 import { toTransactionCreateData } from '@/data/transactionSerializer';
 
 /** writeBatch の上限（Firestore の制約） */
-export const WRITE_BATCH_LIMIT = 500;
+const WRITE_BATCH_LIMIT = 500;
 
 /** 途中のバッチで失敗した。written 件はすでに保存されている */
 export class ImportWriteError extends Error {

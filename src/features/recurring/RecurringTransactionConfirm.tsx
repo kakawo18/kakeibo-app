@@ -1,7 +1,7 @@
 'use client';
 
 /** 定期取引の今月の分を、金額などを確かめて記録する画面 */
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { EntryModal } from '@/components/entry/EntryParts';
 import { notifySaved } from '@/contexts/writeResult';
 import { WriteResult } from '@/data/pendingWrite';
@@ -37,7 +37,7 @@ export const RecurringTransactionConfirm: React.FC<RecurringTransactionConfirmPr
   transaction,
   onConfirm,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
+  const isMobile = useIsMobile();
   if (!transaction) return null;
 
   const date = getExecutionDate(transaction.dayOfMonth);

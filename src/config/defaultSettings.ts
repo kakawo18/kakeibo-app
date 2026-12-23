@@ -15,7 +15,6 @@ import {
   PaymentMethodSetting,
   CategoryRole,
   CategoryColor,
-  Category,
 } from '@/types';
 import {
   CATEGORY_PALETTE,
@@ -23,11 +22,17 @@ import {
   LEGACY_ENTITY_COLORS,
 } from '@/config/colorPalette';
 
+/** 旧定義のカテゴリ（名前とサブカテゴリ名の組） */
+interface LegacyCategory {
+  name: string;
+  subcategories?: string[];
+}
+
 /**
  * v2.0 以前に types/index.ts にハードコードされていたカテゴリ定義(レガシーシード用)。
  * 既存の取引データはこれらのカテゴリ名文字列を保持しているため、変更禁止。
  */
-const LEGACY_EXPENSE_CATEGORIES: Category[] = [
+const LEGACY_EXPENSE_CATEGORIES: LegacyCategory[] = [
   { name: '食費' },                                                              // 食事、外食
   { name: '交際費', subcategories: ['飲み会費'] },                                 // 交際費
   { name: '固定費', subcategories: ['家賃', '投資', '通信費', '電気代', 'ガス代', '水道代'] },  // 固定費（投資は支出から除外）
@@ -40,7 +45,7 @@ const LEGACY_EXPENSE_CATEGORIES: Category[] = [
   { name: '立替金' },                                                              // 立て替え払い（収支から除外）
 ];
 
-const LEGACY_INCOME_CATEGORIES: Category[] = [
+const LEGACY_INCOME_CATEGORIES: LegacyCategory[] = [
   // 配当収入をここに置かないこと。hasRole は「カテゴリ または サブカテゴリに役割があれば true」
   // という実装なので、salary_income を持つ '給与' の下に置くとサブカテゴリ側で打ち消せない。
   // 配当が給与収入として数えられ、貯蓄率の分母と額面推定の両方が狂う。
@@ -172,7 +177,7 @@ const legacyColor = (name: string, fallback: CategoryColor): CategoryColor =>
   LEGACY_ENTITY_COLORS[name] ?? fallback;
 
 const toLegacyCategory = (
-  category: Category,
+  category: LegacyCategory,
   type: 'expense' | 'income'
 ): CategorySetting => {
   const color = legacyColor(category.name, NEUTRAL_COLOR);

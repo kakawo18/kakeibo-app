@@ -8,9 +8,9 @@
  */
 import { useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Box, Button, Container, Grid, Group, Paper, Select, SimpleGrid, Spoiler, Stack, Text } from '@mantine/core';
+import { Button, Container, Grid, Group, Paper, Select, SimpleGrid, Spoiler, Stack, Text } from '@mantine/core';
 import { IconArrowDown } from '@/components/icons';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
@@ -30,41 +30,16 @@ import { CategoryTrendChart } from './CategoryTrendChart';
 import { NetIncomeAllocation } from './NetIncomeAllocation';
 import { CategoryYoYChart } from './CategoryYoYChart';
 import { MonthlyBreakdown } from './MonthlyBreakdown';
+import { ReviewCard } from './ReviewCard';
+import { StatTile } from '@/components/ui/StatTile';
+import { formatYen } from '@/utils/money';
 import { PageControls } from '@/components/nav/PageControls';
 import { HistoryLoading, HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
-
-interface ReviewTileProps {
-  label: string;
-  value: string;
-  note?: string;
-  color?: string;
-}
-
-/** 選択年のサマリータイル */
-const ReviewTile: React.FC<ReviewTileProps> = ({ label, value, note, color }) => (
-  <Box
-    p="md"
-    style={{
-      background: 'var(--app-surface-2)',
-      borderRadius: 'var(--radius-tile)',
-      border: '1px solid var(--hairline)',
-    }}
-  >
-    <Text className="overline-label" mb={4}>{label}</Text>
-    <Text size="lg" fw={700} className="tabular-nums" style={color ? { color } : undefined}>
-      {value}
-    </Text>
-    {note && <Text size="xs" c="dimmed" mt={2}>{note}</Text>}
-  </Box>
-);
-
-const formatYen = (amount: number): string =>
-  `${amount < 0 ? '−' : ''}¥${Math.abs(amount).toLocaleString()}`;
 
 export const ReviewContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
   const { transactions } = useTransactions();
   const { rules, settings } = useSettings();
   const grossEstimate = settings?.grossEstimate;
@@ -188,8 +163,7 @@ export const ReviewContent = () => {
         <Text className="section-title" mt="xs">年ごとの比較</Text>
         <AnnualIncomeChart summaries={summaries} />
 
-        <Paper className="ledger-card" p="lg">
-          <Text className="section-title" mb={6}>額面の推定について</Text>
+        <ReviewCard title="額面の推定について">
           {/* 長い説明は畳んでおく（振り返りの本題はグラフなので） */}
           <Spoiler maxHeight={51} showLabel="続きを読む" hideLabel="閉じる">
             <Text size="xs" c="dimmed">
@@ -204,7 +178,7 @@ export const ReviewContent = () => {
               源泉徴収票の「支払金額」を入れた年は、推定の代わりにその額を額面にします（内訳は推定の比率で分けます）。
             </Text>
           </Spoiler>
-        </Paper>
+        </ReviewCard>
 
         <AnnualFlowChart summaries={summaries} />
 
@@ -217,7 +191,7 @@ export const ReviewContent = () => {
           </Grid.Col>
         </Grid>
 
-        <CategoryTrendChart title="カテゴリ別支出推移" transactions={transactions} />
+        <CategoryTrendChart transactions={transactions} />
 
         {/* ここから選択した1年の詳細。固定ヘッダーの下に隠れないよう余白を取って止める */}
         <Group
@@ -243,7 +217,7 @@ export const ReviewContent = () => {
 
         {selectedSummary && (
           <SimpleGrid cols={{ base: 2, sm: 3, lg: 5 }} spacing="sm">
-            <ReviewTile
+            <StatTile
               label={
                 selectedSummary.grossSource === 'actual' ? '年収(額面・源泉徴収票)' : '年収(額面・推定)'
               }
@@ -254,23 +228,23 @@ export const ReviewContent = () => {
                   : '給与のみ'
               }
             />
-            <ReviewTile
+            <StatTile
               label="年収(手取り)"
               value={formatYen(selectedSummary.netIncome)}
               color="var(--income)"
             />
-            <ReviewTile
+            <StatTile
               label="年間支出"
               value={formatYen(selectedSummary.expense)}
               note="投資を除く"
               color="var(--expense)"
             />
-            <ReviewTile
+            <StatTile
               label="年間投資額"
               value={formatYen(selectedSummary.investment)}
               color="var(--series-investment)"
             />
-            <ReviewTile
+            <StatTile
               label="貯蓄率"
               value={`${selectedSummary.savingsRate.toFixed(1)}%`}
               note="投資 ÷ 給与収入"
@@ -281,11 +255,8 @@ export const ReviewContent = () => {
 
         {selectedSummary && <NetIncomeAllocation summary={selectedSummary} />}
 
-        <Paper className="ledger-card" p="lg">
-          <Text className="section-title" mb="xs">{selectedYear}年 カテゴリ別支出の内訳</Text>
-          {categoryExpense.length === 0 ? (
-            <Text fz={14} c="dimmed" ta="center" py="lg">この年の支出はありません</Text>
-          ) : (
+        <ReviewCard title={`${selectedYear}年 カテゴリ別支出の内訳`} emptyText="この年の支出はありません">
+          {categoryExpense.length > 0 ? (
             <CategoryBars
               // 年を変えたら「残りも表示」を畳み直す
               key={selectedYear}
@@ -295,8 +266,8 @@ export const ReviewContent = () => {
                 detail: `${percentage.toFixed(1)}%`,
               }))}
             />
-          )}
-        </Paper>
+          ) : undefined}
+        </ReviewCard>
 
         <CategoryYoYChart
           year={selectedYear}

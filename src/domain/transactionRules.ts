@@ -52,7 +52,9 @@ const addRoles = (
   map.set(key, existing);
 };
 
-export const createTransactionRules = (settings: UserSettings): TransactionRules => {
+export const createTransactionRules = (
+  settings: Pick<UserSettings, 'categories' | 'paymentMethods'>
+): TransactionRules => {
   // カテゴリ名 → 役割集合(O(1)ルックアップ用に事前構築)
   const categoryRoles = new Map<string, Set<CategoryRole>>();
   const subcategoryRoles = new Map<string, Set<CategoryRole>>();

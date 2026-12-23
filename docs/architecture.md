@@ -18,6 +18,7 @@ src/
 │   ├── oauth/authorize/ # Claude 連携の同意画面（/oauth/authorize）
 │   ├── api/            # Route Handler: mcp（MCP サーバー）・oauth/authorize・oauth/token
 │   ├── .well-known/    # OAuth のメタデータ（保護リソース・認可サーバー）
+│   ├── error.tsx・global-error.tsx・not-found.tsx # 画面を描けないとき・無いアドレスの表示（(tabs)/error.tsx はタブバーを残す）
 │   └── globals.css     # デザイントークン（CSS 変数）と "Quiet Ledger" スタイル
 ├── features/           # 機能ごとの画面（#124）。外からは各機能の index.ts だけを import する
 │   ├── auth/           # LoginForm
@@ -29,20 +30,20 @@ src/
 │   ├── import-export/  # CSV の書き出し・取り込み
 │   └── claude-connect/ # Claude 連携の同意画面
 ├── components/         # 共通 UI（特定の機能に依存しない）
-│   ├── charts/         # CategoryBars（カテゴリ別の横棒。ホームと振り返りで使う）
+│   ├── charts/         # 自前の SVG のグラフ（ColumnChart・LineChart・ChartReadout）と CategoryBars（カテゴリ別の横棒）
 │   ├── entry/          # 金額を入れるフォームの部品（金額・テンキー・カテゴリ・項目の行）。取引と定期取引で共用
 │   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
-│   ├── ui/             # MonthNav, AppModal, DetailModal, lazyModal, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
-│   └── PWAInstaller.tsx
+│   ├── ui/             # MonthNav, AppModal, DetailModal, lazyModal, MessageScreen（中身を出せないときの画面）, PageLoading, StatTile, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
+│   └── pwa/            # Service Worker の登録（ServiceWorker）・インストールの案内（InstallBanner）・インストールの操作（installPrompt）
 ├── config/             # defaultSettings.ts（新規/既存ユーザーの初期設定）, colorPalette.ts
 ├── contexts/           # Auth / Settings / Transactions / RecurringTransactions の 4 Context、書き込み結果（writeResult）・未送信の変更（pendingWrites）
 ├── data/               # Firestore の読み書き（*Repository）・保存形式の変換（*Serializer）・CSV（csvUtils・一括保存）
-├── hooks/              # useSelectedMonth
+├── hooks/              # useSelectedMonth, useIsMobile, useIsDark
 ├── lib/                # firebase.ts（初期化・エミュレータ接続）
 ├── types/              # index.ts（取引・集計）, settings.ts（ユーザー設定・役割）
 ├── server/             # サーバー専用（Claude 連携）: Admin SDK・uid で絞った読み出し・MCP のツール・認可サーバー
 ├── domain/             # 会計の計算: transactionRules, calculations, monthOverview（予算の残り・前月との差）, annualSummary, budget, paymentSuggestion, cardRewards, categorySettings, recurring, tax/
-└── utils/              # 汎用処理: dateUtils, validation
+└── utils/              # 汎用処理: dateUtils, money（金額の表記）, text, validation
 ```
 
 ## 状態管理
@@ -52,7 +53,7 @@ src/
   - `SettingsContext` — `users/{uid}/settings/app` をリアルタイム購読。設定 doc 未作成時は自動シード（既存ユーザー=レガシー設定 / 新規=汎用デフォルト）。集計ルール `rules` と色リゾルバ `getColor` を供給。
   - `TransactionsContext` — 取引の購読をアプリ全体でまとめ、追加/更新/削除を提供。購読は「直近13か月」（常に）と「それより前」（`ensureHistory()` を呼んでから）の2本で、期間が重ならないのでつなげても重複しない（#125。境界は `src/data/transactionWindow.ts`）。読み込み状態は `historyStatus`（idle / loading / loaded）と、サーバーで確認済みかの `historyComplete`。起動時は直近だけを読む。過去の月・年を出す画面は `useHistoryFor(needed)`（`src/components/ui/HistoryGate.tsx`）で読み始め、そろうまで金額を出さない。
   - `RecurringTransactionsContext` — 定期取引を 1 本の Firestore リスナーに集約する（以前はフックを呼ぶコンポーネントごとに購読しており、閉じた管理モーダルも購読していた）。
-- **詳細モーダルの集計は中身のコンポーネントに置く**。Mantine の `Modal` は閉じると中身をアンマウントするので、閉じているあいだは集計が走らない（年間投資履歴・貯蓄率詳細・カード還元）。
+- **詳細モーダルの集計は中身のコンポーネントに置く**。Mantine の `Modal` は閉じると中身をアンマウントするので、閉じているあいだは集計が走らない（投資 `InvestmentModal`・貯蓄率 `SavingsRateModal`・カードのポイント `CardRewardsModal`）。
 - **表示中の年月はローカル state ではなく URL クエリ `?month=YYYY-MM`** に持つ。読み書きは `useSelectedMonth`（`src/hooks/`）に集約し、UI は `MonthNav` を使う。`selectedYear` は月文字列から導出。タブバーは `carriesMonth` が立ったタブ（ホーム・履歴）同士でこのクエリを引き継ぐ（`tabHref`）。URL に無ければ付けないので、起動直後は当月になる。
 - **グラフの表示設定も設定ドキュメントに置く**（`chartPreferences`）。端末の `localStorage` は iOS のホーム画面アプリで起動をまたいで消えることがあり、選択が既定に戻ってしまうため使わない。
 - **どのタブを開いているかも URL（パス）が持つ**。タブを state で切り替えないのは、月が URL・タブが state という二重管理を避けるため。副作用として、タブを切り替えるとスクロール位置は保持されない（各タブは上から読む画面なので許容している）。
@@ -147,11 +148,11 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 - デザイントークンは `globals.css` の CSS 変数（面 `--app-surface`、インク `--ink-1/2/3`、境界 `--hairline`、セマンティック色 `--income` / `--expense` / `--accent`（文字・線）/ `--accent-fill`（白い文字を載せる塗り）、角丸・影スケール）。ライト/ダーク両対応。
 - カードは `.ledger-card` クラス。
 - `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
-- `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなることがある（@mantine/core 8.1.1）。
+- `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなり、画面が固まることがある（@mantine/core 8.1.1）。画面の側で `comboboxProps` を渡すとテーマの指定は丸ごと置き換わるので、`keepMounted: false` も一緒に書く。
 
 ## PWA / モバイル最適化
 
 - `next` の App Router + `public/manifest.json` によるインストール対応。
-- モバイル判定は `useMediaQuery('(max-width: 768px)')`（768px が全体共通のブレークポイント）。
+- モバイル判定は `useIsMobile`（`(max-width: 768px)`。768px が全体共通のブレークポイント）。
 - 押すものは画面の下に置く（`PageControls`・`.modal-actions`）。画面の端は `viewport-fit=cover` + `env(safe-area-inset-*)`。どちらかが欠けると iPhone のホームインジケータに重なる。
 - 入力はズーム防止で 16px フォント・48px タップ領域。スワイプ操作は自前（`SwipeArea` に集約）。

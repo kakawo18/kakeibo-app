@@ -32,13 +32,13 @@ import { RecurringTransactionInput } from '@/data/recurringTransactionSerializer
 import { SettingsPatch } from '@/data/settingsSerializer';
 import { MAX_AMOUNT, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '@/utils/validation';
 
-export const BACKUP_FORMAT = 'kakeibo-backup';
-export const BACKUP_VERSION = 1;
+const BACKUP_FORMAT = 'kakeibo-backup';
+const BACKUP_VERSION = 1;
 
 /** 読み込むファイルの上限（取引10万件程度まで） */
 export const MAX_BACKUP_FILE_BYTES = 30 * 1024 * 1024;
 /** 1回の復元で戻す取引の上限 */
-export const MAX_BACKUP_TRANSACTIONS = 100_000;
+const MAX_BACKUP_TRANSACTIONS = 100_000;
 
 interface BackupTransaction {
   /** YYYY-MM-DDTHH:mm:ss.sssZ（ISO 8601） */

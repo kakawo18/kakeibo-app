@@ -10,8 +10,10 @@ import { Box, Group, Paper, Text } from '@mantine/core';
 import { ChartFrame, useChartSelection } from '@/components/charts/ChartFrame';
 import { RollingNumber } from '@/components/ui/RollingNumber';
 import { MonthPace } from '@/domain/monthOverview';
+import { formatYen } from '@/utils/money';
 
-const yen = (amount: number) => `¥${Math.round(amount).toLocaleString()}`;
+/** 理想の額は日割りで端数が出るので丸める */
+const yen = (amount: number) => formatYen(Math.round(amount));
 
 /** 「10万円」「8.5万円」。万円で割り切れない額はそのまま出す */
 const budgetLabel = (budget: number) =>
@@ -193,7 +195,7 @@ export const BudgetCard = ({ pace, budget, month }: { pace: MonthPace; budget: n
         } as React.CSSProperties}
       >
         <RollingNumber
-          text={`¥${(hasBudget ? Math.abs(pace.remaining) : pace.spent).toLocaleString()}`}
+          text={formatYen(hasBudget ? Math.abs(pace.remaining) : pace.spent)}
           memoryKey={`budget:${month}`}
         />
       </Text>

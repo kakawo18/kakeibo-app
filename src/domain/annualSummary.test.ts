@@ -5,6 +5,8 @@ import {
   calculateCategoryYoY,
   calculateCumulativeInvestment,
   calculateMonthlyDetail,
+  calculateSavingsDetail,
+  calculateYearlyInvestment,
   calculateYearlySavings,
   getAvailableYears,
 } from '@/domain/annualSummary';
@@ -327,5 +329,60 @@ describe('calculateYearlySavings（ホームのタイル。#123）', () => {
       salaryIncome: 0,
       savingsRate: 0,
     });
+  });
+});
+
+describe('calculateSavingsDetail', () => {
+  const detail = calculateSavingsDetail(transactions, rules, 2026, ['賞与', '給料']);
+
+  it('合計はホームのタイル（calculateYearlySavings）と一致する', () => {
+    expect(detail).toMatchObject(calculateYearlySavings(transactions, rules, 2026));
+  });
+
+  it('給与の内訳は渡した順に並べ、足すと給与の合計になる', () => {
+    expect(detail.salaryBreakdown).toEqual([
+      { name: '賞与', amount: 500_000 },
+      { name: '給料', amount: 300_000 },
+    ]);
+  });
+
+  it('設定に無いサブカテゴリは「その他」にまとめる', () => {
+    const { salaryBreakdown } = calculateSavingsDetail(transactions, rules, 2026, ['給料']);
+    expect(salaryBreakdown).toEqual([
+      { name: '給料', amount: 300_000 },
+      { name: 'その他', amount: 500_000 },
+    ]);
+  });
+
+  it('給与か投資のある月だけを新しい順に並べ、給与の無い月の率は出さない', () => {
+    expect(detail.months).toEqual([
+      { month: '2026-06', salaryIncome: 500_000, investment: 0, savingsRate: 0 },
+      { month: '2026-02', salaryIncome: 0, investment: 160_000, savingsRate: null },
+      { month: '2026-01', salaryIncome: 300_000, investment: 0, savingsRate: 0 },
+    ]);
+  });
+});
+
+describe('calculateYearlyInvestment', () => {
+  it('投資だけを、合計・カテゴリごと・月ごと（新しい順）にまとめる', () => {
+    const data = calculateYearlyInvestment(
+      [...transactions, tx('2026-05-12', 'expense', 60_000, '固定費', { subcategory: '積立NISA' })],
+      rules,
+      2026
+    );
+    expect(data.total).toBe(220_000);
+    expect(data.byCategory).toEqual([
+      { name: '積立NISA', amount: 120_000 },
+      { name: '投資', amount: 100_000 },
+    ]);
+    expect(data.months.map(({ month, total }) => [month, total])).toEqual([
+      ['2026-05', 60_000],
+      ['2026-02', 160_000],
+    ]);
+    expect(data.months[1].transactions.map((t) => t.amount)).toEqual([60_000, 100_000]);
+  });
+
+  it('投資の無い年は空になる', () => {
+    expect(calculateYearlyInvestment(transactions, rules, 2024)).toEqual({ total: 0, byCategory: [], months: [] });
   });
 });

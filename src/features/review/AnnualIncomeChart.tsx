@@ -1,17 +1,17 @@
 'use client';
 
-import { Group, Paper, Stack, Text } from '@mantine/core';
+import { Text } from '@mantine/core';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { ColumnChart } from '@/components/charts/ColumnChart';
 import { AnnualSummary } from '@/domain/annualSummary';
+import { formatYen } from '@/utils/money';
 import { AnnualValueColumn, AnnualValueTable } from './AnnualValueTable';
+import { ReviewCard } from './ReviewCard';
 
 interface AnnualIncomeChartProps {
   summaries: AnnualSummary[];
 }
-
-const yen = (value: number) => `¥${value.toLocaleString()}`;
 
 /**
  * 年収の推移
@@ -33,12 +33,7 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
   const { selected, setPicked } = useChartSelection(summaries.length);
 
   if (summaries.length === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title" mb="md">年収の推移</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">データがありません</Text>
-      </Paper>
-    );
+    return <ReviewCard title="年収の推移" />;
   }
 
   // 給与以外の収入が1円も無いなら、常にゼロの系列を凡例に出しても紛らわしいだけなので隠す
@@ -79,22 +74,18 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
   const readout = columns.map((column) => ({
     label: column.label,
     color: column.color,
-    value: yen(allValues[selected][column.key]),
+    value: formatYen(allValues[selected][column.key]),
   }));
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Stack gap={2}>
-          <Text className="section-title">年収の推移</Text>
-          <Text size="xs" c="dimmed">
-            {hasOtherIncome
-              ? '給与の手取りと上3つ（税・社会保険料で引かれた分）を足すと給与の額面。棒全体はそれにその他収入を足した額'
-              : '棒全体の高さが額面。上3つが税・社会保険料で引かれた分'}
-          </Text>
-        </Stack>
-      </Group>
-
+    <ReviewCard
+      title="年収の推移"
+      description={
+        hasOtherIncome
+          ? '給与の手取りと上3つ（税・社会保険料で引かれた分）を足すと給与の額面。棒全体はそれにその他収入を足した額'
+          : '棒全体の高さが額面。上3つが税・社会保険料で引かれた分'
+      }
+    >
       <ChartReadout title={formatYear(current.year)} items={readout} />
       <ColumnChart
         labels={summaries.map((summary) => formatYear(summary.year))}
@@ -140,6 +131,6 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
         }))}
         minWidth={hasOtherIncome ? 720 : 560}
       />
-    </Paper>
+    </ReviewCard>
   );
 };

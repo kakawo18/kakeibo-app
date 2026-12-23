@@ -8,9 +8,10 @@
  * 13か月あれば、今年の年間 KPI（1月から）・前年同月との比較・今月の定期取引をまかなえる。
  */
 import { Transaction } from '@/types';
+import { formatMonthLocal } from '@/utils/dateUtils';
 
 /** 直近として常に購読する月数（今月を含む） */
-export const RECENT_MONTHS = 13;
+const RECENT_MONTHS = 13;
 
 /**
  * 直近の購読の開始日時（この日時以降が直近、より前が過去）
@@ -31,10 +32,6 @@ export const mergeTransactionRanges = (
   older: Transaction[]
 ): Transaction[] => (older.length === 0 ? recent : recent.length === 0 ? older : [...recent, ...older]);
 
-/** 'YYYY-MM' */
-const monthKey = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-
 /**
  * その月を表示するのに過去の取引が要るか
  *
@@ -42,7 +39,7 @@ const monthKey = (date: Date): string =>
  * 直近の外になるため。
  */
 export const monthNeedsHistory = (month: string, recentFrom: Date): boolean =>
-  month <= monthKey(recentFrom);
+  month <= formatMonthLocal(recentFrom);
 
 /** その年（1〜12月）を集計するのに過去の取引が要るか */
 export const yearNeedsHistory = (year: number, recentFrom: Date): boolean =>

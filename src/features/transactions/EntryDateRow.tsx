@@ -69,8 +69,7 @@ export const EntryDateRow = ({ value, onChange, isMobile, transactions }: EntryD
               opened={pickerOpened}
               onClose={() => setPickerOpened(false)}
               value={value}
-              onChange={select}
-              isSelector
+              onSelectDate={select}
               transactions={transactions}
             />
           </>

@@ -26,11 +26,11 @@ describe('parseMonthParam（#116）', () => {
 });
 
 describe('monthOptionsBetween（#116）', () => {
-  it('範囲の月をすべて「YYYY年MM月」の選択肢にする', () => {
+  it('範囲の月をすべて「YYYY年M月」の選択肢にする', () => {
     expect(monthOptionsBetween('2025-12', '2026-02')).toEqual([
       { value: '2025-12', label: '2025年12月' },
-      { value: '2026-01', label: '2026年01月' },
-      { value: '2026-02', label: '2026年02月' },
+      { value: '2026-01', label: '2026年1月' },
+      { value: '2026-02', label: '2026年2月' },
     ]);
   });
 });

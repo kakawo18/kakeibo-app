@@ -320,6 +320,100 @@ export const calculateYearlySavings = (
   };
 };
 
+export interface SavingsDetail extends YearlySavings {
+  /** 給与収入の内訳（サブカテゴリごと） */
+  salaryBreakdown: { name: string; amount: number }[];
+  /** 給与か投資のある月（新しい順）。給与の無い月は率を計算できないので null */
+  months: { month: string; salaryIncome: number; investment: number; savingsRate: number | null }[];
+}
+
+/**
+ * 指定年の貯蓄率の内訳（ホームの詳細画面用）
+ *
+ * 合計は calculateYearlySavings と同じ定義。
+ * @param subcategoryOrder 給与の内訳を並べる順。ここに無い名前は「その他」にまとめて最後に置く
+ */
+export const calculateSavingsDetail = (
+  transactions: Transaction[],
+  rules: TransactionRules,
+  year: number,
+  subcategoryOrder: string[]
+): SavingsDetail => {
+  const ofYear = transactions.filter((t) => t.date.getFullYear() === year);
+  const breakdown = new Map(subcategoryOrder.map((name) => [name, 0]));
+  const byMonth = new Map<string, { salaryIncome: number; investment: number }>();
+
+  ofYear.forEach((t) => {
+    const isSalary = t.type === 'income' && !rules.isExcludedFromIncome(t) && rules.isSalaryIncome(t);
+    const isInvestment = t.type === 'expense' && rules.isInvestment(t);
+    if (!isSalary && !isInvestment) return;
+
+    const month = formatMonthLocal(t.date);
+    const totals = byMonth.get(month) ?? { salaryIncome: 0, investment: 0 };
+    if (isSalary) {
+      totals.salaryIncome += t.amount;
+      // 改名前の名前で記録された取引も今の名前で数える（#97）
+      const name = rules.subcategoryName(t);
+      const key = name && subcategoryOrder.includes(name) ? name : 'その他';
+      breakdown.set(key, (breakdown.get(key) ?? 0) + t.amount);
+    } else {
+      totals.investment += t.amount;
+    }
+    byMonth.set(month, totals);
+  });
+
+  return {
+    ...calculateYearlySavings(ofYear, rules, year),
+    salaryBreakdown: Array.from(breakdown, ([name, amount]) => ({ name, amount })).filter(({ amount }) => amount > 0),
+    months: Array.from(byMonth, ([month, totals]) => ({
+      month,
+      ...totals,
+      savingsRate: totals.salaryIncome > 0 ? (totals.investment / totals.salaryIncome) * 100 : null,
+    })).sort((a, b) => b.month.localeCompare(a.month)),
+  };
+};
+
+export interface YearlyInvestment {
+  total: number;
+  /** カテゴリ（サブカテゴリがあればサブカテゴリ）ごとの額。大きい順 */
+  byCategory: { name: string; amount: number }[];
+  /** 投資した月（新しい順）と、その月の取引（新しい順） */
+  months: { month: string; total: number; transactions: Transaction[] }[];
+}
+
+/** 指定年の投資の合計・内訳・月ごとの記録（ホームの詳細画面用） */
+export const calculateYearlyInvestment = (
+  transactions: Transaction[],
+  rules: TransactionRules,
+  year: number
+): YearlyInvestment => {
+  const byCategory = new Map<string, number>();
+  const byMonth = new Map<string, Transaction[]>();
+  let total = 0;
+
+  transactions
+    .filter((t) => t.date.getFullYear() === year && t.type === 'expense' && rules.isInvestment(t))
+    .sort((a, b) => b.date.getTime() - a.date.getTime())
+    .forEach((t) => {
+      total += t.amount;
+      const name = rules.chartKey(t);
+      byCategory.set(name, (byCategory.get(name) ?? 0) + t.amount);
+      const month = formatMonthLocal(t.date);
+      byMonth.set(month, [...(byMonth.get(month) ?? []), t]);
+    });
+
+  return {
+    total,
+    byCategory: Array.from(byCategory, ([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount),
+    // 取引を新しい順に見ているので、月も新しい順に並ぶ
+    months: Array.from(byMonth, ([month, items]) => ({
+      month,
+      total: items.reduce((sum, t) => sum + t.amount, 0),
+      transactions: items,
+    })),
+  };
+};
+
 /** 指定年の月別内訳を1〜12月ぶん返す（データの無い月も0で埋める） */
 export const calculateMonthlyDetail = (
   transactions: Transaction[],

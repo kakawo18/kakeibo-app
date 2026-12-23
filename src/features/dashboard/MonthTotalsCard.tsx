@@ -10,9 +10,7 @@ import { IconChevronRight } from '@/components/icons';
 import { pressable } from '@/components/ui/pressable';
 import { RollingNumber } from '@/components/ui/RollingNumber';
 import { MonthOverview } from '@/domain/monthOverview';
-
-/** +¥1,200 / -¥1,200 */
-const signedYen = (amount: number) => `${amount < 0 ? '-' : '+'}¥${Math.abs(amount).toLocaleString()}`;
+import { formatSignedYen, formatYen } from '@/utils/money';
 
 const Column = ({
   label,
@@ -60,7 +58,7 @@ const Column = ({
           '前月と同じ'
         ) : (
           // 額が大きくて1行に収まらないときは、額の途中ではなく手前で折り返す
-          <>前月より <span style={{ whiteSpace: 'nowrap' }}>{signedYen(diff)}</span></>
+          <>前月より <span style={{ whiteSpace: 'nowrap' }}>{formatSignedYen(diff)}</span></>
         )}
       </Text>
     )}
@@ -91,17 +89,17 @@ export const MonthTotalsCard = ({ overview, month, onOpenIncome }: MonthTotalsCa
           columnGap: 10,
         }}
       >
-        <Column label="収入" value={`¥${totals.income.toLocaleString()}`} memoryKey={`income:${month}`} diff={diff?.income} onPress={onOpenIncome} />
+        <Column label="収入" value={formatYen(totals.income)} memoryKey={`income:${month}`} diff={diff?.income} onPress={onOpenIncome} />
         <Column
           label="支出"
           note={expenseNote}
-          value={`¥${totals.expense.toLocaleString()}`}
+          value={formatYen(totals.expense)}
           memoryKey={`expense:${month}`}
           diff={diff?.expense}
         />
         <Column
           label="収支"
-          value={totals.net === 0 ? '¥0' : signedYen(totals.net)}
+          value={formatSignedYen(totals.net)}
           memoryKey={`net:${month}`}
           diff={diff?.net}
           color={totals.net > 0 ? 'var(--income)' : totals.net < 0 ? 'var(--expense)' : undefined}

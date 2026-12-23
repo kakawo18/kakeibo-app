@@ -63,7 +63,6 @@ export interface Transaction {
 /** 取引の新規作成時に入力する項目（ID・ユーザー・タイムスタンプはシステム側で付与） */
 export type TransactionInput = Omit<Transaction, 'id' | 'userId' | 'createdAt' | 'updatedAt'>;
 
-
 /**
  * 定期取引
  * 毎月決まった日に発生する取引（家賃、投資など）のテンプレート。
@@ -81,19 +80,6 @@ export interface RecurringTransaction {
   isEnabled: boolean;        // 有効/無効
   createdAt: Date;
   updatedAt: Date;
-}
-
-// ============================================================
-// カテゴリ定義
-// ============================================================
-
-/**
- * カテゴリの型(シンプルな名前+サブカテゴリ名の組)
- * ※ユーザー設定のカテゴリは settings.ts の CategorySetting を使用
- */
-export interface Category {
-  name: string;              // カテゴリ名
-  subcategories?: string[];  // サブカテゴリ一覧
 }
 
 // ============================================================
@@ -119,7 +105,7 @@ export interface MonthlyData {
 export interface ChartData {
   name: string;       // カテゴリ名
   value: number;      // 金額
-  percentage: number; // 割合（%）
-  color?: string;     // 表示色
+  percentage: number; // 割合（%。小数1桁）
 }
+
 

@@ -20,13 +20,11 @@ import {
   Badge,
   Button,
   ColorSwatch,
-  useComputedColorScheme,
 } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import {
   IconChevronUp,
   IconChevronDown,
-  IconPencil,
-  IconTrash,
   IconPlus,
   IconArrowBackUp,
 } from '@/components/icons';
@@ -36,6 +34,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { CategorySetting, CATEGORY_ROLE_LABELS } from '@/types';
 import { CategoryEditModal } from './CategoryEditModal';
+import { SettingRow } from './SettingRow';
 import {
   UsageCheck,
   applyCategoryEdit,
@@ -51,10 +50,7 @@ export const CategorySection = () => {
   const { transactions } = useTransactions();
   // 使われているかの判定は全期間の取引が要るので、設定を開いたら過去の取引も読む（#125）
   const history = useHistoryFor(true);
-  // 'auto' を実際の light/dark に解決する。useMantineColorScheme().colorScheme は
-  // ユーザーが明示的に選ぶまで 'auto' のままなので、そのまま比較すると
-  // OS がダークでも isDark が false になる
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
 
   const [type, setType] = useState<'expense' | 'income'>('expense');
   const [editorOpened, setEditorOpened] = useState(false);
@@ -144,7 +140,12 @@ export const CategorySection = () => {
       children: <Text size="sm">{message}</Text>,
       labels: { confirm: archive ? 'アーカイブ' : '削除', cancel: 'キャンセル' },
       confirmProps: { color: 'red' },
-      onConfirm: () => void saveList(removeCategory(list, category, isUsed)),
+      // 編集のモーダルの上に重ねる
+      zIndex: 210,
+      onConfirm: () => {
+        setEditorOpened(false);
+        void saveList(removeCategory(list, category, isUsed));
+      },
     });
   };
 
@@ -199,9 +200,10 @@ export const CategorySection = () => {
         value={type}
         onChange={(value) => setType(value as 'expense' | 'income')}
         fullWidth
-        mb="md"
+        mb="xs"
         radius={10}
       />
+      <Text size="xs" c="dimmed" mb={4}>カテゴリを押すと編集、矢印で並べ替えできます</Text>
 
       <Stack gap={0}>
         {activeList.length === 0 && (
@@ -209,98 +211,60 @@ export const CategorySection = () => {
             カテゴリがありません
           </Text>
         )}
-        {activeList.map((category, index) => (
-          <Group
-            key={category.id}
-            justify="space-between"
-            wrap="nowrap"
-            py={10}
-            px={4}
-            style={{ borderBottom: '1px solid var(--hairline)' }}
-          >
-            <Group gap={10} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-              <ColorSwatch
-                color={isDark ? category.color.dark : category.color.light}
-                size={14}
-                style={{ flexShrink: 0 }}
-              />
-              <div style={{ minWidth: 0 }}>
-                <Text size="sm" fw={600} truncate>
-                  {category.name}
-                </Text>
-                {category.subcategories.some((sub) => !sub.archived) && (
-                  <Text size="xs" c="dimmed" truncate>
-                    {category.subcategories
-                      .filter((sub) => !sub.archived)
-                      .map((sub) => sub.name)
-                      .join('・')}
-                  </Text>
-                )}
-                {category.aliases && category.aliases.length > 0 && (
-                  <Text size="xs" c="dimmed" truncate>
-                    以前の名前: {category.aliases.join('・')}
-                  </Text>
-                )}
-                {(() => {
-                  const roles = [
-                    ...category.roles,
-                    ...category.subcategories.flatMap((sub) => sub.roles),
-                  ].filter((role, i, arr) => arr.indexOf(role) === i);
-                  return roles.length > 0 ? (
-                    <Group gap={4} mt={2}>
-                      {roles.map((role) => (
-                        <Badge key={role} size="xs" variant="light" color="indigo">
-                          {CATEGORY_ROLE_LABELS[role]}
-                        </Badge>
-                      ))}
-                    </Group>
-                  ) : null;
-                })()}
-              </div>
-            </Group>
-
-            <Group gap={2} wrap="nowrap">
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size={40}
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-                aria-label="上へ移動"
-              >
-                <IconChevronUp size={15} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size={40}
-                disabled={index === activeList.length - 1}
-                onClick={() => move(index, 1)}
-                aria-label="下へ移動"
-              >
-                <IconChevronDown size={15} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size={40}
-                onClick={() => handleEdit(category)}
-                aria-label="編集"
-              >
-                <IconPencil size={15} />
-              </ActionIcon>
-              <ActionIcon
-                variant="subtle"
-                color="red"
-                size={40}
-                onClick={() => handleDelete(category)}
-                aria-label="削除"
-              >
-                <IconTrash size={15} />
-              </ActionIcon>
-            </Group>
-          </Group>
-        ))}
+        {activeList.map((category, index) => {
+          const subcategories = category.subcategories.filter((sub) => !sub.archived);
+          const roles = Array.from(
+            new Set([...category.roles, ...category.subcategories.flatMap((sub) => sub.roles)])
+          );
+          return (
+            <SettingRow
+              key={category.id}
+              name={category.name}
+              color={isDark ? category.color.dark : category.color.light}
+              onEdit={() => handleEdit(category)}
+              actions={
+                <>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size={44}
+                    disabled={index === 0}
+                    onClick={() => move(index, -1)}
+                    aria-label={`${category.name}を上へ移動`}
+                  >
+                    <IconChevronUp size={16} />
+                  </ActionIcon>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size={44}
+                    disabled={index === activeList.length - 1}
+                    onClick={() => move(index, 1)}
+                    aria-label={`${category.name}を下へ移動`}
+                  >
+                    <IconChevronDown size={16} />
+                  </ActionIcon>
+                </>
+              }
+            >
+              {subcategories.length > 0 && (
+                <Text fz={13} c="dimmed" truncate>{subcategories.map((sub) => sub.name).join('・')}</Text>
+              )}
+              {category.aliases && category.aliases.length > 0 && (
+                <Text fz={13} c="dimmed" truncate>以前の名前: {category.aliases.join('・')}</Text>
+              )}
+              {roles.length > 0 && (
+                <Group gap={4} mt={2}>
+                  {roles.map((role) => (
+                    <Badge key={role} size="xs" variant="light" color="indigo">
+                      {CATEGORY_ROLE_LABELS[role]}
+                    </Badge>
+                  ))}
+                </Group>
+              )}
+            </SettingRow>
+          );
+        })}
       </Stack>
 
       {archivedList.length > 0 && (
@@ -351,6 +315,7 @@ export const CategorySection = () => {
         existingNames={existingNames}
         usedColors={[...expenseCategories, ...incomeCategories].map((c) => c.color)}
         onSave={handleSave}
+        onDelete={() => editingCategory && handleDelete(editingCategory)}
       />
     </Paper>
   );

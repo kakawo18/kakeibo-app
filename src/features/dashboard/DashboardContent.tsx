@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * ホームタブの中身 — 選択中の月を見る画面
  *
@@ -9,12 +11,10 @@
  * タブ・追加ボタン・認証ガードと、デスクトップの月の切り替えは (tabs)/layout.tsx と AppHeader が持つ。
  * 取引の一覧とカレンダーは履歴タブ (/history) にある。
  */
-'use client';
-
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Container, Grid, Paper, Stack, Text } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
+import { Container, Grid, Paper, Stack, Text } from '@mantine/core';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
@@ -23,11 +23,13 @@ import {
   useRecurringSummary,
 } from '@/features/recurring';
 import { PageControls } from '@/components/nav/PageControls';
+import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { VersionDisplay } from '@/components/ui/VersionDisplay';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
+import { formatYen } from '@/utils/money';
 import { recurringRecordId } from '@/domain/recurring';
 import { RecurringTransaction } from '@/types';
 import { useSelectedMonth } from '@/hooks/useSelectedMonth';
@@ -40,9 +42,9 @@ import { MonthTotalsCard } from './MonthTotalsCard';
 import { ExpenseBreakdownCard } from './ExpenseBreakdownCard';
 import { CategoryBars } from '@/components/charts/CategoryBars';
 import { StatLinksCard } from './StatLinksCard';
-import { CardRewardsDisplay } from './CardRewardsDisplay';
-import { InvestmentHistoryModal } from './InvestmentHistoryModal';
-import { SavingsRateDetailModal } from './SavingsRateDetailModal';
+import { CardRewardsModal } from './CardRewardsModal';
+import { InvestmentModal } from './InvestmentModal';
+import { SavingsRateModal } from './SavingsRateModal';
 
 // ============================================================
 // メインコンポーネント
@@ -58,9 +60,9 @@ export function DashboardContent() {
   const [investmentHistoryOpened, setInvestmentHistoryOpened] = useState(false);
   const [savingsRateDetailOpened, setSavingsRateDetailOpened] = useState(false);
 
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
   const router = useRouter();
-  const { selectedMonth, selectedYear, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const { selectedMonth, selectedYear, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const recurring = useRecurringSummary();
 
   // ------------------------------------------------------------
@@ -119,7 +121,7 @@ export function DashboardContent() {
   const openCategory = (name: string) =>
     router.push(`/history?${new URLSearchParams({ month: selectedMonth, category: name })}`);
 
-  const yearLabel = selectedYear === new Date().getFullYear() ? '今年' : `${selectedYear}年`;
+  const yearLabel = selectedYear === Number(getCurrentMonth().slice(0, 4)) ? '今年' : `${selectedYear}年`;
   const monthLabel =
     selectedMonth === getCurrentMonth() ? '今月' : `${Number(selectedMonth.split('-')[1])}月`;
 
@@ -133,7 +135,7 @@ export function DashboardContent() {
     {
       label: '投資',
       period: yearLabel,
-      value: `¥${savingsData.investment.toLocaleString()}`,
+      value: formatYen(savingsData.investment),
       onOpen: () => setInvestmentHistoryOpened(true),
     },
     // 読み込み中・失敗・未登録のときは出さない（設定タブで案内する）
@@ -142,7 +144,7 @@ export function DashboardContent() {
       : [{
           label: '定期取引',
           period: '毎月',
-          value: `¥${recurring.summary.total.toLocaleString()}`,
+          value: formatYen(recurring.summary.total),
           onOpen: () => router.push('/settings'),
         }]),
     {
@@ -196,7 +198,7 @@ export function DashboardContent() {
             <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
             {notice}
             <MonthTotalsCard
- month={selectedMonth}
+              month={selectedMonth}
               overview={overview}
               onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
             />
@@ -231,11 +233,7 @@ export function DashboardContent() {
 
       <PageControls>
         <MonthNav />
-        {selectedMonth !== getCurrentMonth() && (
-          <Button variant="subtle" h={44} px="sm" onClick={() => setMonth(getCurrentMonth())}>
-            今月に戻る
-          </Button>
-        )}
+        <BackToCurrentMonth />
       </PageControls>
 
       {/* ============================================================
@@ -255,21 +253,21 @@ export function DashboardContent() {
         onConfirm={handleConfirmRecurringTransaction}
       />
 
-      <CardRewardsDisplay
+      <CardRewardsModal
         transactions={transactions}
-        selectedMonth={selectedMonth}
+        month={selectedMonth}
         opened={cardRewardsOpened}
         onClose={() => setCardRewardsOpened(false)}
       />
 
-      <InvestmentHistoryModal
+      <InvestmentModal
         opened={investmentHistoryOpened}
         onClose={() => setInvestmentHistoryOpened(false)}
         transactions={transactions}
         year={selectedYear}
       />
 
-      <SavingsRateDetailModal
+      <SavingsRateModal
         opened={savingsRateDetailOpened}
         onClose={() => setSavingsRateDetailOpened(false)}
         transactions={transactions}

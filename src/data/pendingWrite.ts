@@ -14,7 +14,7 @@
 export type WriteResult = 'saved' | 'queued';
 
 /** オンラインでもこの時間サーバーから返事が無ければ送信待ちとして扱う（電波の弱い場所など） */
-export const SERVER_ACK_TIMEOUT_MS = 4000;
+const SERVER_ACK_TIMEOUT_MS = 4000;
 
 interface SettleOptions {
   /** 今オンラインか（テストで差し替えられるよう引数にする） */

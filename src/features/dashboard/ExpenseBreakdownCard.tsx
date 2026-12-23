@@ -3,8 +3,9 @@ import { Group, Paper, Text } from '@mantine/core';
 import { CategoryBars } from '@/components/charts/CategoryBars';
 import { CategoryAmount } from '@/domain/monthOverview';
 
+/** 列の幅が狭いので ¥ は付けない */
 const formatDiff = (diff: number) =>
-  diff === 0 ? '同じ' : `${diff > 0 ? '+' : '-'}${Math.abs(diff).toLocaleString()}`;
+  diff === 0 ? '同じ' : `${diff > 0 ? '+' : '−'}${Math.abs(diff).toLocaleString('ja-JP')}`;
 
 interface ExpenseBreakdownCardProps {
   categories: CategoryAmount[];

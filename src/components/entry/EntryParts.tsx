@@ -6,7 +6,8 @@
  * 見た目は globals.css の「取引の入力フォーム」。
  */
 import { useId } from 'react';
-import { ActionIcon, Button, Text, useComputedColorScheme } from '@mantine/core';
+import { ActionIcon, Button, Text } from '@mantine/core';
+import { useIsDark } from '@/hooks/useIsDark';
 import { IconX } from '@/components/icons';
 import { AppModal } from '@/components/ui/AppModal';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -127,7 +128,7 @@ interface CategoryGridProps {
 /** カテゴリのボタンの並び */
 export const CategoryGrid = ({ names, value, onChange, error }: CategoryGridProps) => {
   const { getColor } = useSettings();
-  const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
+  const isDark = useIsDark();
   return (
     <>
       {error && (

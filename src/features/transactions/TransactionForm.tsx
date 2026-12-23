@@ -26,7 +26,7 @@ import {
   withCurrent,
 } from '@/components/entry/EntryParts';
 import { parseAmountText } from '@/components/entry/amountInput';
-import { useMediaQuery } from '@mantine/hooks';
+import { useIsMobile } from '@/hooks/useIsMobile';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
@@ -40,6 +40,7 @@ import { suggestPaymentMethod } from '@/domain/paymentSuggestion';
 import { activeCategories } from '@/domain/categorySettings';
 import { validateAmount, validateDescription } from '@/utils/validation';
 import { notifySaved } from '@/contexts/writeResult';
+import { formatYen } from '@/utils/money';
 import { EntryDateRow } from './EntryDateRow';
 import { useDeleteTransaction } from './useDeleteTransaction';
 
@@ -145,8 +146,8 @@ const EntryForm = ({
       ? null
       : (editing ? '保存すると、' : amount ? '記録すると、' : '') +
         (remainingAfter < 0
-          ? `今月は予算を ¥${(-remainingAfter).toLocaleString()} ${editing || amount ? '超えます' : '超えています'}`
-          : `今月はあと ¥${remainingAfter.toLocaleString()}`);
+          ? `今月は予算を ${formatYen(-remainingAfter)} ${editing || amount ? '超えます' : '超えています'}`
+          : `今月はあと ${formatYen(remainingAfter)}`);
 
   const changeAmount = (update: (current: string) => string) => {
     setAmount(update);
@@ -336,7 +337,7 @@ const EntryForm = ({
 };
 
 export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClose, editingTransaction }) => {
-  const isMobile = useMediaQuery('(max-width: 768px)') ?? false;
+  const isMobile = useIsMobile();
 
   return (
     <EntryModal

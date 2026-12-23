@@ -1,10 +1,11 @@
 'use client';
 
-import { Group, Paper, Stack, Text } from '@mantine/core';
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { LineChart } from '@/components/charts/LineChart';
-import { getMonthName } from '@/utils/dateUtils';
+import { formatMonthSlash, getMonthName } from '@/utils/dateUtils';
+import { formatYen } from '@/utils/money';
+import { ReviewCard } from './ReviewCard';
 
 interface CumulativeInvestmentChartProps {
   data: { month: string; cumulative: number }[];
@@ -19,26 +20,14 @@ export const CumulativeInvestmentChart: React.FC<CumulativeInvestmentChartProps>
   const { selected, setPicked } = useChartSelection(data.length);
 
   if (data.length === 0) {
-    return (
-      <Paper className="ledger-card" p="lg">
-        <Text className="section-title" mb="md">累計投資額の推移</Text>
-        <Text ta="center" c="dimmed" py="xl" size="sm">データがありません</Text>
-      </Paper>
-    );
+    return <ReviewCard title="累計投資額の推移" />;
   }
 
-  const labels = data.map((entry) => getMonthName(entry.month).replace('年', '/').replace('月', ''));
-  const amount = `¥${data[selected].cumulative.toLocaleString()}`;
+  const labels = data.map((entry) => formatMonthSlash(entry.month));
+  const amount = formatYen(data[selected].cumulative);
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Stack gap={2}>
-          <Text className="section-title">累計投資額の推移</Text>
-          <Text size="xs" c="dimmed">投資した元本の積み上げ（時価ではありません）</Text>
-        </Stack>
-      </Group>
-
+    <ReviewCard title="累計投資額の推移" description="投資した元本の積み上げ（時価ではありません）">
       <ChartReadout title={getMonthName(data[selected].month)} items={[{ label: '累計', value: amount }]} />
       {/* 月ごとに連続した点を直線で結ぶ。投資しない月は横ばいになる（#118） */}
       <LineChart
@@ -50,6 +39,6 @@ export const CumulativeInvestmentChart: React.FC<CumulativeInvestmentChartProps>
         label="累計投資額の推移のグラフ"
         valueText={`${getMonthName(data[selected].month)} ${amount}`}
       />
-    </Paper>
+    </ReviewCard>
   );
 };

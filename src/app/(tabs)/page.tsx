@@ -8,21 +8,12 @@
  * DashboardContent は useSearchParams を使うため Suspense で包む。
  */
 import { Suspense } from 'react';
-import { Container, Loader, Stack, Text } from '@mantine/core';
+import { PageLoading } from '@/components/ui/PageLoading';
 import { DashboardContent } from '@/features/dashboard';
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <Container size="lg" py={80}>
-          <Stack align="center" gap="sm">
-            <Loader size="sm" color="indigo" />
-            <Text size="sm" c="dimmed">データを読み込み中...</Text>
-          </Stack>
-        </Container>
-      }
-    >
+    <Suspense fallback={<PageLoading />}>
       <DashboardContent />
     </Suspense>
   );

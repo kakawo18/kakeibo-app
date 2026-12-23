@@ -1,4 +1,63 @@
-@import "tailwindcss";
+/* ============================================================
+   ブラウザの既定の見た目を消す
+   @layer に入れて、Mantine の指定（レイヤーの外）が必ず勝つようにする
+   ============================================================ */
+@layer reset {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  html {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  ol, ul {
+    list-style: none;
+  }
+
+  img, svg {
+    display: block;
+    vertical-align: middle;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  ::placeholder {
+    opacity: 1;
+  }
+
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+}
 
 /* ============================================================
    デザイントークン — "Quiet Ledger" デザインシステム
@@ -64,9 +123,6 @@
   /* 影スケール: 静止カード / 浮遊要素 */
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.10);
-
-  --background: var(--app-page);
-  --foreground: var(--ink-1);
 }
 
 [data-mantine-color-scheme="dark"] {
@@ -100,9 +156,6 @@
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.30);
   --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
-
-  --background: var(--app-page);
-  --foreground: var(--ink-1);
 }
 
 @media (max-width: 768px) {
@@ -111,15 +164,11 @@
   }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-latin), var(--font-jp);
-}
-
 /* 基本スタイル */
 body {
   font-family: var(--font-latin), var(--font-jp), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background-color: var(--app-page);
   color: var(--ink-1);
   min-height: 100vh;
@@ -144,6 +193,8 @@ html:root[data-mantine-color-scheme="dark"] {
   --mantine-color-default-hover: var(--app-surface-2);
   --mantine-color-default-border: var(--hairline-strong);
   --mantine-color-input-bg: var(--app-surface);
+  /* 既定の色はほぼ白で、削除のボタンがほかのボタンと見分けられない */
+  --mantine-color-red-light-color: var(--expense);
   --mantine-color-input-border: var(--hairline-strong);
 }
 
@@ -178,22 +229,6 @@ html .mantine-Modal-header {
   border: 1px solid var(--hairline) !important;
   box-shadow: var(--shadow-card);
   border-radius: var(--radius-card);
-}
-
-/* クリック可能カード */
-.ledger-card-clickable {
-  cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.ledger-card-clickable:hover {
-  border-color: var(--hairline-strong) !important;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
-}
-
-[data-mantine-color-scheme="dark"] .ledger-card-clickable:hover {
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
 }
 
 /* スティッキーヘッダー
@@ -415,14 +450,6 @@ body:has([data-searching]) .page-heading {
 /* 金額など、縦に並べて桁をそろえる数字 */
 .tabular-nums {
   font-variant-numeric: tabular-nums;
-}
-
-/* 金額の通貨記号・符号: 数字より一段軽くして桁を主役にする */
-.amount-symbol {
-  font-size: 0.72em;
-  font-weight: 600;
-  margin-right: 0.06em;
-  opacity: 0.72;
 }
 
 /* 横に流れる絞り込みチップの列。画面の端まで流れるよう、余白の分だけ外へ広げる */
@@ -731,59 +758,8 @@ body:has([data-searching]) .page-heading {
   animation: chartSwap 0.22s ease;
 }
 
-/* ============================================================
-   アンダーライン式タブ（モバイルの内訳切替など）
-   カード上端にフラッシュさせ、スライドするインジケーターで選択を示す
-   ============================================================ */
-.underline-tabs {
-  position: relative;
-  display: flex;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.underline-tab {
-  flex: 1;
-  padding: 13px 0 11px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-3);
-  transition: color 0.18s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.underline-tab[aria-selected="true"] {
-  color: var(--ink-1);
-}
-
-.underline-tabs-indicator {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  height: 2px;
-  background: var(--accent);
-  border-radius: 999px;
-  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
-  pointer-events: none;
-}
-
-/* 収支の意味色 */
+/* 収入の金額 */
 .amount-income { color: var(--income); }
-.amount-expense { color: var(--expense); }
-
-/* アニメーション定義 */
-@keyframes slideInUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeInScale {
-  from { opacity: 0; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1); }
-}
 
 /* スムーズなスクロール */
 html {

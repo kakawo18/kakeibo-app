@@ -15,6 +15,7 @@
  */
 import { DocumentData, FieldValue, Timestamp, deleteField } from 'firebase/firestore';
 import { Transaction, TransactionInput, TransactionKind, TransactionType } from '@/types';
+import { trimmedOrUndefined } from '@/utils/text';
 
 /** 作成時に書き込む取引データ（userId・作成/更新日時は呼び出し側で足す） */
 export interface TransactionCreateData {
@@ -51,12 +52,6 @@ export type TransactionUpdateFields = Partial<
 };
 
 const toDate = (date: Date | string): Date => (date instanceof Date ? date : new Date(date));
-
-/** 前後の空白を除き、空なら undefined */
-const trimmedOrUndefined = (value: string | undefined): string | undefined => {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
-};
 
 export const toTransactionCreateFields = (input: TransactionInput): TransactionCreateFields => {
   const subcategory = trimmedOrUndefined(input.subcategory);

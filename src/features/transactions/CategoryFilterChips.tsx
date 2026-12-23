@@ -8,9 +8,16 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Transaction, TransactionKind } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
+import { TransactionRules } from '@/domain/transactionRules';
 
 /** null は絞り込みなし */
 export type TransactionFilter = { kind: TransactionKind } | { category: string } | null;
+
+/** 絞り込みに当てはまる取引か */
+export const matchesFilter = (transaction: Transaction, filter: TransactionFilter, rules: TransactionRules): boolean => {
+  if (!filter) return true;
+  return 'kind' in filter ? transaction.type === filter.kind : rules.chartKey(transaction) === filter.category;
+};
 
 interface CategoryFilterChipsProps {
   transactions: Transaction[];
