@@ -6,7 +6,7 @@
  * 絞り込みは CategoryFilterChips、行の描画は TransactionRow（カレンダーの日別内訳と共用）。
  */
 import { useMemo, useState } from 'react';
-import { Box, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { Box, Button, Group, Loader, Paper, Stack, Text } from '@mantine/core';
 import dayjs from 'dayjs';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -28,6 +28,8 @@ interface TransactionListProps {
    * 全期間の検索では数千件になりうるので、描画を軽くする。合計は全件で計算する
    */
   pageSize?: number;
+  /** まだ探している途中か。そろうまで合計は出さず、続きを探していることを示す（途中の額を全体と見せない） */
+  partial?: boolean;
   /** 検索語（正規化済み）。行のメモ・支払方法の一致した部分を強調する */
   highlightTerms?: string[];
 }
@@ -53,6 +55,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   emptyText = '取引がありません',
   showYear = false,
   pageSize,
+  partial = false,
   highlightTerms,
 }) => {
   const [visibleCount, setVisibleCount] = useState(pageSize ?? Infinity);
@@ -82,7 +85,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     return Array.from(groups, ([key, group]) => ({ key, ...group }));
   }, [filtered, visibleCount]);
 
-  if (filtered.length === 0) {
+  if (filtered.length === 0 && !partial) {
     return (
       <Paper className="ledger-card">
         <Text ta="center" c="dimmed" py="xl" px="md" fz={14}>{emptyText}</Text>
@@ -102,13 +105,19 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           {title && `${title} `}
           {filtered.length.toLocaleString()}件
         </Text>
+        {partial && (
+          <Group gap={6} role="status">
+            <Loader size={14} color="indigo" />
+            <Text fz={13} c="dimmed">古い取引も探しています…</Text>
+          </Group>
+        )}
         <Group gap="sm">
-          {income > 0 && (
+          {!partial && income > 0 && (
             <Text fz={14} c="dimmed">
               収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">¥{income.toLocaleString()}</Text>
             </Text>
           )}
-          {expense > 0 && (
+          {!partial && expense > 0 && (
             <Text fz={14} c="dimmed">
               {income > 0 ? '支出' : '合計'}{' '}
               <Text component="span" fz={15} fw={700} c="var(--ink-1)" className="tabular-nums">¥{expense.toLocaleString()}</Text>
