@@ -823,27 +823,35 @@ html .mantine-Modal-header {
   line-height: 0;
 }
 
-/* 額の棒。いちばん大きい額を基準にした長さで、前年があればその額に縦の印を重ねる */
-.amount-bar {
+/* 面積図のどの区画かを示す色の印。区画の無い行でも名前の位置がそろうよう、場所は空けておく */
+.amount-row > .amount-swatch {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* カテゴリ別の額の面積図。広さが額、色の濃さも額に合わせる（CategoryBreakdown） */
+.area-figure {
   position: relative;
-  height: 6px;
-  margin-top: 6px;
+  margin: 6px 0 10px;
 }
 
-.amount-bar-fill {
-  height: 100%;
-  min-width: 2px;
-}
-
-.amount-bar-mark {
+.area-tile {
   position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 12px;
-  margin-left: -1px;
-  background: var(--ink-1);
-  /* 棒と重なっても見分けられるよう、面の色で縁取る */
-  box-shadow: 0 0 0 1.5px var(--app-surface);
+  overflow: hidden;
+  color: var(--ink-1);
+}
+
+.area-tile-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+
+.area-tile-share {
+  font-weight: 700;
 }
 
 /* 日付ごとの帯。スマホでは画面の端まで伸ばす */

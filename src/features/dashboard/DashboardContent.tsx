@@ -39,7 +39,7 @@ import { useDashboardData } from './useDashboardData';
 import { BudgetPace } from './BudgetPace';
 import { MonthTotals } from './MonthTotals';
 import { ExpenseBreakdown } from './ExpenseBreakdown';
-import { CategoryBars } from '@/components/charts/CategoryBars';
+import { CategoryBreakdown } from '@/components/charts/CategoryBreakdown';
 import { StatLinks } from './StatLinks';
 import { CardRewardsModal } from './CardRewardsModal';
 import { InvestmentModal } from './InvestmentModal';
@@ -219,7 +219,7 @@ export function DashboardContent() {
           各種モーダル
           ============================================================ */}
       <DetailModal opened={incomeOpened} onClose={() => setIncomeOpened(false)} title={`${monthLabel}の収入の内訳`}>
-        <CategoryBars items={incomeChartData.map(({ name, value }) => ({ name, amount: value }))} />
+        <CategoryBreakdown items={incomeChartData.map(({ name, value }) => ({ name, amount: value }))} />
       </DetailModal>
 
       <RecurringTransactionConfirm

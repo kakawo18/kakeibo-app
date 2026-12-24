@@ -31,7 +31,7 @@ src/
 │   ├── import-export/  # データの書き出しと読み込み（DataTransferModal: まるごとバックアップ・CSV）
 │   └── claude-connect/ # Claude 連携の同意画面
 ├── components/         # 共通 UI（特定の機能に依存しない）
-│   ├── charts/         # 自前の SVG のグラフ（ColumnChart・LineChart・ChartReadout）と CategoryBars（カテゴリ別の額・差・横棒）
+│   ├── charts/         # 自前の SVG のグラフ（ColumnChart・LineChart・ChartReadout）と CategoryBreakdown（カテゴリ別の面積図と、額・差の行。区画と文字の大きさの計算は treemap.ts）
 │   ├── entry/          # 金額を入れるフォームの部品（金額・テンキー・カテゴリ・項目の行）。取引と定期取引で共用
 │   ├── nav/            # タブ定義・タブバー・共通ヘッダー・「⋮」メニュー
 │   ├── ui/             # Section（見出しと中身）, HelpTip（「?」の説明）, DeleteAction（その場で確かめる削除）, MonthNav, AppModal, DetailModal, lazyModal, MessageScreen（中身を出せないときの画面）, PageLoading, SwipeArea, SyncStatusBanner, VersionDisplay, pressable
@@ -78,7 +78,7 @@ app ─→ features ─→ components（共通 UI）
 - `src/domain/`: 会計の計算（役割による判定・月次/年次の集計・カード還元・額面の推定・カテゴリの改名とアーカイブ）。React・Next・Firebase・Mantine にも、画面・Context・データアクセスにも依存しない。取引・設定・対象期間・基準日はすべて引数で受け取る。ESLint の `no-restricted-imports` で検査している
 - `src/data/`: Firestore の読み書きと保存形式・CSV の変換。domain を使ってよい（CSV の取り込みで取引タイプを導出するなど）
 - `src/contexts/`: ユーザーごとの状態と購読の開始・解除。data と domain を使う
-- 表示の都合（色・書式）は画面側。例えば内訳の棒の色は `calculateCategoryChartData` では付けず、`CategoryBars` がテーマに合わせて付ける
+- 表示の都合（色・書式）は画面側。例えば内訳の色は `calculateCategoryChartData` では付けず、`CategoryBreakdown` がテーマに合わせて付ける
 - 月の収支は `MonthlyData.net`（収入 − 支出）、年間振り返りの「手元に残った額」は `remaining`（収入 − 支出 − 投資）。どちらも口座残高ではない（以前はどちらも `balance` という名前だった）
 
 ユーザー操作 → コンポーネント → Context（の mutation メソッド）→ Repository（`src/data/*Repository.ts`）→ Firestore → リアルタイムリスナー → Context 更新 → 再レンダリング。
@@ -149,12 +149,13 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 
 - **囲まない**: カードは作らない。まとまりは `Section` の見出しと余白で示し、行はヘアラインで分ける。面を使うのは、日付の帯（`--app-surface-2`）・ボタン（`--key`）・浮いているもの（モーダル・候補の一覧）だけ。グラデーション・グラスモーフィズム・飾りのアイコン・色付きの左枠・バッジ・KPI のタイルは使わない。
 - **書かない**: 無くても操作できる説明は画面に出さず、`HelpTip`（見出しの横の「?」）に入れるか消す。同じ事実を1画面に2回書かない。入力欄の名前はラベル1つにする。項目は「、」か括弧でつなぎ、`·` `|` `/` は使わない。
-- **色は意味のある所だけ**: カテゴリの色（四角い印と棒）、収入（`--income`）、赤字とエラーと削除（`--expense`）、カレンダーの曜日。主の操作と選択は墨（`--accent`）で、ダークでは白に替わる。
+- **色は意味のある所だけ**: カテゴリの色（四角い印と面積図）、収入（`--income`）、赤字とエラーと削除（`--expense`）、カレンダーの曜日。主の操作と選択は墨（`--accent`）で、ダークでは白に替わる。
 - **ボタンは3段階**: 墨の塗り（1画面に1つ）、淡い面（`variant="default"`）、文字だけ（`subtle`）。塗り方は `ThemeProvider.tsx` の `inkVariants`。文は「変更を保存」のように、することを書く。
 - **選んでも動かさない**: 選択は枠か下線で示し、文字の太さや幅を変えない。
 - **グラフ**: 点は四角、棒と線の端は直角。値は `ChartReadout` に列をそろえて出す。
+- **カテゴリ別の内訳は面積図**（`CategoryBreakdown`）: 減らせそうな大きい支出が先に目に入るよう、広さと色の濃さを額に合わせる。横棒は使わない。文字は区画に合わせて小さくし（10px まで）、入らない区画には出さない。額と差は下の行に出し、区画には書かない。
 - **削除はその場で確かめる**（`DeleteAction`）。モーダルの上に確認のモーダルを重ねない。
-- **よく使うクラス**: `.section-head` / `.section-title`（`Section` が使う）、`.amount-row`（名前・額・差・「〉」の列をそろえた行）、`.amount-bar`、`.day-head`（日付の帯）、`.ledger-table`（横に長い表は `data-wide`）、`.ledger-row`（押せる行）。
+- **よく使うクラス**: `.section-head` / `.section-title`（`Section` が使う）、`.amount-row`（名前・額・差・「〉」の列をそろえた行）、`.area-figure` / `.area-tile`（面積図）、`.day-head`（日付の帯）、`.ledger-table`（横に長い表は `data-wide`）、`.ledger-row`（押せる行）。
 - デザイントークンは `globals.css` の CSS 変数。ライト/ダーク両対応で、Mantine の側の色もここから取る。
 - `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
 - `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなり、画面が固まることがある（@mantine/core 8.1.1）。画面の側で `comboboxProps` を渡すとテーマの指定は丸ごと置き換わるので、`keepMounted: false` も一緒に書く。
