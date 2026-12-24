@@ -1,4 +1,21 @@
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, signUp } from './fixtures';
+
+/** 指で from を押さえたまま下へ引く */
+const dragDown = async (page: Page, from: Locator, distance: number) => {
+  // 出てくる動きが終わって、位置が決まってから触る
+  await from.click({ trial: true });
+  const box = (await from.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 8; step++) {
+    await page.waitForTimeout(30);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (distance * step) / 8 }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
 
 /**
  * 取引の追加・編集・削除
@@ -142,27 +159,52 @@ test('スマホのシートは下へ引いて閉じられる', async ({ page, ac
   const sheet = page.getByRole('dialog', { name: 'データの書き出しと読み込み' });
   await expect(sheet).toBeVisible();
 
-  const cdp = await page.context().newCDPSession(page);
-  const drag = async (distance: number) => {
-    // 出てくる動きが終わって、位置が決まってから触る
-    const title = sheet.getByRole('heading', { name: 'データの書き出しと読み込み' });
-    await title.click({ trial: true });
-    const box = (await title.boundingBox())!;
-    const x = box.x + box.width / 2;
-    const y = box.y + box.height / 2;
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    for (let step = 1; step <= 8; step++) {
-      await page.waitForTimeout(30);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (distance * step) / 8 }] });
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-
+  const title = sheet.getByRole('heading', { name: 'データの書き出しと読み込み' });
   // 少し引いただけなら元に戻る
-  await drag(20);
+  await dragDown(page, title, 20);
   await page.waitForTimeout(500);
   await expect(sheet).toBeVisible();
 
-  await drag(200);
+  await dragDown(page, title, 200);
   await expect(sheet).toBeHidden();
+});
+
+test('支出の内訳を押すと、画面を移らずに取引を見て直せる', async ({ page, account, isMobile }) => {
+  await signUp(page, account);
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('金額', { exact: true }).fill('3210');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+
+  const home = page.url();
+  await page.getByRole('button', { name: '食費 ¥3,210。取引を見る' }).click();
+  const sheet = page.getByRole('dialog', { name: '食費', exact: true });
+  const row = sheet.getByRole('button', { name: '食費 -3,210円を編集' });
+  await expect(row).toBeVisible();
+  expect(page.url()).toBe(home);
+
+  // 編集のあいだはシートを引っ込め、保存するとシートに戻る
+  await row.click();
+  const editForm = page.getByRole('dialog', { name: '取引を編集' });
+  await expect(editForm).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await editForm.getByLabel('金額', { exact: true }).fill('4000');
+  await editForm.getByRole('button', { name: '変更を保存' }).click();
+  await expect(editForm).toBeHidden();
+  const edited = sheet.getByRole('button', { name: '食費 -4,000円を編集' });
+  await expect(edited).toBeVisible();
+
+  if (isMobile) {
+    // 上に元の画面が見えていて、一覧の上からでも下へ払えば閉じる
+    await edited.click({ trial: true });
+    expect((await sheet.boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height * 0.4);
+    await dragDown(page, edited, 90);
+  } else {
+    await sheet.getByRole('button', { name: '閉じる' }).click();
+  }
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('button', { name: '食費 ¥4,000。取引を見る' })).toBeVisible();
+  expect(page.url()).toBe(home);
 });

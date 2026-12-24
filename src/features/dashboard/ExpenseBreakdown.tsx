@@ -1,4 +1,4 @@
-/** 支出の内訳。カテゴリごとの額と前月との差。押すと、その月のそのカテゴリの取引を開く */
+/** 支出の内訳。カテゴリごとの額と前月との差。押すと、その月のそのカテゴリの取引を下に出す */
 import { Text } from '@mantine/core';
 import { CategoryBreakdown } from '@/components/charts/CategoryBreakdown';
 import { Section } from '@/components/ui/Section';

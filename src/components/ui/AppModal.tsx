@@ -10,11 +10,13 @@ import { useEffect, useRef } from 'react';
 import { Modal, ModalProps, VisuallyHidden } from '@mantine/core';
 import { useIsMobile } from '@/hooks/useIsMobile';
 
-/** これより速く払ったら（px/ms）、短い距離でも閉じる */
-const FLICK_SPEED = 0.5;
+/** 離す直前にこれより速く動いていたら（px/ms）、短い距離でも閉じる */
+const FLICK_SPEED = 0.3;
 const FLICK_MIN_DISTANCE = 24;
+/** 離す直前の速さを測る時間 */
+const FLICK_WINDOW_MS = 100;
 /** ゆっくり引いたときに閉じる距離 */
-const CLOSE_DISTANCE = 120;
+const CLOSE_DISTANCE = 80;
 const SETTLE_MS = 220;
 const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -46,15 +48,22 @@ const SheetDrag = ({ opened, onClose }: { opened: boolean; onClose: () => void }
     const overlay = sheet?.closest('.mantine-Modal-root')?.querySelector<HTMLElement>('.mantine-Modal-overlay');
     if (!sheet || !mover) return;
 
-    let start: { x: number; y: number; time: number } | null = null;
+    let start: { x: number; y: number } | null = null;
+    // 直近 FLICK_WINDOW_MS の指の位置
+    let recent: { distance: number; time: number }[] = [];
     let distance = 0;
     let dragging = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const move = (y: number, animate: boolean) => {
-      mover.style.transition = animate ? `transform ${SETTLE_MS}ms ${EASING}` : 'none';
-      mover.style.transform = y === 0 ? '' : `translateY(${y}px)`;
-      if (overlay) overlay.style.opacity = y === 0 ? '' : String(Math.max(0, 1 - y / sheet.offsetHeight));
+    const move = (y: number) => {
+      mover.style.transition = 'none';
+      mover.style.transform = `translateY(${y}px)`;
+      if (overlay) overlay.style.opacity = String(Math.max(0, 1 - y / sheet.offsetHeight));
+    };
+    const moveBack = () => {
+      mover.style.transition = `transform ${SETTLE_MS}ms ${EASING}`;
+      mover.style.transform = '';
+      if (overlay) overlay.style.opacity = '';
     };
 
     const handleStart = (event: TouchEvent) => {
@@ -66,7 +75,8 @@ const SheetDrag = ({ opened, onClose }: { opened: boolean; onClose: () => void }
         return;
       }
       const { clientX: x, clientY: y } = event.touches[0];
-      start = { x, y, time: event.timeStamp };
+      start = { x, y };
+      recent = [{ distance: 0, time: event.timeStamp }];
       distance = 0;
       dragging = false;
     };
@@ -86,29 +96,32 @@ const SheetDrag = ({ opened, onClose }: { opened: boolean; onClose: () => void }
       }
       if (event.cancelable) event.preventDefault();
       distance = Math.max(0, dy);
-      move(distance, false);
+      recent.push({ distance, time: event.timeStamp });
+      recent = recent.filter(({ time }) => event.timeStamp - time <= FLICK_WINDOW_MS);
+      move(distance);
     };
 
     const handleEnd = (event: TouchEvent) => {
       if (!start || !dragging) return;
-      const speed = distance / Math.max(1, event.timeStamp - start.time);
+      // 止めてから離したときは、直近の動きが残らないので速さは0になる
+      const from = recent.find(({ time }) => event.timeStamp - time <= FLICK_WINDOW_MS);
+      const speed = from ? (distance - from.distance) / Math.max(1, event.timeStamp - from.time) : 0;
       start = null;
       dragging = false;
       const closes =
         event.type === 'touchend' &&
-        (distance > CLOSE_DISTANCE || (speed > FLICK_SPEED && distance > FLICK_MIN_DISTANCE));
+        // 上へ戻しながら離したときは、やめたとみなす
+        ((distance > CLOSE_DISTANCE && speed >= 0) || (speed > FLICK_SPEED && distance > FLICK_MIN_DISTANCE));
       if (!closes) {
-        move(0, true);
+        moveBack();
         return;
       }
-      move(sheet.offsetHeight, true);
+      // 指を離した位置から、閉じる動き（transitionProps）で下へ抜ける
+      latest.current.onClose();
+      // 処理中などで閉じなかったときは、元の位置へ戻す
       timer = setTimeout(() => {
-        latest.current.onClose();
-        // 処理中などで閉じなかったときは、元の位置へ戻す
-        timer = setTimeout(() => {
-          if (latest.current.opened) move(0, true);
-        }, 50);
-      }, SETTLE_MS);
+        if (latest.current.opened) moveBack();
+      }, 50);
     };
 
     sheet.addEventListener('touchstart', handleStart, { passive: true });
@@ -135,7 +148,7 @@ export const AppModal = ({ children, ...props }: ModalProps) => {
   // 見えない題名を置いて、ダイアログそのものに名前を付ける
   const { 'aria-label': label, ...rest } = props;
   // スマホでは下に「閉じる」「キャンセル」があるので、右上の×は出さない
-  const shared = { withCloseButton: !isMobile, closeButtonProps: { 'aria-label': '閉じる' }, ...rest };
+  const shared = { withCloseButton: !isMobile, closeButtonProps: { 'aria-label': '閉じる', ...(isMobile && { size: 44, iconSize: 22 }) }, ...rest };
   const content = (
     <>
       {label && !props.title && (

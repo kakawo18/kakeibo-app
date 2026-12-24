@@ -46,7 +46,7 @@ export const CategoryFilterChips = ({ transactions, value, onChange, wrap = fals
   const selectedCategory = value && 'category' in value ? value.category : null;
   const selectedKind = value && 'kind' in value ? value.kind : null;
 
-  // ホームの内訳から開いたときなど、選ばれているチップが画面の外にあれば見える所まで送る
+  // 絞り込んだまま開き直したときなど、選ばれているチップが画面の外にあれば見える所まで送る
   useEffect(() => {
     const row = rowRef.current;
     const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');

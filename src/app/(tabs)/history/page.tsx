@@ -79,7 +79,7 @@ function HistoryContent() {
   // 表示の種類は URL に持つ。切り替えはモバイルは下の PageControls、デスクトップは共通ヘッダー（AppHeader）にある
   const searchParams = useSearchParams();
   const isCalendar = searchParams.get('view') === 'calendar';
-  // 絞り込みも URL に持つ（ホームの内訳からは ?category= を付けて開く）
+  // 絞り込みも URL に持つ（?category= / ?kind=）
   const filter = readFilter(searchParams);
   const [formOpened, setFormOpened] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
