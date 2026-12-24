@@ -45,9 +45,9 @@ export const CsvSection = ({ historyReady, historyComplete, onDone }: CsvSection
       historyComplete
         ? { message: `取引${transactions.length.toLocaleString()}件を CSV に書き出しました`, color: 'green' }
         : {
-            // オフラインで端末に保存済みの分だけを書き出したとき。全件そろっている保証が無い
+            // サーバーに確かめられず、端末に保存済みの分だけを書き出したとき。全件そろっている保証が無い
             title: '一部だけの可能性があります',
-            message: 'オフラインのため、この端末に保存されている分だけを書き出しました。通信できる状態で書き出し直すと全件になります',
+            message: '通信できないため、この端末に保存されている分だけを書き出しました。通信できる状態で書き出し直すと全件になります',
             color: 'yellow',
           }
     );

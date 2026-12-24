@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tx } from '@/test/fixtures';
 import {
+  historyStatusOf,
   mergeTransactionRanges,
   monthNeedsHistory,
   recentWindowStart,
@@ -57,5 +58,29 @@ describe('monthNeedsHistory / yearNeedsHistory', () => {
     expect(yearNeedsHistory(2026, recentFrom)).toBe(false);
     expect(yearNeedsHistory(2026, new Date(2025, 0, 1))).toBe(false);
     expect(yearNeedsHistory(2025, new Date(2025, 0, 1))).toBe(false);
+  });
+});
+
+describe('historyStatusOf', () => {
+  const state = { requested: true, received: true, confirmed: false, online: true, waited: false };
+
+  it('頼まれるまでは読まず、届くまでは読み込み中', () => {
+    expect(historyStatusOf({ ...state, requested: false })).toBe('idle');
+    expect(historyStatusOf({ ...state, received: false })).toBe('loading');
+    expect(historyStatusOf({ ...state, received: false, online: false, waited: true })).toBe('loading');
+  });
+
+  it('端末に保存済みの分だけが先に届いても、読み込み済みにしない', () => {
+    expect(historyStatusOf(state)).toBe('loading');
+  });
+
+  it('待っても届かないときとオフラインのときは、一部だけとして出す', () => {
+    expect(historyStatusOf({ ...state, waited: true })).toBe('partial');
+    expect(historyStatusOf({ ...state, online: false })).toBe('partial');
+  });
+
+  it('欠けていないと分かったら、通信が切れていても読み込み済み', () => {
+    expect(historyStatusOf({ ...state, confirmed: true })).toBe('loaded');
+    expect(historyStatusOf({ ...state, confirmed: true, online: false, waited: true })).toBe('loaded');
   });
 });

@@ -64,6 +64,11 @@ export function DashboardContent() {
   const { selectedMonth, selectedYear, goPreviousMonth, goNextMonth } = useSelectedMonth();
   const recurring = useRecurringSummary();
 
+  // 直近13か月より前の月・年を見るときは過去の取引を読み、そろうまで金額を出さない（#125）
+  const history = useHistoryFor(
+    monthNeedsHistory(selectedMonth, recentFrom) || yearNeedsHistory(selectedYear, recentFrom)
+  );
+
   // ------------------------------------------------------------
   // データ計算
   // ------------------------------------------------------------
@@ -77,12 +82,7 @@ export function DashboardContent() {
     savingsData,
     monthlyCardPoints,
     displayRecurringTransactions,
-  } = useDashboardData(selectedMonth, selectedYear);
-
-  // 直近13か月より前の月・年を見るときは過去の取引を読み、そろうまで金額を出さない（#125）
-  const history = useHistoryFor(
-    monthNeedsHistory(selectedMonth, recentFrom) || yearNeedsHistory(selectedYear, recentFrom)
-  );
+  } = useDashboardData(selectedMonth, selectedYear, !history.partial);
 
   // ------------------------------------------------------------
   // ハンドラー
@@ -206,7 +206,7 @@ export function DashboardContent() {
       <SwipeArea enabled={isMobile} onPrevious={goPreviousMonth} onNext={goNextMonth}>
         <Stack gap="md">
           {renderContent()}
-          <HistoryPartialNotice complete={history.complete} />
+          <HistoryPartialNotice partial={history.partial} />
         </Stack>
       </SwipeArea>
 

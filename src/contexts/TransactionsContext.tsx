@@ -26,6 +26,7 @@ import {
   useCallback,
   ReactNode,
 } from 'react';
+import { useNetwork } from '@mantine/hooks';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 import { Transaction, TransactionInput } from '@/types';
@@ -36,18 +37,16 @@ import {
   updateTransaction as updateTransactionDoc,
 } from '@/data/transactionRepository';
 import { writeTransactionsInBatches } from '@/data/transactionImport';
-import { mergeTransactionRanges, recentWindowStart } from '@/data/transactionWindow';
+import {
+  HISTORY_WAIT_MS,
+  HistoryStatus,
+  historyStatusOf,
+  mergeTransactionRanges,
+  recentWindowStart,
+} from '@/data/transactionWindow';
 import { WriteResult } from '@/data/pendingWrite';
-import { readTransactionsSnapshot, saveStartupSnapshot } from '@/data/startupSnapshot';
+import { readSyncedHistoryCount, readTransactionsSnapshot, saveStartupSnapshot } from '@/data/startupSnapshot';
 import { settle } from '@/contexts/writeResult';
-
-/**
- * 過去（直近13か月より前）の取引の読み込み状態
- * - idle: まだ読んでいない（ensureHistory() を呼ぶと読み始める）
- * - loading: 読み込み中
- * - loaded: 読み込み済み（以後は変更も反映される）
- */
-export type HistoryStatus = 'idle' | 'loading' | 'loaded';
 
 interface TransactionsContextType {
   /** 読み込み済みの取引（日付の新しい順）。過去の分が未読なら直近の分だけ */
@@ -55,15 +54,15 @@ interface TransactionsContextType {
   loading: boolean;
   /** 起動の控えを出していて、購読の結果がまだ届いていない */
   provisional: boolean;
-  /** 直近の購読の開始日時。これより前の取引は historyStatus が loaded のときだけ含まれる */
+  /** 直近の購読の開始日時。これより前の取引がそろっているのは historyStatus が loaded のときだけ */
   recentFrom: Date;
+  /** 過去（直近より前）の取引の読み込み状態。idle なら ensureHistory() を呼ぶと読み始める */
   historyStatus: HistoryStatus;
   /**
-   * 過去の取引がサーバーで確認済みか
+   * 過去の取引が、いまサーバーと同期できているか
    *
-   * loaded でも、オフラインで端末キャッシュから出しているだけのときは false
-   * （キャッシュに無い分は欠けている可能性がある）。欠けていると困る判断
-   * （カテゴリを削除してよいか・CSV を全件書き出せたか）はこちらを見る
+   * loaded でも、そのあと通信が切れたら false（ほかの端末での変更が届いていない可能性がある）。
+   * 最新でないと困る判断（カテゴリを削除してよいか・CSV を全件書き出せたか）はこちらを見る
    */
   historyComplete: boolean;
   /** 過去の取引の購読を始める（すでに始めていれば何もしない） */
@@ -111,6 +110,12 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
   // 過去の取引を読むよう頼まれたユーザー。起動時には読まず、必要な画面が ensureHistory() で頼む
   const [historyRequestedBy, setHistoryRequestedBy] = useState<string | null>(null);
   const historyRequested = Boolean(user) && historyRequestedBy === user?.uid;
+  // 過去の取引が欠けていないと分かったユーザー（そのあと通信が切れても取り消さない）
+  const [historyConfirmedFor, setHistoryConfirmedFor] = useState<string | null>(null);
+  const historyConfirmed = Boolean(user) && historyConfirmedFor === user?.uid;
+  // サーバーの返事を待つのをやめたユーザー（端末に保存済みの分だけでも出す）
+  const [historyWaitedBy, setHistoryWaitedBy] = useState<string | null>(null);
+  const { online } = useNetwork();
 
   // 購読と保存形式の変換は data/transactionRepository.ts。ここは状態の配布と購読の開始・解除だけ（#122）
   useEffect(() => {
@@ -136,11 +141,16 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!user || !historyRequested) return;
     const uid = user.uid;
+    // 前にこの端末で同期し終えた件数がそろっていれば、サーバーの返事を待たずに出せる
+    const syncedCount = readSyncedHistoryCount(uid, recentFrom);
     return subscribeTransactions(
       db,
       uid,
       {
-        onChange: (transactions) => setOlderReceived({ uid, transactions }),
+        onChange: (transactions) => {
+          setOlderReceived({ uid, transactions });
+          if (syncedCount !== null && transactions.length >= syncedCount) setHistoryConfirmedFor(uid);
+        },
         onError: (error) => {
           console.error('Error listening to older transactions:', error);
           setFailure({ uid, attempt, error });
@@ -148,13 +158,21 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
       },
       {
         before: recentFrom,
-        onSyncState: (fromCache) =>
+        onSyncState: (fromCache) => {
           setOlderSync((prev) =>
             prev?.uid === uid && prev.fromCache === fromCache ? prev : { uid, fromCache }
-          ),
+          );
+          if (!fromCache) setHistoryConfirmedFor(uid);
+        },
       }
     );
   }, [user, attempt, recentFrom, historyRequested]);
+
+  useEffect(() => {
+    if (!user || !historyRequested || historyConfirmed) return;
+    const timer = setTimeout(() => setHistoryWaitedBy(user.uid), HISTORY_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [user, historyRequested, historyConfirmed]);
 
   const received = user && recentReceived?.uid === user.uid ? recentReceived.transactions : null;
   const snapshot = useMemo(
@@ -171,14 +189,23 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
     () => (recent ? mergeTransactionRanges(recent, older ?? NO_TRANSACTIONS) : NO_TRANSACTIONS),
     [recent, older]
   );
-  const historyStatus: HistoryStatus = !historyRequested ? 'idle' : older ? 'loaded' : 'loading';
-  const historyComplete =
-    historyStatus === 'loaded' &&
-    !provisional &&
-    olderSync?.uid === user?.uid &&
-    olderSync?.fromCache === false;
+  const historyStatus = historyStatusOf({
+    requested: historyRequested,
+    received: older !== null,
+    confirmed: historyConfirmed,
+    online,
+    waited: historyWaitedBy === user?.uid,
+  });
+  const olderSynced = olderSync?.uid === user?.uid && olderSync?.fromCache === false;
+  const historyComplete = historyStatus === 'loaded' && !provisional && olderSynced;
   // ログイン中で、直近の取引もエラーもまだ届いていないあいだが読み込み中（過去の分は待たない）
   const loading = Boolean(user) && !error && !recent;
+
+  useEffect(() => {
+    if (user && older && olderSynced) {
+      saveStartupSnapshot('history', user.uid, { before: recentFrom, count: older.length });
+    }
+  }, [user, older, olderSynced, recentFrom]);
 
   const ensureHistory = useCallback(() => {
     if (user) setHistoryRequestedBy(user.uid);

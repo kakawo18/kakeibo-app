@@ -192,7 +192,7 @@ function HistoryContent() {
           検索中は月の切り替えが意味を持たないので止める */}
       <SwipeArea enabled={isMobile && !searching} onPrevious={goPreviousMonth} onNext={goNextMonth}>
         <Stack gap="md">
-          <HistoryPartialNotice complete={history.complete} />
+          <HistoryPartialNotice partial={history.partial} />
 
           {!history.ready && !searching ? (
             <HistoryLoading />
@@ -203,7 +203,7 @@ function HistoryContent() {
               transactions={searchResults}
               onEditTransaction={handleEditTransaction}
               filter={activeFilter}
-              title={history.ready ? '検索結果（全期間）' : '検索結果（直近13か月）'}
+              title={!history.ready ? '検索結果（直近13か月）' : history.partial ? '検索結果' : '検索結果（全期間）'}
               partial={!history.ready}
               emptyText={`「${debouncedQuery}」に一致する取引はありません`}
               showYear

@@ -191,3 +191,11 @@ export const calculateMonthOverview = (
     })).sort((a, b) => Number(a.outsideBudget) - Number(b.outsideBudget) || b.amount - a.amount),
   };
 };
+
+/** 前月との差を除く。前月の取引がそろっていないときは、差が実際と違う額になるため */
+export const withoutComparison = (overview: MonthOverview): MonthOverview => ({
+  ...overview,
+  diff: null,
+  comparedUntilDay: null,
+  categories: overview.categories.map((category) => ({ ...category, diff: null })),
+});

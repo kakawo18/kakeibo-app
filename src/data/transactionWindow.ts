@@ -44,3 +44,37 @@ export const monthNeedsHistory = (month: string, recentFrom: Date): boolean =>
 /** その年（1〜12月）を集計するのに過去の取引が要るか */
 export const yearNeedsHistory = (year: number, recentFrom: Date): boolean =>
   new Date(year, 0, 1).getTime() < recentFrom.getTime();
+
+/**
+ * 過去の取引の読み込み状態
+ *
+ * partial は、サーバーに確かめられず端末に保存済みの分だけの状態。欠けている分があり得るので、
+ * 表示するときは注記を添え、期間どうしの差のように欠けると間違う値は出さない
+ */
+export type HistoryStatus = 'idle' | 'loading' | 'partial' | 'loaded';
+
+/** サーバーの返事を待つ時間。これを過ぎたら、端末に保存済みの分だけでも出す */
+export const HISTORY_WAIT_MS = 8000;
+
+/**
+ * 過去の取引をどう扱うか
+ *
+ * 購読は、サーバーの返事より先に端末に保存済みの分だけ（0件のこともある）を届ける。
+ * それだけで「読み込み済み」とすると、欠けた分を0円とみなした金額が出てしまう。
+ */
+export const historyStatusOf = ({ requested, received, confirmed, online, waited }: {
+  /** 読むよう頼まれたか */
+  requested: boolean;
+  /** 端末に保存済みの分だけでも届いたか */
+  received: boolean;
+  /** 欠けていないと分かったか（サーバーと同期できた、または前に同期し終えた件数が端末にそろっている） */
+  confirmed: boolean;
+  online: boolean;
+  /** HISTORY_WAIT_MS を過ぎたか */
+  waited: boolean;
+}): HistoryStatus => {
+  if (!requested) return 'idle';
+  if (!received) return 'loading';
+  if (confirmed) return 'loaded';
+  return !online || waited ? 'partial' : 'loading';
+};
