@@ -19,6 +19,7 @@ E2E テスト（`.github/workflows/e2e.yml`）は、PR に `e2e` ラベルを付
 | ファイル | 流れ |
 |---|---|
 | `e2e/auth.spec.ts` | 新規登録 → ログアウト → 再ログイン / パスワード違いでログインできない / 入力を始めたら、メールアドレスの欄へフォーカスを移さない |
+| `e2e/history.spec.ts` | 過去の取引がそろうまで、振り返りで前の年との差を出さない（データの通信だけを止めて確かめる） |
 | `e2e/loading.spec.ts` | 書体を先読みしすぎていない（先読みの指定が10件以内） |
 | `e2e/recurring.spec.ts` | 定期取引を登録（実行日が無ければ止まる） → 編集 → 止めると毎月の合計から外れる → 削除（やめれば消えない） |
 | `e2e/settings.spec.ts` | カテゴリとサブカテゴリを追加（誤りがあれば止まる） → 繰り返し開いても固まらない → 編集画面から削除 |
@@ -71,6 +72,7 @@ E2E テスト（`.github/workflows/e2e.yml`）は、PR に `e2e` ラベルを付
 | 月間予算との比較 | 共通の除外に加えて「予算の外」の役割の取引も外す。今月は今日までの取引だけ数える。ホームの支出ペースと Claude 連携で同じ関数を使う | `docs/claude-connector/仕様書.md` 6.4 | `budget.test.ts` |
 | 今月あと使えるお金 | 残り = 予算 − 今日までの対象の支出。1日あたりは今日を含む残り日数で割って切り捨て。超えたら残りは負で1日あたりは出さない。過去の月は月末まで | 機能仕様書 §5 | `monthOverview.test.ts` calculateMonthPace |
 | 前月との差 | 今月の途中は前月の同じ日までと比べ、月末日と過ぎた月は1か月分どうし。前月の記録が無いとき・先の月は出さない。「予算の外」の役割の支出は後ろに分ける | 機能仕様書 §6 | `monthOverview.test.ts` calculateMonthOverview |
+| 過去の取引がそろっていないとき | 額は端末に保存済みの分だけを注記付きで出し、前月・前の年との差は出さない（欠けた分を0円とみなした差になるため） | `docs/基本仕様書.md` 8.4 | `monthOverview.test.ts` withoutComparison、`transactionWindow.test.ts` historyStatusOf、`e2e/history.spec.ts` |
 | 記録したあとの残り | 予算の対象になる、今月の今日までの支出だけ残りから引く。収入・投資・予算の外・ほかの日付では出さない | 機能仕様書 §2.2 | `monthOverview.test.ts` calculateRemainingAfter |
 | 支払方法の初期値 | 同じカテゴリの支出で最後に使った、今も設定にある支払方法 | 機能仕様書 §2.1 | `paymentSuggestion.test.ts` |
 | Admin SDK の読み出し | 指定した uid の取引・設定・定期取引だけを返す（ルールを通らないのでコードで保証する） | `docs/claude-connector/仕様書.md` 7.2 | `src/server/kakeiboReader.emulator.test.ts` |

@@ -82,6 +82,15 @@ describe('起動の控え', () => {
     expect(snapshot.readRecurringSnapshot('u1', storage)).toEqual([recurring]);
   });
 
+  it('過去の取引は同期し終えた件数だけを残し、月が変わったら使わない', () => {
+    expect(snapshot.readSyncedHistoryCount('u1', FROM, storage)).toBeNull();
+    snapshot.saveStartupSnapshot('history', 'u1', { before: FROM, count: 0 }, storage);
+    vi.runAllTimers();
+    expect(snapshot.readSyncedHistoryCount('u1', FROM, storage)).toBe(0);
+    expect(snapshot.readSyncedHistoryCount('u1', new Date(2026, 0, 1), storage)).toBeNull();
+    expect(snapshot.readSyncedHistoryCount('u2', FROM, storage)).toBeNull();
+  });
+
   it('容量を超えて書けないときは、古い控えも消す', () => {
     storage.items.set('kakeibo-startup:transactions', 'old');
     storage.setItem = () => {

@@ -8,7 +8,7 @@
  */
 import { useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Container, Group, SegmentedControl, Select, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Box, Container, Group, SegmentedControl, Select, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
@@ -197,14 +197,19 @@ export const ReviewContent = () => {
   return (
     <Container size="lg">
       <Group visibleFrom="sm" gap="md" mb={32}>{controls('bottom-start')}</Group>
-      <HistoryPartialNotice complete={history.complete} />
+      {history.partial && (
+        <Box mb={28}>
+          <HistoryPartialNotice partial />
+        </Box>
+      )}
       {isTrends ? (
         <TrendsView transactions={transactions} />
       ) : (
         <YearView
           transactions={transactions}
           year={selectedYear}
-          hasPreviousYear={availableYears.includes(selectedYear - 1)}
+          // 前の年の一部が欠けていると、差が実際より大きく出る
+          hasPreviousYear={!history.partial && availableYears.includes(selectedYear - 1)}
         />
       )}
       <PageControls>{controls('top-start')}</PageControls>

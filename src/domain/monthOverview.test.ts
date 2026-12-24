@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { testRules as rules, tx } from '@/test/fixtures';
 import { calculateBudgetUsage } from '@/domain/budget';
-import { calculateMonthOverview, calculateMonthPace, calculateRemainingAfter } from '@/domain/monthOverview';
+import {
+  calculateMonthOverview,
+  calculateMonthPace,
+  calculateRemainingAfter,
+  withoutComparison,
+} from '@/domain/monthOverview';
 
 const transactions = [
   tx('2026-11-10', 'expense', 8_000, '食費'),
@@ -74,6 +79,15 @@ describe('calculateMonthOverview（収支と前月との差）', () => {
     const overview = calculateMonthOverview(transactions, '2026-11', rules, today);
     expect(overview.diff).toBeNull();
     expect(overview.categories.every((c) => c.diff === null)).toBe(true);
+  });
+
+  it('前月の取引がそろっていないときは、額はそのままで差だけを除く', () => {
+    const overview = calculateMonthOverview(transactions, '2026-12', rules, today);
+    const partial = withoutComparison(overview);
+    expect(partial).toMatchObject({ totals: overview.totals, diff: null, comparedUntilDay: null });
+    expect(partial.categories.map(({ name, amount, diff }) => [name, amount, diff])).toEqual(
+      overview.categories.map(({ name, amount }) => [name, amount, null])
+    );
   });
 });
 

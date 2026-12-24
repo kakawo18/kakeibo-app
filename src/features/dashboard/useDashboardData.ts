@@ -12,13 +12,14 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
 import { calculateCategoryChartData } from '@/domain/calculations';
 import { DEFAULT_MONTHLY_BUDGET } from '@/domain/budget';
-import { calculateMonthOverview, calculateMonthPace } from '@/domain/monthOverview';
+import { calculateMonthOverview, calculateMonthPace, withoutComparison } from '@/domain/monthOverview';
 import { calculateYearlySavings } from '@/domain/annualSummary';
 import { calculateMonthlyCardRewards } from '@/domain/cardRewards';
 import { shouldShowRecurring } from '@/domain/recurring';
 import { formatMonthLocal } from '@/utils/dateUtils';
 
-export const useDashboardData = (selectedMonth: string, selectedYear: number) => {
+/** @param comparable 前月の取引がそろっているか。欠けているあいだは前月との差を出さない */
+export const useDashboardData = (selectedMonth: string, selectedYear: number, comparable: boolean) => {
   const { transactions } = useTransactions();
   const { rules, settings, paymentMethods } = useSettings();
   const budget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;
@@ -32,8 +33,11 @@ export const useDashboardData = (selectedMonth: string, selectedYear: number) =>
 
   // 収入・支出・収支、カテゴリ別の支出と、前月との差
   const overview = useMemo(
-    () => calculateMonthOverview(transactions, selectedMonth, rules),
-    [transactions, selectedMonth, rules]
+    () => {
+      const result = calculateMonthOverview(transactions, selectedMonth, rules);
+      return comparable ? result : withoutComparison(result);
+    },
+    [transactions, selectedMonth, rules, comparable]
   );
 
   const selectedMonthTransactions = useMemo(() =>
