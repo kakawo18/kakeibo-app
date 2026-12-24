@@ -19,7 +19,7 @@ import {
   getAvailableYears,
 } from '@/domain/annualSummary';
 import { calculateCategoryChartData } from '@/domain/calculations';
-import { CategoryBarItem, CategoryBars } from '@/components/charts/CategoryBars';
+import { CategoryBreakdown, CategoryBreakdownItem } from '@/components/charts/CategoryBreakdown';
 import { PageControls } from '@/components/nav/PageControls';
 import { HistoryLoading, HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
 import { Section } from '@/components/ui/Section';
@@ -60,7 +60,7 @@ const YearView = ({ transactions, year, hasPreviousYear }: {
   );
 
   // カテゴリ別の支出は、ホームの月次の内訳と同じ集計（サブカテゴリ優先、投資などは除く）
-  const categories = useMemo((): CategoryBarItem[] => {
+  const categories = useMemo((): CategoryBreakdownItem[] => {
     const current = calculateCategoryChartData(
       transactions.filter((t) => t.date.getFullYear() === year),
       'expense',
@@ -71,14 +71,11 @@ const YearView = ({ transactions, year, hasPreviousYear }: {
     const changes = calculateCategoryYoY(transactions, year, rules);
     const diffOf = new Map(changes.map((entry) => [entry.name, entry.diff]));
     return [
-      ...current.map(({ name, value }) => {
-        const diff = diffOf.get(name) ?? 0;
-        return { name, amount: value, diff, previous: value - diff };
-      }),
+      ...current.map(({ name, value }) => ({ name, amount: value, diff: diffOf.get(name) ?? 0 })),
       // 前年にだけ使ったカテゴリ
       ...changes
         .filter((entry) => entry.current === 0)
-        .map(({ name, diff, previous }) => ({ name, amount: 0, diff, previous })),
+        .map(({ name, diff }) => ({ name, amount: 0, diff })),
     ];
   }, [transactions, year, rules, hasPreviousYear]);
 
@@ -91,10 +88,9 @@ const YearView = ({ transactions, year, hasPreviousYear }: {
       {categories.length > 0 && (
         <Section
           title="カテゴリ別の支出"
-          help={hasPreviousYear && `棒が${year}年、棒に重ねた縦の線が${year - 1}年の額です。`}
           aside={hasPreviousYear && `${year - 1}年との差`}
         >
-          <CategoryBars
+          <CategoryBreakdown
             // 年を変えたら「残りも表示」を畳み直す
             key={year}
             items={categories}

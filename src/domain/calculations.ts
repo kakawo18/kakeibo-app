@@ -66,7 +66,7 @@ export const calculateMonthlyData = (
 /**
  * 内訳用のカテゴリ別の金額と割合
  *
- * 色は付けない（表示の都合なので画面側 CategoryBars がテーマに合わせて付ける。#123）
+ * 色は付けない（表示の都合なので画面側 CategoryBreakdown がテーマに合わせて付ける。#123）
  */
 export const calculateCategoryChartData = (
   transactions: Transaction[],

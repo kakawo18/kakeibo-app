@@ -3,7 +3,7 @@
 /** ホームの「投資」の詳細。選択中の年の投資額と、月ごとの記録 */
 import { useMemo } from 'react';
 import { Box, Group, Stack, Text } from '@mantine/core';
-import { CategoryBars } from '@/components/charts/CategoryBars';
+import { CategoryBreakdown } from '@/components/charts/CategoryBreakdown';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { useSettings } from '@/contexts/SettingsContext';
 import { calculateYearlyInvestment } from '@/domain/annualSummary';
@@ -38,7 +38,7 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
       </Box>
 
       {/* 1つだけなら合計と同じ額が並ぶだけなので出さない */}
-      {byCategory.length > 1 && <CategoryBars items={byCategory} />}
+      {byCategory.length > 1 && <CategoryBreakdown items={byCategory} />}
 
       <Box>
         {months.map(({ month, total: monthTotal, transactions: items }) => (
