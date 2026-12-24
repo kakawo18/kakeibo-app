@@ -435,6 +435,11 @@ html .mantine-Modal-header {
     overscroll-behavior: contain;
   }
 
+  /* 上に元の画面を見せたまま、下半分に出すシート */
+  .mantine-Modal-root[data-sheet] .mantine-Modal-content.half-sheet {
+    max-height: 55dvh;
+  }
+
   .mantine-Modal-root[data-full-screen] .mantine-Modal-header {
     padding-top: calc(var(--mb-padding, 16px) + env(safe-area-inset-top));
   }

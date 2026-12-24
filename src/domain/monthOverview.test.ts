@@ -5,6 +5,7 @@ import {
   calculateMonthOverview,
   calculateMonthPace,
   calculateRemainingAfter,
+  expensesInCategory,
   withoutComparison,
 } from '@/domain/monthOverview';
 
@@ -88,6 +89,28 @@ describe('calculateMonthOverview（収支と前月との差）', () => {
     expect(partial.categories.map(({ name, amount, diff }) => [name, amount, diff])).toEqual(
       overview.categories.map(({ name, amount }) => [name, amount, null])
     );
+  });
+});
+
+describe('expensesInCategory（内訳から開く取引）', () => {
+  it('合計が、内訳に出ている額と同じになる', () => {
+    const { categories } = calculateMonthOverview(transactions, '2026-12', rules, today);
+    categories.forEach(({ name, amount }) => {
+      const list = expensesInCategory(transactions, '2026-12', name, rules);
+      expect(list.reduce((sum, t) => sum + t.amount, 0)).toBe(amount);
+    });
+  });
+
+  it('同じ名前でも、収入・ほかの月・支出に数えない取引は入れない', () => {
+    const list = [
+      tx('2026-12-02', 'expense', 100, '食費'),
+      tx('2026-12-02', 'income', 200, '食費'),
+      tx('2026-11-30', 'expense', 300, '食費'),
+      tx('2026-12-02', 'expense', 400, '食費', { affectsExpense: false }),
+      tx('2026-12-02', 'expense', 500, '食費', { subcategory: '外食' }),
+    ];
+    expect(expensesInCategory(list, '2026-12', '食費', rules).map((t) => t.amount)).toEqual([100]);
+    expect(expensesInCategory(list, '2026-12', '外食', rules).map((t) => t.amount)).toEqual([500]);
   });
 });
 

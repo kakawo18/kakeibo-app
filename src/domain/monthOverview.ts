@@ -4,6 +4,7 @@
  * - calculateMonthPace: 予算の残りと、日ごとの累計（支出ペースのグラフ）
  * - calculateRemainingAfter: 入力中の取引を記録したあとの予算の残り
  * - calculateMonthOverview: 収入・支出・収支とカテゴリ別の支出、前月との差
+ * - expensesInCategory: カテゴリ別の支出の1つに入っている取引
  *
  * 前月との差は、今月なら「前月の同じ日まで」と比べる。月の途中の額を前月の1か月分と比べると、
  * 月末になるまで必ず「前月より少ない」と出てしまうため。過ぎた月は1か月分どうしを比べる。
@@ -191,6 +192,21 @@ export const calculateMonthOverview = (
     })).sort((a, b) => Number(a.outsideBudget) - Number(b.outsideBudget) || b.amount - a.amount),
   };
 };
+
+/** カテゴリ別の支出（categories）のうち、name の額に入っている取引 */
+export const expensesInCategory = (
+  transactions: Transaction[],
+  month: string,
+  name: string,
+  rules: TransactionRules
+): Transaction[] =>
+  transactions.filter(
+    (t) =>
+      t.type === 'expense' &&
+      formatMonthLocal(t.date) === month &&
+      !rules.isExcludedFromExpense(t) &&
+      rules.chartKey(t) === name
+  );
 
 /** 前月との差を除く。前月の取引がそろっていないときは、差が実際と違う額になるため */
 export const withoutComparison = (overview: MonthOverview): MonthOverview => ({

@@ -25,6 +25,7 @@ import {
 import { PageControls } from '@/components/nav/PageControls';
 import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { DetailModal } from '@/components/ui/DetailModal';
+import { lazyModal } from '@/components/ui/lazyModal';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
@@ -45,6 +46,10 @@ import { CardRewardsModal } from './CardRewardsModal';
 import { InvestmentModal } from './InvestmentModal';
 import { SavingsRateModal } from './SavingsRateModal';
 
+const CategoryTransactions = lazyModal(() =>
+  import('@/features/transactions').then((m) => m.CategoryTransactions)
+);
+
 // ============================================================
 // メインコンポーネント
 // ============================================================
@@ -53,6 +58,9 @@ export function DashboardContent() {
   const { rules } = useSettings();
 
   const [incomeOpened, setIncomeOpened] = useState(false);
+  // 閉じる動きのあいだも中身を保つよう、開いているかとカテゴリを分けて持つ
+  const [categoryOpened, setCategoryOpened] = useState(false);
+  const [category, setCategory] = useState('');
   const [recurringConfirmOpened, setRecurringConfirmOpened] = useState(false);
   const [selectedRecurringTransaction, setSelectedRecurringTransaction] = useState<RecurringTransaction | null>(null);
   const [cardRewardsOpened, setCardRewardsOpened] = useState(false);
@@ -116,9 +124,10 @@ export function DashboardContent() {
     );
   };
 
-  /** その月の、そのカテゴリの取引を履歴で開く */
-  const openCategory = (name: string) =>
-    router.push(`/history?${new URLSearchParams({ month: selectedMonth, category: name })}`);
+  const openCategory = (name: string) => {
+    setCategory(name);
+    setCategoryOpened(true);
+  };
 
   const yearLabel = selectedYear === Number(getCurrentMonth().slice(0, 4)) ? '今年' : `${selectedYear}年`;
   const monthLabel =
@@ -221,6 +230,13 @@ export function DashboardContent() {
       <DetailModal opened={incomeOpened} onClose={() => setIncomeOpened(false)} title={`${monthLabel}の収入の内訳`}>
         <CategoryBreakdown items={incomeChartData.map(({ name, value }) => ({ name, amount: value }))} />
       </DetailModal>
+
+      <CategoryTransactions
+        opened={categoryOpened}
+        onClose={() => setCategoryOpened(false)}
+        month={selectedMonth}
+        category={category}
+      />
 
       <RecurringTransactionConfirm
         opened={recurringConfirmOpened}

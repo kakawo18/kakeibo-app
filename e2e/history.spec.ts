@@ -56,8 +56,10 @@ const blockFirestore = async (page: Page) => {
  */
 test('過去の取引がそろうまで、前の年との差を出さない', async ({ page, account }) => {
   test.slow();
-  // 2026年6月に見ていることにする。直近は2025年6月からで、2025年の途中で分かれる
-  await page.clock.setFixedTime(new Date('2026-06-15T12:00:00+09:00'));
+  // 2026年6月に見ていることにする。直近は2025年6月からで、2025年の途中で分かれる。
+  // 時刻は止めずに進める。Firestore は、前のページが握ったままの通信の権利を期限切れ（5秒）で
+  // 引き継ぐので、時刻が止まっていると次のページがいつまでも通信できない
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00+09:00') });
   await signUp(page, account);
   const uid = await currentUid(page);
   await addFromOtherDevice(uid, '2026-03-10', 5000);
@@ -71,7 +73,7 @@ test('過去の取引がそろうまで、前の年との差を出さない', as
   const notice = page.getByText('この端末に保存済みの分だけを表示しています');
   const spending = page.getByRole('region', { name: 'カテゴリ別の支出' });
   await page.goto('/review?year=2026');
-  await expect(notice).toBeVisible({ timeout: 20_000 });
+  await expect(notice).toBeVisible({ timeout: 30_000 });
   await expect(spending.getByText('¥5,000')).toBeVisible();
   await expect(spending.getByText('2025年との差')).toHaveCount(0);
   await expect(spending.locator('.amount-diff')).toHaveCount(0);
