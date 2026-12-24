@@ -7,13 +7,13 @@
  * 収入・支出・収支 → 支出の内訳 → 貯蓄率などの入り口、の順に並べる。
  * 「今日いくら使ってよいか」がいちばん上で分かるようにするため。
  *
- * 表示する数値は useDashboardData、見た目は各カードのコンポーネントが持つ（#124）。
+ * 表示する数値は useDashboardData、見た目は各コンポーネントが持つ（#124）。
  * タブ・追加ボタン・認証ガードと、デスクトップの月の切り替えは (tabs)/layout.tsx と AppHeader が持つ。
  * 取引の一覧とカレンダーは履歴タブ (/history) にある。
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container, Grid, Paper, Stack, Text } from '@mantine/core';
+import { Container, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -27,7 +27,6 @@ import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
-import { VersionDisplay } from '@/components/ui/VersionDisplay';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
 import { formatYen } from '@/utils/money';
 import { recurringRecordId } from '@/domain/recurring';
@@ -37,11 +36,11 @@ import { WriteResult } from '@/data/pendingWrite';
 import { monthNeedsHistory, yearNeedsHistory } from '@/data/transactionWindow';
 import { HistoryLoading, HistoryPartialNotice, useHistoryFor } from '@/components/ui/HistoryGate';
 import { useDashboardData } from './useDashboardData';
-import { BudgetCard } from './BudgetCard';
-import { MonthTotalsCard } from './MonthTotalsCard';
-import { ExpenseBreakdownCard } from './ExpenseBreakdownCard';
+import { BudgetPace } from './BudgetPace';
+import { MonthTotals } from './MonthTotals';
+import { ExpenseBreakdown } from './ExpenseBreakdown';
 import { CategoryBars } from '@/components/charts/CategoryBars';
-import { StatLinksCard } from './StatLinksCard';
+import { StatLinks } from './StatLinks';
 import { CardRewardsModal } from './CardRewardsModal';
 import { InvestmentModal } from './InvestmentModal';
 import { SavingsRateModal } from './SavingsRateModal';
@@ -163,60 +162,41 @@ export function DashboardContent() {
     />
   );
 
-  const renderCards = () => {
+  const renderContent = () => {
     // 過去の分がそろうまでは金額を出さない（未取得を0円に見せない。#125）
-    if (!history.ready) {
-      return (
-        <>
-          <Paper className="ledger-card">
-            <HistoryLoading />
-          </Paper>
-          {notice}
-        </>
-      );
-    }
-    // 使い始め。0円のカードを並べても読むものが無いので、次にすることを案内する
+    if (!history.ready) return <HistoryLoading />;
+    const budgetPace = <BudgetPace month={selectedMonth} pace={pace} budget={budget} />;
+    // 使い始め。0円の行を並べても読むものが無いので、次にすることだけを案内する
     if (transactions.length === 0 && history.complete) {
       return (
-        <>
-          <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
+        <Stack gap={32}>
+          {budgetPace}
           {notice}
-          <Paper className="ledger-card" p="lg">
-            <Text className="section-title" mb={6}>最初の取引を記録しましょう</Text>
-            <Text fz={14} c="dimmed">
-              「＋」（パソコンでは右上の「追加」）から、使ったお金を1件入れてみてください。
-              上の「あと使えるお金」が減り、ここに収支と内訳が出ます。月の予算とカテゴリは設定で変えられます。
-            </Text>
-          </Paper>
-        </>
+          <Text fz={15}>使ったお金を1件記録すると、ここに収支と内訳が出ます。</Text>
+        </Stack>
       );
     }
     return (
-      <Grid gutter="md">
-        <Grid.Col span={{ base: 12, sm: 6 }}>
-          <Stack gap="md">
-            <BudgetCard month={selectedMonth} pace={pace} budget={budget} />
-            {notice}
-            <MonthTotalsCard
-              month={selectedMonth}
-              overview={overview}
-              onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
-            />
-          </Stack>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, sm: 6 }}>
-          <Stack gap="md">
-            <ExpenseBreakdownCard
-              // 月を変えたら「残りも表示」を畳み直す
-              key={selectedMonth}
-              categories={overview.categories}
-              comparedUntilDay={overview.comparedUntilDay}
-              onSelect={openCategory}
-            />
-            <StatLinksCard items={statLinks} />
-          </Stack>
-        </Grid.Col>
-      </Grid>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing={36}>
+        <Stack gap={36}>
+          {budgetPace}
+          {notice}
+          <MonthTotals
+            month={selectedMonth}
+            overview={overview}
+            onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
+          />
+        </Stack>
+        <Stack gap={36}>
+          <ExpenseBreakdown
+            // 月を変えたら「残りも表示」を畳み直す
+            key={selectedMonth}
+            categories={overview.categories}
+            onSelect={openCategory}
+          />
+          <StatLinks items={statLinks} />
+        </Stack>
+      </SimpleGrid>
     );
   };
 
@@ -225,9 +205,8 @@ export function DashboardContent() {
       {/* 画面のどこを左右にスワイプしても月が変わる（カレンダーと同じ操作感） */}
       <SwipeArea enabled={isMobile} onPrevious={goPreviousMonth} onNext={goNextMonth}>
         <Stack gap="md">
-          {renderCards()}
+          {renderContent()}
           <HistoryPartialNotice complete={history.complete} />
-          <VersionDisplay />
         </Stack>
       </SwipeArea>
 

@@ -13,7 +13,7 @@ export const DEFAULT_MONTHLY_BUDGET = 100_000;
 /**
  * 予算と比べる支出に入るか
  *
- * 投資・立替金などの共通の除外に加え、「支出ペース除外」役割のカテゴリ
+ * 投資・立替金などの共通の除外に加え、「予算の外」の役割のカテゴリ
  * （家賃など毎月一定の支出）も外す。
  */
 export const isCountedInBudget = (t: Transaction, rules: TransactionRules): boolean =>

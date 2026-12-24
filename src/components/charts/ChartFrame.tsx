@@ -89,3 +89,19 @@ export const ChartFrame = ({
     </div>
   );
 };
+
+/** 折れ線の点。選んでいる点は大きくする */
+export const ChartMark = ({ x, y, color, selected = false }: { x: number; y: number; color: string; selected?: boolean }) => {
+  const size = selected ? 10 : 6;
+  return (
+    <rect
+      x={x - size / 2}
+      y={y - size / 2}
+      width={size}
+      height={size}
+      fill={color}
+      stroke="var(--app-surface)"
+      strokeWidth={selected ? 2 : 1}
+    />
+  );
+};

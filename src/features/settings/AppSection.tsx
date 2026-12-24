@@ -1,17 +1,13 @@
 'use client';
 
-/**
- * 表示の明るさ・バックアップ・インストール・ログアウト
- *
- * デスクトップでは右上の「⋮」（AppMenu）にも同じ操作がある。モバイルはここだけに置く。
- */
-import { Button, Group, Paper, SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core';
+/** 表示の明るさ・データの書き出し・インストール・ログアウト */
+import { Button, Group, SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
-import { IconDownload, IconFileImport, IconLogout } from '@/components/icons';
 import { useInstallPrompt } from '@/components/pwa/installPrompt';
+import { Section } from '@/components/ui/Section';
 import { useAuth } from '@/contexts/AuthContext';
 
-export const AppSection = ({ onOpenBackup }: { onOpenBackup: () => void }) => {
+export const AppSection = ({ onOpenData }: { onOpenData: () => void }) => {
   const { user, logout } = useAuth();
   const { canInstall, needsManualInstall, install } = useInstallPrompt();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
@@ -19,50 +15,36 @@ export const AppSection = ({ onOpenBackup }: { onOpenBackup: () => void }) => {
   const mounted = useMounted();
 
   return (
-    <Paper className="ledger-card" p="lg" component="section" aria-label="アプリとアカウント">
-      <Text className="section-title" mb="md">アプリとアカウント</Text>
+    <Section title="アプリとアカウント">
       <Stack gap="md">
-        <div>
-          <Text size="sm" mb={6}>表示の明るさ</Text>
-          <SegmentedControl
-            fullWidth
-            aria-label="表示の明るさ"
-            data={[
-              { label: '端末に合わせる', value: 'auto' },
-              { label: 'ライト', value: 'light' },
-              { label: 'ダーク', value: 'dark' },
-            ]}
-            value={mounted ? colorScheme : 'auto'}
-            onChange={(value) => setColorScheme(value as 'auto' | 'light' | 'dark')}
-            styles={{ label: { minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
-          />
-        </div>
-        <Button variant="default" h={44} leftSection={<IconFileImport size={17} />} onClick={onOpenBackup}>
-          バックアップ・CSV
-        </Button>
+        <SegmentedControl
+          fullWidth
+          aria-label="表示の明るさ"
+          data={[
+            { label: '端末に合わせる', value: 'auto' },
+            { label: 'ライト', value: 'light' },
+            { label: 'ダーク', value: 'dark' },
+          ]}
+          value={mounted ? colorScheme : 'auto'}
+          onChange={(value) => setColorScheme(value as 'auto' | 'light' | 'dark')}
+          styles={{ label: { minHeight: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+        />
+        <Button variant="default" h={44} onClick={onOpenData}>データの書き出しと読み込み</Button>
         {canInstall && (
-          <Button variant="default" h={44} leftSection={<IconDownload size={17} />} onClick={() => void install()}>
-            アプリとしてインストール
-          </Button>
+          <Button variant="default" h={44} onClick={() => void install()}>アプリとしてインストール</Button>
         )}
         {needsManualInstall && (
-          <Text size="sm" c="dimmed">
+          <Text fz={14} c="dimmed">
             ブラウザの共有メニューから「ホーム画面に追加」を選ぶと、アプリとして開けます。
           </Text>
         )}
         <Group justify="space-between" wrap="nowrap" gap="sm">
-          <Text size="sm" c="dimmed" truncate>{user?.email}</Text>
-          <Button
-            variant="default"
-            h={44}
-            leftSection={<IconLogout size={17} />}
-            onClick={() => void logout()}
-            style={{ flexShrink: 0 }}
-          >
+          <Text fz={14} truncate>{user?.email}</Text>
+          <Button variant="default" h={44} onClick={() => void logout()} style={{ flexShrink: 0 }}>
             ログアウト
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </Section>
   );
 };

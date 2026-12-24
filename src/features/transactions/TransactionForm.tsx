@@ -10,11 +10,7 @@
  * 項目の並びと見た目はどちらも同じ（見た目は globals.css の「取引の入力フォーム」）。
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import {
-  Button,
-  SegmentedControl,
-  Text,
-} from '@mantine/core';
+import { SegmentedControl, Text } from '@mantine/core';
 import {
   AmountField,
   CategoryGrid,
@@ -28,9 +24,9 @@ import {
 import { parseAmountText } from '@/components/entry/amountInput';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { notifications } from '@mantine/notifications';
-import { IconTrash } from '@/components/icons';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
+import { DeleteAction } from '@/components/ui/DeleteAction';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { Transaction, TransactionKind } from '@/types';
 import { resolveFlagsOnEdit } from '@/domain/transactionRules';
@@ -42,7 +38,6 @@ import { validateAmount, validateDescription } from '@/utils/validation';
 import { notifySaved } from '@/contexts/writeResult';
 import { formatYen } from '@/utils/money';
 import { EntryDateRow } from './EntryDateRow';
-import { useDeleteTransaction } from './useDeleteTransaction';
 
 interface TransactionFormProps {
   opened: boolean;
@@ -63,9 +58,8 @@ const EntryForm = ({
   editing: Transaction | null;
   isMobile: boolean;
 }) => {
-  const { addTransaction, updateTransaction, transactions } = useTransactions();
+  const { addTransaction, updateTransaction, deleteTransaction, transactions } = useTransactions();
   const { settings, expenseCategories, incomeCategories, paymentMethods, rules } = useSettings();
-  const confirmDelete = useDeleteTransaction();
 
   // 改名前の名前で記録された取引は今の名前で開く（#97）
   const editingCategory = editing ? rules.categoryName(editing) : undefined;
@@ -224,6 +218,21 @@ const EntryForm = ({
     }
   };
 
+  const handleDelete = async (id: string) => {
+    try {
+      const result = await deleteTransaction(id);
+      onClose();
+      notifySaved(result, '取引を削除しました');
+    } catch (error) {
+      console.error('Error deleting transaction:', error);
+      notifications.show({
+        title: 'エラー',
+        message: '削除に失敗しました。もう一度お試しください。',
+        color: 'red',
+      });
+    }
+  };
+
   const typeSwitch = (
     <SegmentedControl
       data={[
@@ -233,7 +242,6 @@ const EntryForm = ({
       value={type}
       onChange={(value) => changeType(value as TransactionKind)}
       aria-label="種別"
-      radius={10}
       w={isMobile ? '100%' : 176}
       mx="auto"
       fullWidth
@@ -301,17 +309,11 @@ const EntryForm = ({
               </Text>
             )}
             {editing && (
-              <Button
-                variant="subtle"
-                color="red"
-                fullWidth
-                h={48}
-                mt={4}
-                leftSection={<IconTrash size={18} />}
-                onClick={() => confirmDelete(editing.id, onClose)}
-              >
-                この取引を削除
-              </Button>
+              <DeleteAction
+                label="この取引を削除"
+                question="削除すると元に戻せません。"
+                onConfirm={() => handleDelete(editing.id)}
+              />
             )}
           </div>
         </SwipeArea>

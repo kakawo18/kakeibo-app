@@ -30,8 +30,8 @@ export const useHistoryFor = (needed: boolean) => {
 
 export const HistoryLoading = ({ py = 'xl' }: { py?: string | number }) => (
   <Stack align="center" gap={6} py={py} role="status">
-    <Loader size="sm" color="indigo" />
-    <Text size="xs" c="dimmed">
+    <Loader size="sm" />
+    <Text fz={13} c="dimmed">
       過去のデータを読み込み中…
     </Text>
   </Stack>
@@ -42,7 +42,7 @@ export const HistoryPartialNotice = ({ complete }: { complete: boolean }) => {
   const { online } = useNetwork();
   if (complete || online) return null;
   return (
-    <Text size="xs" c="dimmed" ta="center">
+    <Text fz={13} c="dimmed">
       オフラインのため、過去のデータはこの端末に保存済みの分だけを表示しています
     </Text>
   );

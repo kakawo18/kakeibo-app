@@ -1,7 +1,6 @@
 'use client';
 
-import { Text, Group, Badge, Stack } from '@mantine/core';
-import { useIsMobile } from '@/hooks/useIsMobile';
+import { Text } from '@mantine/core';
 
 /** package.json の version。ビルド時に next.config.ts の define で文字列に置き換わる */
 declare const __APP_VERSION__: string;
@@ -28,32 +27,10 @@ const COMPANY_NAME = 'Gorillaburg Inc.';
 const COMMIT_SHA = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? '';
 const SHORT_SHA = COMMIT_SHA.slice(0, 7);
 
-export const VersionDisplay: React.FC = () => {
-  const isMobile = useIsMobile();
-
-  return (
-    <Stack gap={4} align="center" py={isMobile ? 8 : 12}>
-      <Group gap="xs">
-        <Text size={isMobile ? 'xs' : 'sm'} c="dimmed">
-          家計簿アプリ
-        </Text>
-        <Badge size={isMobile ? 'xs' : 'sm'} variant="light" color="blue">
-          v{__APP_VERSION__}
-        </Badge>
-        {SHORT_SHA && (
-          <Badge
-            size={isMobile ? 'xs' : 'sm'}
-            variant="default"
-            className="tabular-nums"
-            title={`デプロイ中のコミット: ${COMMIT_SHA}`}
-          >
-            {SHORT_SHA}
-          </Badge>
-        )}
-      </Group>
-      <Text size="xs" c="dimmed">
-        © {COMPANY_NAME}
-      </Text>
-    </Stack>
-  );
-};
+/** 設定の一番下に出す、アプリの版 */
+export const VersionDisplay = () => (
+  <Text fz={13} c="dimmed" className="tabular-nums">
+    v{__APP_VERSION__}
+    {SHORT_SHA && <span title={`デプロイ中のコミット: ${COMMIT_SHA}`}>（{SHORT_SHA}）</span>} © {COMPANY_NAME}
+  </Text>
+);

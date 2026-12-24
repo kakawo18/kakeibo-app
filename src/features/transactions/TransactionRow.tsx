@@ -9,7 +9,8 @@
  * 店の名前などのメモを主役にし、カテゴリと支払方法は下に添える（メモが無ければカテゴリが主役）。
  * 行を押すと編集フォームが開く。削除は編集フォームから行う（一覧での誤操作を防ぐため）。
  */
-import { Badge, Box, Group, Text } from '@mantine/core';
+import { Box, Group, Text } from '@mantine/core';
+import { IconChevronRight } from '@/components/icons';
 import { useIsDark } from '@/hooks/useIsDark';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -62,9 +63,11 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   // 改名前の名前で記録された取引も今の名前で表示する（#97）
   const category = rules.categoryName(transaction);
   const subcategory = rules.subcategoryName(transaction);
-  const categoryLabel = subcategory ? `${category}・${subcategory}` : category;
+  const categoryLabel = subcategory ? `${category}（${subcategory}）` : category;
   const { description, paymentMethod } = transaction;
   const isIncome = transaction.type === 'income';
+  // 役割を廃止したので新規には付かない。過去の取引を説明するために残している
+  const isWithdrawal = transaction.transactionType === 'card_withdrawal';
 
   return (
     <Group
@@ -83,27 +86,20 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       <Box
         w={9}
         h={9}
-        style={{ borderRadius: '50%', background: getColor(subcategory || category, isDark), flexShrink: 0 }}
+        style={{ background: getColor(subcategory || category, isDark), flexShrink: 0 }}
       />
       <Box style={{ minWidth: 0, flex: 1 }}>
         <Text fz={15} fw={600} truncate lh={1.4}>
           {description ? <HighlightedText text={description} terms={highlightTerms} /> : categoryLabel}
         </Text>
-        <Group gap={6} wrap="nowrap">
-          {(description || paymentMethod) && (
-            <Text fz={13} c="dimmed" truncate lh={1.4}>
-              {description && categoryLabel}
-              {description && paymentMethod && '、'}
-              {paymentMethod && <HighlightedText text={paymentMethod} terms={highlightTerms} />}
-            </Text>
-          )}
-          {/* 役割を廃止したので新規には付かない。過去の取引を説明するために残している */}
-          {transaction.transactionType === 'card_withdrawal' && (
-            <Badge size="xs" variant="light" color="gray" style={{ flexShrink: 0 }}>
-              引落
-            </Badge>
-          )}
-        </Group>
+        {(description || paymentMethod || isWithdrawal) && (
+          <Text fz={13} c="dimmed" truncate lh={1.4}>
+            {description && categoryLabel}
+            {description && paymentMethod && '、'}
+            {paymentMethod && <HighlightedText text={paymentMethod} terms={highlightTerms} />}
+            {isWithdrawal && `${description || paymentMethod ? '、' : ''}カードの引き落とし`}
+          </Text>
+        )}
       </Box>
       <Text
         fz={16}
@@ -113,6 +109,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       >
         {isIncome ? formatSignedYen(transaction.amount) : formatYen(transaction.amount)}
       </Text>
+      <Box c="var(--ink-3)" lh={0}><IconChevronRight size={14} aria-hidden /></Box>
     </Group>
   );
 };

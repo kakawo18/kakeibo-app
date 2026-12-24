@@ -124,7 +124,7 @@ describe('buildMonthlySummary', () => {
     expect(summary.investment).toBe(50_000);
   });
 
-  it('予算の比較は支出ペース除外（家賃）を外す', () => {
+  it('予算の比較は予算の外の役割（家賃）を外す', () => {
     expect(summary.budget).toEqual({
       monthlyBudget: 100_000,
       paceExpense: 40_000,

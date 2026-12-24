@@ -4,7 +4,7 @@
  * 縦の積み上げ棒（年ごとの推移）。必要なら、比べる額を折れ線で重ねる
  */
 import { formatYenTick, niceScale, visibleLabelIndexes } from '@/utils/chartScale';
-import { ChartFrame } from './ChartFrame';
+import { ChartFrame, ChartMark } from './ChartFrame';
 
 export interface ChartSeries {
   label: string;
@@ -74,9 +74,7 @@ export const ColumnChart = ({
               y={0}
               width={Math.max(0, band - 2)}
               height={height}
-              rx={10}
-              fill="var(--accent-soft)"
-              opacity={0.6}
+              fill="var(--app-surface-2)"
             />
             {scale.ticks.map((tick) => (
               <g key={tick}>
@@ -97,14 +95,14 @@ export const ColumnChart = ({
                     const full = bottomY - y(base);
                     // 境目は、つぶれて見えなくなるほど薄い色には入れない
                     const h = index === top || full <= GAP * 2 ? full : full - GAP;
-                    const x = center(i) - barWidth / 2;
-                    const topY = bottomY - h;
-                    const r = index === top ? Math.min(5, h, barWidth / 2) : 0;
                     return (
-                      <path
+                      <rect
                         key={stack.label}
+                        x={center(i) - barWidth / 2}
+                        y={bottomY - h}
+                        width={barWidth}
+                        height={h}
                         fill={stack.color}
-                        d={`M${x},${bottomY}V${topY + r}Q${x},${topY} ${x + r},${topY}H${x + barWidth - r}Q${x + barWidth},${topY} ${x + barWidth},${topY + r}V${bottomY}Z`}
                       />
                     );
                   })}
@@ -127,12 +125,10 @@ export const ColumnChart = ({
                   points={line.values.map((value, i) => `${center(i)},${y(value)}`).join(' ')}
                   fill="none"
                   stroke={line.color}
-                  strokeWidth={2.5}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
+                  strokeWidth={2}
                 />
                 {line.values.map((value, i) => (
-                  <circle key={labels[i]} cx={center(i)} cy={y(value)} r={i === selected ? 6 : 4.5} fill={line.color} stroke="var(--app-surface)" strokeWidth={2} />
+                  <ChartMark key={labels[i]} x={center(i)} y={y(value)} color={line.color} selected={i === selected} />
                 ))}
               </>
             )}

@@ -11,28 +11,25 @@
  */
 import { useMemo, useState } from 'react';
 import {
-  Paper,
-  Text,
-  Group,
-  Stack,
-  SegmentedControl,
   ActionIcon,
-  Badge,
+  Box,
   Button,
-  ColorSwatch,
+  Group,
+  SegmentedControl,
+  Text,
 } from '@mantine/core';
 import { useIsDark } from '@/hooks/useIsDark';
 import {
   IconChevronUp,
   IconChevronDown,
   IconPlus,
-  IconArrowBackUp,
 } from '@/components/icons';
-import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { CategorySetting, CATEGORY_ROLE_LABELS } from '@/types';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { Section } from '@/components/ui/Section';
 import { CategoryEditModal } from './CategoryEditModal';
 import { SettingRow } from './SettingRow';
 import {
@@ -53,6 +50,8 @@ export const CategorySection = () => {
   const isDark = useIsDark();
 
   const [type, setType] = useState<'expense' | 'income'>('expense');
+  // 並べ替えの矢印は、使うときだけ出す
+  const [sorting, setSorting] = useState(false);
   const [editorOpened, setEditorOpened] = useState(false);
   const [editingCategory, setEditingCategory] = useState<CategorySetting | null>(null);
 
@@ -125,28 +124,27 @@ export const CategorySection = () => {
     setEditorOpened(true);
   };
 
-  const handleDelete = (category: CategorySetting) => {
+  /**
+   * 編集画面の「削除」で出す確認
+   *
+   * 使われているカテゴリは消さずにアーカイブする。消すと過去の取引の役割（投資・給与など）が
+   * 外れ、過去の収支や投資額が変わってしまうため（#97）
+   */
+  const deletionOf = (category: CategorySetting) => {
     const count = countUsage(category);
     const archive = isUsed(namesOf(category));
-    // 使われているカテゴリは消さずにアーカイブする。消すと過去の取引の役割（投資・給与など）が
-    // 外れ、過去の収支や投資額が変わってしまうため（#97）
-    const message = !archive
-      ? `「${category.name}」を削除しますか？`
-      : count > 0
-        ? `「${category.name}」を使う取引が${count}件あるため、削除ではなくアーカイブします。入力の選択肢からは消えますが、過去の取引の集計・役割・色はそのまま残り、あとで戻せます。`
-        : `過去の取引をまだ確認できていない（読み込み中、またはオフライン）ため、削除ではなくアーカイブします。入力の選択肢からは消え、あとで戻せます。`;
-    modals.openConfirmModal({
-      title: archive ? 'カテゴリをアーカイブ' : 'カテゴリを削除',
-      children: <Text size="sm">{message}</Text>,
-      labels: { confirm: archive ? 'アーカイブ' : '削除', cancel: 'キャンセル' },
-      confirmProps: { color: 'red' },
-      // 編集のモーダルの上に重ねる
-      zIndex: 210,
+    return {
+      question: !archive
+        ? '削除すると元に戻せません。'
+        : count > 0
+          ? `このカテゴリの取引が${count}件あるので、削除せずにアーカイブします。入力の選択肢から消えますが、過去の集計はそのまま残り、あとで戻せます。`
+          : '過去の取引をまだ確かめられていないので、削除せずにアーカイブします。入力の選択肢から消え、あとで戻せます。',
+      confirmLabel: archive ? 'アーカイブする' : '削除する',
       onConfirm: () => {
         setEditorOpened(false);
         void saveList(removeCategory(list, category, isUsed));
       },
-    });
+    };
   };
 
   const handleRestore = (category: CategorySetting) => {
@@ -178,20 +176,23 @@ export const CategorySection = () => {
   };
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Group justify="space-between" mb="md">
-        <Text className="section-title">カテゴリ</Text>
-        <Button
-          variant="light"
-          size="sm"
-          h={40}
-          leftSection={<IconPlus size={14} />}
-          onClick={handleAdd}
-        >
-          追加
-        </Button>
-      </Group>
-
+    <Section
+      title="カテゴリ"
+      aside={
+        <Group gap={8}>
+          {(sorting || activeList.length > 1) && (
+            <Button variant="subtle" h={44} px="sm" onClick={() => setSorting(!sorting)}>
+              {sorting ? '並べ替えを終える' : '並べ替え'}
+            </Button>
+          )}
+          {!sorting && (
+            <Button variant="default" h={44} px="md" leftSection={<IconPlus size={14} />} aria-label="カテゴリを追加" onClick={handleAdd}>
+              追加
+            </Button>
+          )}
+        </Group>
+      }
+    >
       <SegmentedControl
         data={[
           { label: '支出', value: 'expense' },
@@ -199,104 +200,81 @@ export const CategorySection = () => {
         ]}
         value={type}
         onChange={(value) => setType(value as 'expense' | 'income')}
+        aria-label="カテゴリの種別"
         fullWidth
         mb="xs"
-        radius={10}
+        styles={{ label: { minHeight: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
       />
-      <Text size="xs" c="dimmed" mb={4}>カテゴリを押すと編集、矢印で並べ替えできます</Text>
 
-      <Stack gap={0}>
-        {activeList.length === 0 && (
-          <Text size="sm" c="dimmed" ta="center" py="md">
-            カテゴリがありません
-          </Text>
-        )}
-        {activeList.map((category, index) => {
-          const subcategories = category.subcategories.filter((sub) => !sub.archived);
-          const roles = Array.from(
-            new Set([...category.roles, ...category.subcategories.flatMap((sub) => sub.roles)])
-          );
-          return (
-            <SettingRow
-              key={category.id}
-              name={category.name}
-              color={isDark ? category.color.dark : category.color.light}
-              onEdit={() => handleEdit(category)}
-              actions={
-                <>
+      {activeList.length === 0 && (
+        <Text fz={14} c="dimmed" py="md">カテゴリがありません</Text>
+      )}
+      {activeList.map((category, index) => {
+        const subcategories = category.subcategories.filter((sub) => !sub.archived);
+        const roles = Array.from(
+          new Set([...category.roles, ...category.subcategories.flatMap((sub) => sub.roles)])
+        );
+        return (
+          <SettingRow
+            key={category.id}
+            name={category.name}
+            color={isDark ? category.color.dark : category.color.light}
+            onEdit={() => handleEdit(category)}
+            detail={subcategories.map((sub) => sub.name).join('、')}
+            // 「立替金」のように、カテゴリ名と同じ役割名は並べて書かない
+            value={roles.map((role) => CATEGORY_ROLE_LABELS[role]).filter((label) => label !== category.name).join('、')}
+            actions={
+              sorting && (
+                <Group gap={0} wrap="nowrap">
                   <ActionIcon
                     variant="subtle"
-                    color="gray"
-                    size={44}
+                    size={48}
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                     aria-label={`${category.name}を上へ移動`}
                   >
-                    <IconChevronUp size={16} />
+                    <IconChevronUp size={18} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
-                    color="gray"
-                    size={44}
+                    size={48}
                     disabled={index === activeList.length - 1}
                     onClick={() => move(index, 1)}
                     aria-label={`${category.name}を下へ移動`}
                   >
-                    <IconChevronDown size={16} />
+                    <IconChevronDown size={18} />
                   </ActionIcon>
-                </>
-              }
-            >
-              {subcategories.length > 0 && (
-                <Text fz={13} c="dimmed" truncate>{subcategories.map((sub) => sub.name).join('・')}</Text>
-              )}
-              {category.aliases && category.aliases.length > 0 && (
-                <Text fz={13} c="dimmed" truncate>以前の名前: {category.aliases.join('・')}</Text>
-              )}
-              {roles.length > 0 && (
-                <Group gap={4} mt={2}>
-                  {roles.map((role) => (
-                    <Badge key={role} size="xs" variant="light" color="indigo">
-                      {CATEGORY_ROLE_LABELS[role]}
-                    </Badge>
-                  ))}
                 </Group>
-              )}
-            </SettingRow>
-          );
-        })}
-      </Stack>
+              )
+            }
+          />
+        );
+      })}
 
-      {archivedList.length > 0 && (
-        <Stack gap={0} mt="md">
-          <Text size="xs" c="dimmed" fw={600} mb={4}>
-            アーカイブ（入力の選択肢に出ません。過去の取引の集計には使います）
-          </Text>
+      {archivedList.length > 0 && !sorting && (
+        <Box mt="lg">
+          <Group gap={4} mb={6}>
+            <Text component="h3" fz={14} fw={600}>アーカイブ</Text>
+            <HelpTip label="アーカイブ">入力の選択肢に出ません。過去の取引の集計には使います。</HelpTip>
+          </Group>
           {archivedList.map((category) => (
             <Group
               key={category.id}
-              justify="space-between"
+              gap={12}
               wrap="nowrap"
-              py={6}
-              px={4}
-              style={{ borderBottom: '1px solid var(--hairline)' }}
+              mih={48}
+              style={{ borderTop: '1px solid var(--hairline)' }}
             >
-              <Group gap={10} wrap="nowrap" style={{ minWidth: 0, flex: 1 }}>
-                <ColorSwatch
-                  color={isDark ? category.color.dark : category.color.light}
-                  size={14}
-                  style={{ flexShrink: 0 }}
-                />
-                <Text size="sm" c="dimmed" truncate>
-                  {category.name}
-                </Text>
-              </Group>
+              <Box
+                w={12}
+                h={12}
+                style={{ background: isDark ? category.color.dark : category.color.light, flexShrink: 0 }}
+              />
+              <Text fz={15} truncate style={{ flex: 1 }}>{category.name}</Text>
               <Button
                 variant="subtle"
-                size="xs"
-                h={40}
-                color="gray"
-                leftSection={<IconArrowBackUp size={14} />}
+                h={44}
+                px="sm"
                 onClick={() => handleRestore(category)}
                 aria-label={`${category.name}を戻す`}
               >
@@ -304,7 +282,7 @@ export const CategorySection = () => {
               </Button>
             </Group>
           ))}
-        </Stack>
+        </Box>
       )}
 
       <CategoryEditModal
@@ -315,8 +293,8 @@ export const CategorySection = () => {
         existingNames={existingNames}
         usedColors={[...expenseCategories, ...incomeCategories].map((c) => c.color)}
         onSave={handleSave}
-        onDelete={() => editingCategory && handleDelete(editingCategory)}
+        deletion={editingCategory ? deletionOf(editingCategory) : null}
       />
-    </Paper>
+    </Section>
   );
 };

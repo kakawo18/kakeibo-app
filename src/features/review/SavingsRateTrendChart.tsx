@@ -3,8 +3,8 @@
 import { useChartSelection } from '@/components/charts/ChartFrame';
 import { ChartReadout } from '@/components/charts/ChartReadout';
 import { LineChart } from '@/components/charts/LineChart';
+import { Section } from '@/components/ui/Section';
 import { AnnualSummary } from '@/domain/annualSummary';
-import { ReviewCard } from './ReviewCard';
 
 interface SavingsRateTrendChartProps {
   summaries: AnnualSummary[];
@@ -18,15 +18,13 @@ export const SavingsRateTrendChart: React.FC<SavingsRateTrendChartProps> = ({ su
     .map((summary) => ({ year: summary.year, rate: summary.savingsRate }));
   const { selected, setPicked } = useChartSelection(chartData.length);
 
-  if (chartData.length === 0) {
-    return <ReviewCard title="貯蓄率の推移" />;
-  }
+  if (chartData.length === 0) return null;
 
   const current = chartData[selected];
   const rate = `${current.rate.toFixed(1)}%`;
 
   return (
-    <ReviewCard title="貯蓄率の推移" description="年間投資額 ÷ 給与収入（手取り）">
+    <Section title="貯蓄率の推移" help="その年に投資した額を、給与の手取りで割った割合です。">
       <ChartReadout title={`${current.year}年`} items={[{ label: '貯蓄率', value: rate }]} />
       <LineChart
         labels={chartData.map(({ year }) => `${year}年`)}
@@ -37,6 +35,6 @@ export const SavingsRateTrendChart: React.FC<SavingsRateTrendChartProps> = ({ su
         label="貯蓄率の推移のグラフ"
         valueText={`${current.year}年 ${rate}`}
       />
-    </ReviewCard>
+    </Section>
   );
 };

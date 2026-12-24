@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Button, TextInput, Stack, Paper, Title, Text, Alert, PasswordInput, Container, Group, Box } from '@mantine/core';
+import { Button, Container, Group, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { FirebaseError } from 'firebase/app';
 import { auth } from '@/lib/firebase';
-import { IconMail, IconLock } from '@/components/icons';
 
 /**
  * ユーザー入力起因で発生しうる既知の認証エラーコードとユーザー向けメッセージ。
@@ -100,95 +99,51 @@ export const LoginForm = () => {
   };
 
   return (
-    <Container size="xs" my={{ base: 32, sm: 60 }}>
-      <Stack align="center" mb="lg" gap={8}>
-        <Group gap={10}>
-          <Box
-            w={36}
-            h={36}
-            style={{
-              borderRadius: 10,
-              background: 'var(--accent-fill)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'white',
-              fontWeight: 700,
-              fontSize: 18,
-            }}
-          >
-            ¥
-          </Box>
-          <Title order={1} size="h2" style={{ letterSpacing: '-0.02em' }}>
-            家計簿
-          </Title>
-        </Group>
-        <Text c="dimmed" size="sm">
-          シンプルで使いやすい家計簿アプリ
-        </Text>
-      </Stack>
+    <Container size={360} px={0} my={{ base: 24, sm: 72 }}>
+      <Text component="h1" fz={15} fw={600} mb={4}>家計簿</Text>
+      <Title order={2} fz={26} mb="xl">
+        {isLogin ? 'ログイン' : 'アカウント作成'}
+      </Title>
 
-      <Paper
-        className="ledger-card"
-        p={30}
-      >
-        <Title order={2} ta="center" mb="md" size="h3">
-          {isLogin ? 'ログイン' : 'アカウント作成'}
-        </Title>
+      {/* ブラウザの吹き出し（英語になることがある）ではなく、欄の下に日本語で出す */}
+      <form noValidate onSubmit={form.onSubmit(handleSubmit)}>
+        <Stack gap="lg">
+          <TextInput
+            ref={emailInputRef}
+            label="メールアドレス"
+            required
+            withAsterisk={false}
+            {...form.getInputProps('email')}
+            type="email"
+            autoComplete="email"
+          />
 
-        {error && (
-          <Alert color="red" mb="md" variant="light" radius="md" role="alert">
-            {error}
-          </Alert>
-        )}
+          <PasswordInput
+            label={isLogin ? 'パスワード' : `パスワード（${MIN_SIGNUP_PASSWORD_LENGTH}文字以上）`}
+            required
+            withAsterisk={false}
+            {...form.getInputProps('password')}
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+          />
 
-        {/* ブラウザの吹き出し（英語になることがある）ではなく、欄の下に日本語で出す */}
-        <form noValidate onSubmit={form.onSubmit(handleSubmit)}>
-          <Stack gap="md">
-            <TextInput
-              ref={emailInputRef}
-              label="メールアドレス"
-              placeholder="hello@example.com"
-              required
-              {...form.getInputProps('email')}
-              leftSection={<IconMail size={16} />}
-              type="email"
-              autoComplete="email"
-            />
+          {error && (
+            <Text fz={14} role="alert" style={{ color: 'var(--expense)' }}>{error}</Text>
+          )}
 
-            <PasswordInput
-              label="パスワード"
-              placeholder={isLogin ? 'パスワード' : `パスワード（${MIN_SIGNUP_PASSWORD_LENGTH}文字以上）`}
-              required
-              {...form.getInputProps('password')}
-              leftSection={<IconLock size={16} />}
-              autoComplete={isLogin ? 'current-password' : 'new-password'}
-            />
-
-            <Button
-              type="submit"
-              loading={loading}
-              fullWidth
-              size="md"
-            >
-              {isLogin ? 'ログイン' : '登録する'}
-            </Button>
-          </Stack>
-        </form>
-
-        <Group justify="center" mt="xl" gap="xs">
-          <Text size="sm" c="dimmed">
-            {isLogin ? 'アカウントをお持ちでない方は' : 'すでにアカウントをお持ちの方は'}
-          </Text>
-          <Button
-            variant="subtle"
-            size="sm"
-            onClick={switchMode}
-          >
-            {isLogin ? '新規登録' : 'ログイン'}
+          <Button type="submit" loading={loading} fullWidth h={48} fz={16}>
+            {isLogin ? 'ログイン' : '登録する'}
           </Button>
-        </Group>
-      </Paper>
+        </Stack>
+      </form>
+
+      <Group mt="lg" gap={4}>
+        <Text fz={14}>
+          {isLogin ? 'はじめて使うときは' : '登録が済んでいるときは'}
+        </Text>
+        <Button variant="subtle" h={44} px={8} td="underline" onClick={switchMode}>
+          {isLogin ? '新規登録' : 'ログイン'}
+        </Button>
+      </Group>
     </Container>
   );
 };

@@ -7,7 +7,7 @@
  * - 生まれた年: 40〜64歳の年は介護保険料を含めて推定する
  * - 源泉徴収票の「支払金額」: 入力した年は推定の代わりにその額を額面にする
  *
- * 項目が少なく一緒に見直すものなので、自動保存ではなく「保存」ボタンでまとめて書く。
+ * 項目が少なく一緒に見直すものなので、自動保存ではなく「変更を保存」でまとめて書く。
  */
 import { useMemo, useState } from 'react';
 import {
@@ -15,13 +15,14 @@ import {
   Button,
   Group,
   NumberInput,
-  Paper,
   Select,
   Stack,
   Text,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconPlus, IconTrash } from '@/components/icons';
+import { IconTrash } from '@/components/icons';
+import { HelpTip } from '@/components/ui/HelpTip';
+import { Section } from '@/components/ui/Section';
 import { useSettings } from '@/contexts/SettingsContext';
 import { GrossEstimateSettings } from '@/types';
 import { validateAmount } from '@/utils/validation';
@@ -56,8 +57,14 @@ export const GrossEstimateSection = () => {
   // 編集中の値。null のあいだは保存済みの値を表示する（他の端末での変更も映す）
   const [editing, setEditing] = useState<Draft | null>(null);
   const draft = editing ?? toDraft(saved);
-  const [newYear, setNewYear] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 誤りは保存しようとしてから出す。年を足した直後や入力の途中で、まだ直しようのない注意を出さない
+  const [checked, setChecked] = useState(false);
+
+  const discard = () => {
+    setEditing(null);
+    setChecked(false);
+  };
 
   const update = (next: Partial<Draft>) => setEditing({ ...draft, ...next });
 
@@ -77,6 +84,7 @@ export const GrossEstimateSection = () => {
   const hasError = Boolean(birthYearError) || Object.values(amountErrors).some(Boolean);
 
   const handleSave = async () => {
+    setChecked(true);
     if (hasError || !editing) return;
     const actualGrossByYear = Object.fromEntries(
       years.map((year) => [year, Math.floor(Number(draft.actual[year]))])
@@ -89,7 +97,7 @@ export const GrossEstimateSection = () => {
           ...(years.length > 0 ? { actualGrossByYear } : {}),
         },
       });
-      setEditing(null);
+      discard();
       notifications.show({ title: '保存しました', message: '振り返りの額面に反映しました', color: 'green' });
     } catch {
       notifications.show({
@@ -103,20 +111,16 @@ export const GrossEstimateSection = () => {
   };
 
   return (
-    <Paper className="ledger-card" p="lg">
-      <Text className="section-title" mb={4}>額面の推定</Text>
-      <Text size="xs" c="dimmed" mb="md">
-        振り返りの「年収の推移」の額面を自分に合わせます。どちらも空欄なら、40歳未満・源泉徴収票なしとして推定します。
-      </Text>
-
+    <Section
+      title="額面の推定"
+      help="振り返りの「年収の推移」の額面を自分に合わせます。どちらも空欄なら、40歳未満で源泉徴収票が無いものとして推定します。"
+    >
       <Stack gap="md">
         <NumberInput
           label="生まれた年（西暦）"
-          description="40〜64歳の年は介護保険料を含めて推定します"
-          placeholder="例: 1990"
           value={draft.birthYear}
           onChange={(value) => update({ birthYear: value })}
-          error={birthYearError}
+          error={checked && birthYearError}
           min={1900}
           max={currentYear}
           allowDecimal={false}
@@ -126,20 +130,22 @@ export const GrossEstimateSection = () => {
         />
 
         <div>
-          <Text size="sm" fw={500}>源泉徴収票の「支払金額」</Text>
-          <Text size="xs" c="dimmed" mb="xs">
-            入力した年は、推定の代わりにこの額を額面にします。翌年以降の住民税の推定にも使います。
-          </Text>
+          <Group gap={4} mb={4}>
+            <Text size="sm" fw={500}>源泉徴収票の「支払金額」</Text>
+            <HelpTip label="支払金額">
+              入力した年は、推定の代わりにこの額を額面にします。翌年以降の住民税の推定にも使います。
+            </HelpTip>
+          </Group>
 
           <Stack gap="xs">
             {years.map((year) => (
               <Group key={year} gap="xs" wrap="nowrap" align="flex-start">
-                <Text size="sm" w={64} pt={8} className="tabular-nums">{year}年</Text>
+                <Text size="sm" w={64} pt={12} className="tabular-nums">{year}年</Text>
                 <NumberInput
                   aria-label={`${year}年の支払金額`}
                   value={draft.actual[year]}
                   onChange={(value) => update({ actual: { ...draft.actual, [year]: value } })}
-                  error={amountErrors[year]}
+                  error={checked && amountErrors[year]}
                   prefix="¥"
                   thousandSeparator=","
                   allowDecimal={false}
@@ -148,9 +154,7 @@ export const GrossEstimateSection = () => {
                 />
                 <ActionIcon
                   variant="subtle"
-                  color="gray"
-                  size={36}
-                  mt={2}
+                  size={44}
                   aria-label={`${year}年の支払金額を消す`}
                   onClick={() => {
                     const { [year]: _removed, ...rest } = draft.actual;
@@ -163,42 +167,33 @@ export const GrossEstimateSection = () => {
               </Group>
             ))}
 
-            <Group gap="xs" wrap="nowrap">
-              <Select
-                aria-label="支払金額を入力する年"
-                placeholder="年を選ぶ"
-                data={yearOptions.map((year) => ({ value: year, label: `${year}年` }))}
-                value={newYear}
-                onChange={setNewYear}
-                w={120}
-              />
-              <Button
-                variant="light"
-                leftSection={<IconPlus size={14} />}
-                disabled={!newYear}
-                onClick={() => {
-                  if (!newYear) return;
-                  update({ actual: { ...draft.actual, [newYear]: '' } });
-                  setNewYear(null);
-                }}
-              >
-                年を追加
-              </Button>
-            </Group>
+            <Select
+              aria-label="支払金額を入力する年"
+              placeholder="年を選んで追加"
+              data={yearOptions.map((year) => ({ value: year, label: `${year}年` }))}
+              // 選んだらその年の欄を足し、ここは空のまま次の年を待つ
+              value={null}
+              onChange={(year) => {
+                if (!year) return;
+                update({ actual: { ...draft.actual, [year]: '' } });
+                setChecked(false);
+              }}
+              w={200}
+            />
           </Stack>
         </div>
 
-        <Group justify="flex-end" gap="xs">
-          {editing && (
-            <Button variant="subtle" color="gray" onClick={() => setEditing(null)} disabled={saving}>
+        {editing && (
+          <Group gap="xs">
+            <Button h={44} onClick={handleSave} loading={saving}>
+              変更を保存
+            </Button>
+            <Button variant="subtle" h={44} onClick={discard} disabled={saving}>
               元に戻す
             </Button>
-          )}
-          <Button onClick={handleSave} disabled={!editing || hasError} loading={saving}>
-            保存
-          </Button>
-        </Group>
+          </Group>
+        )}
       </Stack>
-    </Paper>
+    </Section>
   );
 };

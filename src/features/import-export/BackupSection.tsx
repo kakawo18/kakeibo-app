@@ -1,17 +1,17 @@
 'use client';
 
 /**
- * まるごとバックアップ（JSON）の書き出しと復元
+ * まるごとバックアップ（JSON）の書き出しと、そこから戻す処理
  *
  * 形式と復元の規則は data/backup.ts。CSV は取引だけなので、設定・定期取引も戻せる
  * こちらを主なバックアップにする（基本仕様書 15章 #5）。
  */
 import { useState } from 'react';
-import { Alert, Button, FileInput, Group, List, Stack, Text } from '@mantine/core';
-import { AppModal } from '@/components/ui/AppModal';
+import { Button, FileInput, Group, List, Stack, Text } from '@mantine/core';
 import { useNetwork } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { IconDatabaseExport, IconDatabaseImport, IconFileText } from '@/components/icons';
+import dayjs from 'dayjs';
+import { Section } from '@/components/ui/Section';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useRecurringTransactions } from '@/contexts/RecurringTransactionsContext';
@@ -41,13 +41,20 @@ interface PendingRestore {
   importId: string;
 }
 
+/** 「取引を3件足す（1,002件はすでにある）」。足すものが無ければその旨、ファイルに1件も無ければ null */
+const addingText = (label: string, adding: number, skipped: number): string | null => {
+  if (adding > 0) {
+    return `${label}を${adding.toLocaleString()}件足す${skipped > 0 ? `（${skipped.toLocaleString()}件はすでにある）` : ''}`;
+  }
+  return skipped > 0 ? `${label}は${skipped.toLocaleString()}件ともすでにあるので足さない` : null;
+};
+
 export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, historyComplete, onDone }) => {
   const { transactions, addTransactions } = useTransactions();
   const { settings, updateSettings } = useSettings();
   const { recurringTransactions, restoreRecurringTransactions } = useRecurringTransactions();
   const { online } = useNetwork();
   const [file, setFile] = useState<File | null>(null);
-  const [reading, setReading] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [pending, setPending] = useState<PendingRestore | null>(null);
 
@@ -59,12 +66,15 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
     downloadFile(JSON.stringify(backup), backupFileName(), 'application/json');
     notifications.show({
       title: 'バックアップを書き出しました',
-      message: `取引${transactions.length.toLocaleString()}件・定期取引${recurringTransactions.length}件と設定を保存しました`,
+      message: `取引${transactions.length.toLocaleString()}件、定期取引${recurringTransactions.length}件、設定を保存しました`,
       color: 'green',
     });
   };
 
-  const handleRead = async () => {
+  /** 選んだファイルの中身を確かめ、何を戻すかを見せる（まだ何も書かない） */
+  const handleSelect = async (file: File | null) => {
+    setFile(file);
+    setPending(null);
     if (!file) return;
     if (file.size > MAX_BACKUP_FILE_BYTES) {
       notifications.show({
@@ -74,7 +84,6 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
       });
       return;
     }
-    setReading(true);
     try {
       const text = await file.text();
       const backup = parseBackup(text);
@@ -90,9 +99,12 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
         message: error instanceof BackupParseError ? error.message : 'ファイルの読み込みに失敗しました',
         color: 'red',
       });
-    } finally {
-      setReading(false);
     }
+  };
+
+  const cancelRestore = () => {
+    setFile(null);
+    setPending(null);
   };
 
   const handleRestore = async () => {
@@ -104,8 +116,8 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
       await restoreRecurringTransactions(plan.recurringToRestore);
       const added = await addTransactions(plan.transactionsToAdd, { importId: `backup-${importId}` });
       notifications.show({
-        title: '復元しました',
-        message: `取引${added.toLocaleString()}件・定期取引${plan.recurringToRestore.length}件を戻しました${
+        title: 'バックアップから戻しました',
+        message: `取引${added.toLocaleString()}件、定期取引${plan.recurringToRestore.length}件を戻しました${
           plan.settings ? '。設定をバックアップの内容にしました' : ''
         }`,
         color: 'green',
@@ -116,11 +128,11 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
     } catch (error) {
       console.error('Error restoring backup:', error instanceof Error ? error.name : 'unknown');
       notifications.show({
-        title: '復元が途中で止まりました',
+        title: '途中で止まりました',
         message:
           error instanceof ImportWriteError
-            ? `取引${error.total.toLocaleString()}件のうち${error.written.toLocaleString()}件を保存したところで失敗しました。同じファイルでもう一度復元すると、保存済みの分は重複せずに残りを戻します。`
-            : '保存に失敗しました。通信を確かめて、同じファイルでもう一度復元してください（重複はしません）。',
+            ? `取引${error.total.toLocaleString()}件のうち${error.written.toLocaleString()}件を保存したところで失敗しました。同じファイルをもう一度選ぶと、保存済みの分は重複せずに残りを戻します。`
+            : '保存に失敗しました。通信を確かめて、同じファイルをもう一度選んでください（重複はしません）。',
         color: 'red',
         autoClose: false,
       });
@@ -130,103 +142,59 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ historyReady, hist
   };
 
   return (
-    <div>
-      <Text size="lg" fw={600} mb="sm">まるごとバックアップ</Text>
-      <Text size="sm" c="dimmed" mb="md">
-        取引・定期取引・設定（カテゴリ・支払方法・予算）を1つのファイルに保存し、そこから戻せます。
-        月に1回ほど書き出しておくと安心です。
-      </Text>
-
-      <Button
-        leftSection={<IconDatabaseExport size={16} />}
-        onClick={handleExport}
-        loading={!historyReady}
-        disabled={historyReady && !historyComplete}
-        mb="xs"
-      >
-        バックアップを書き出す
-      </Button>
-      {historyReady && !historyComplete && (
-        <Text size="xs" c="dimmed" mb="xs">
-          オフラインのため、全期間がそろうまで書き出し・復元はできません
-        </Text>
-      )}
-
-      <FileInput
-        label="バックアップから戻す"
-        placeholder="kakeibo-backup-….json を選択"
-        accept=".json,application/json"
-        value={file}
-        onChange={setFile}
-        leftSection={<IconFileText size={16} />}
-        mt="md"
-        mb="sm"
-      />
-      <Group justify="flex-end">
-        <Button
-          variant="light"
-          leftSection={<IconDatabaseImport size={16} />}
-          onClick={handleRead}
-          disabled={!file || !canUseAllData || !online}
-          loading={reading}
-        >
-          内容を確かめる
+    <Section
+      title="バックアップ"
+      help="取引、定期取引、設定を1つのファイルに保存します。端末やアカウントを移るときや、間違って消したときに、そこから戻せます。"
+    >
+      <Stack gap="md">
+        {/* 戻す内容を確かめているあいだは、主のボタンを「この内容で戻す」だけにする */}
+        <Button variant={pending ? 'default' : 'filled'} h={44} onClick={handleExport} loading={!historyReady} disabled={historyReady && !historyComplete}>
+          バックアップを書き出す
         </Button>
-      </Group>
-      {!online && (
-        <Text size="xs" c="dimmed" ta="right" mt={4}>
-          復元は通信できるときに行えます
-        </Text>
-      )}
 
-      <AppModal
-        opened={pending !== null}
-        onClose={() => !restoring && setPending(null)}
-        title="バックアップから戻す"
-        size="md"
-      >
+        <FileInput
+          label="バックアップから戻す"
+          placeholder="ファイルを選ぶ"
+          accept=".json,application/json"
+          value={file}
+          onChange={(next) => void handleSelect(next)}
+          disabled={!canUseAllData || !online || restoring}
+          clearable={!restoring}
+        />
+        {!online && (
+          <Text fz={13} c="dimmed">オフラインのあいだは、書き出しも戻すこともできません。</Text>
+        )}
+
         {pending && (
-          <Stack>
-            <Text size="sm">
-              {pending.exportedAt.toLocaleString('ja-JP')} に書き出したバックアップです。次のように戻します。
+          <div role="status">
+            <Text fz={14} mb={8}>
+              {dayjs(pending.exportedAt).format('YYYY年M月D日 H:mm')} のバックアップから、次のように戻します。
             </Text>
-            <List size="sm" spacing={6}>
-              <List.Item>
-                {pending.plan.settings
-                  ? `設定（カテゴリ${pending.plan.settings.categories?.length ?? 0}件・支払方法${
-                      pending.plan.settings.paymentMethods?.length ?? 0
-                    }件・月間予算 ${formatYen(pending.plan.settings.monthlyBudget ?? 0)}）をバックアップの内容で上書きする`
-                  : '設定はバックアップに無いので変えない'}
-              </List.Item>
-              <List.Item>
-                定期取引を{pending.plan.recurringToRestore.length}件戻す
-                {pending.plan.recurringSkipped > 0 && `（${pending.plan.recurringSkipped}件はすでにあるので飛ばす）`}
-              </List.Item>
-              <List.Item>
-                取引を{pending.plan.transactionsToAdd.length.toLocaleString()}件足す
-                {pending.plan.transactionsSkipped > 0 &&
-                  `（今ある取引と同じ内容の${pending.plan.transactionsSkipped.toLocaleString()}件は飛ばす）`}
-              </List.Item>
+            <List fz={14} spacing={6}>
+              {pending.plan.settings && (
+                <List.Item>
+                  設定をこの時点に戻す（カテゴリ{pending.plan.settings.categories?.length ?? 0}件、支払方法
+                  {pending.plan.settings.paymentMethods?.length ?? 0}件、月間予算{' '}
+                  {formatYen(pending.plan.settings.monthlyBudget ?? 0)}）
+                </List.Item>
+              )}
+              {[
+                addingText('定期取引', pending.plan.recurringToRestore.length, pending.plan.recurringSkipped),
+                addingText('取引', pending.plan.transactionsToAdd.length, pending.plan.transactionsSkipped),
+              ].map((text) => text && <List.Item key={text}>{text}</List.Item>)}
             </List>
             {pending.plan.settings && (
-              <Alert color="yellow">
-                <Text size="sm">
-                  書き出した後に変えたカテゴリ・支払方法・予算は、バックアップの時点に戻ります。
-                  取引と定期取引は消さずに足すだけです。
-                </Text>
-              </Alert>
+              <Text fz={14} fw={600} mt={8}>
+                今のカテゴリ、支払方法、予算は上書きされます。今ある取引は消えません。
+              </Text>
             )}
-            <Group justify="flex-end" className="modal-actions">
-              <Button variant="default" onClick={() => setPending(null)} disabled={restoring}>
-                やめる
-              </Button>
-              <Button onClick={handleRestore} loading={restoring}>
-                戻す
-              </Button>
+            <Group mt="md" gap="xs">
+              <Button h={44} onClick={handleRestore} loading={restoring}>この内容で戻す</Button>
+              <Button variant="subtle" h={44} onClick={cancelRestore} disabled={restoring}>やめる</Button>
             </Group>
-          </Stack>
+          </div>
         )}
-      </AppModal>
-    </div>
+      </Stack>
+    </Section>
   );
 };

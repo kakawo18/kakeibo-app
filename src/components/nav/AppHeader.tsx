@@ -3,7 +3,8 @@
 /**
  * 全タブ共通のヘッダー
  *
- * モバイル: 見ている月（月を持たないタブでは画面の名前）の見出しだけ。固定せず、中身と一緒に流れる。
+ * モバイル: 画面の名前だけ。固定せず、中身と一緒に流れる。月を持つタブでは、見ている月は下の MonthNav に
+ * いつも出ているので、見出しは読み上げだけに使う。
  * デスクトップ: タブ・月の切り替え・追加ボタン・「⋮」を1行に並べる。
  *
  * 出し分けは JS のメディアクエリではなく CSS（hiddenFrom / visibleFrom）で行う。
@@ -22,9 +23,9 @@ import { useSelectedMonth } from '@/hooks/useSelectedMonth';
 import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { MonthNav } from '@/components/ui/MonthNav';
 import { TABS, findActiveTab, tabHref } from './tabs';
-import { AppMenu, AppMenuProps } from './AppMenu';
+import { AppMenu } from './AppMenu';
 
-interface AppHeaderProps extends AppMenuProps {
+interface AppHeaderProps {
   onAddTransaction: () => void;
 }
 
@@ -47,8 +48,8 @@ const HistoryViewLink = ({ params }: { params: URLSearchParams }) => {
         alignItems: 'center',
         minHeight: 44,
         fontSize: 14,
-        fontWeight: 700,
-        color: 'var(--accent)',
+        fontWeight: 600,
+        color: 'var(--ink-1)',
         whiteSpace: 'nowrap',
       }}
     >
@@ -62,7 +63,7 @@ const MonthTitle = () => {
   return <>{dayjs(`${selectedMonth}-01`).format('YYYY年M月')}</>;
 };
 
-const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchParams | null }) => {
+const HeaderView = ({ params, onAddTransaction }: AppHeaderProps & { params: URLSearchParams | null }) => {
   const pathname = usePathname() ?? '/';
   const activeTab = findActiveTab(pathname);
   const showMonth = Boolean(activeTab?.carriesMonth && params);
@@ -72,7 +73,7 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
   return (
     <>
       {/* モバイル。ここは読むだけで、操作は下のタブバーと PageControls に置く */}
-      <Text component="h1" className="page-heading" hiddenFrom="sm">
+      <Text component="h1" className="page-heading" data-month={activeTab?.carriesMonth || undefined} hiddenFrom="sm">
         {showMonth ? <MonthTitle /> : activeTab?.label}
       </Text>
 
@@ -80,35 +81,27 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
       <Box className="app-header" component="header" visibleFrom="sm">
         <Container size="lg">
           <Group justify="space-between" wrap="nowrap" h={60} gap="sm">
-            <Group gap={2} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
+            <Group gap={20} wrap="nowrap" component="nav" aria-label="メインナビゲーション">
               {TABS.map((tab) => {
                 const active = tab.href === activeTab?.href;
-                const Icon = tab.icon;
                 return (
                   <UnstyledButton
                     key={tab.href}
                     component={Link}
                     href={tabHref(tab, month)}
                     aria-current={active ? 'page' : undefined}
-                    px={12}
-                    h={40}
+                    h={60}
+                    fz={15}
+                    fw={600}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 7,
                       whiteSpace: 'nowrap',
-                      borderRadius: 'var(--radius-control)',
-                      color: active ? 'var(--accent)' : 'var(--ink-2)',
-                      background: active ? 'var(--accent-soft)' : 'transparent',
+                      color: active ? 'var(--ink-1)' : 'var(--ink-2)',
+                      boxShadow: active ? 'inset 0 -2px 0 var(--accent)' : undefined,
                     }}
                   >
-                    {/* 幅の狭いタブレットでは月の切り替えと並びきらないので、文字だけにする */}
-                    <Box component="span" visibleFrom="md" lh={0}>
-                      <Icon size={18} weight={active ? 'fill' : 'regular'} />
-                    </Box>
-                    <Text fz={14} fw={active ? 700 : 500} style={{ color: 'inherit' }}>
-                      {tab.label}
-                    </Text>
+                    {tab.label}
                   </UnstyledButton>
                 );
               })}
@@ -119,10 +112,10 @@ const HeaderView = ({ params, ...props }: AppHeaderProps & { params: URLSearchPa
               {showMonth && <BackToCurrentMonth visibleFrom="md" />}
               {viewLink}
               {showMonth && <MonthNav />}
-              <Button leftSection={<IconPlus size={17} weight="bold" />} h={40} onClick={props.onAddTransaction}>
+              <Button leftSection={<IconPlus size={16} />} h={40} onClick={onAddTransaction}>
                 追加
               </Button>
-              <AppMenu {...props} />
+              <AppMenu />
             </Group>
           </Group>
         </Container>

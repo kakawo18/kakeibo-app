@@ -25,10 +25,6 @@ import { PageLoading } from '@/components/ui/PageLoading';
 import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
 
 const TransactionForm = lazyModal(() => import('@/features/transactions').then((m) => m.TransactionForm));
-const RecurringTransactionManager = lazyModal(() =>
-  import('@/features/recurring').then((m) => m.RecurringTransactionManager)
-);
-const CSVImportExport = lazyModal(() => import('@/features/import-export').then((m) => m.CSVImportExport));
 
 /** Firebase のエラーコード（permission-denied など）。取引の中身は含まないので表示してよい */
 const errorCode = (error: Error): string | null =>
@@ -63,7 +59,7 @@ const LoadErrorState = ({
       }
     >
       通信状態を確認して、もう一度お試しください。記録したデータが消えたわけではありません。
-      {code && <Text size="xs" mt={6}>エラー: {code}</Text>}
+      {code && <Text fz={13} c="dimmed" mt={6}>エラー: {code}</Text>}
     </MessageScreen>
   );
 };
@@ -80,8 +76,6 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   } = useTransactions();
 
   const [addFormOpened, setAddFormOpened] = useState(false);
-  const [recurringManagerOpened, setRecurringManagerOpened] = useState(false);
-  const [csvModalOpened, setCsvModalOpened] = useState(false);
 
   if (authLoading) {
     return <PageLoading message="読み込み中..." />;
@@ -124,11 +118,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <>
-      <AppHeader
-        onAddTransaction={() => setAddFormOpened(true)}
-        onOpenRecurringManager={() => setRecurringManagerOpened(true)}
-        onOpenCsvModal={() => setCsvModalOpened(true)}
-      />
+      <AppHeader onAddTransaction={() => setAddFormOpened(true)} />
       <AppTabBar onAddTransaction={() => setAddFormOpened(true)} />
 
       <SyncStatusBanner />
@@ -140,16 +130,6 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
 
       {/* 取引の追加はどのタブからでもできる（編集は履歴の画面が開く） */}
       <TransactionForm opened={addFormOpened} onClose={() => setAddFormOpened(false)} />
-
-      <RecurringTransactionManager
-        opened={recurringManagerOpened}
-        onClose={() => setRecurringManagerOpened(false)}
-      />
-
-      <CSVImportExport
-        opened={csvModalOpened}
-        onClose={() => setCsvModalOpened(false)}
-      />
 
       <ServiceWorker />
     </>

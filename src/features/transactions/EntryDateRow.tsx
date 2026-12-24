@@ -74,7 +74,7 @@ export const EntryDateRow = ({ value, onChange, isMobile, transactions }: EntryD
             />
           </>
         ) : (
-          <Popover opened={pickerOpened} onChange={setPickerOpened} position="bottom-end" shadow="md" radius={12}>
+          <Popover opened={pickerOpened} onChange={setPickerOpened} position="bottom-end">
             <Popover.Target>{otherButton}</Popover.Target>
             <Popover.Dropdown>
               <DatePicker

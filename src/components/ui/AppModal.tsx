@@ -134,7 +134,8 @@ export const AppModal = ({ children, ...props }: ModalProps) => {
   // Mantine は aria-label を外側の要素に付けるので、題名の無いモーダルは名前なしで読み上げられる。
   // 見えない題名を置いて、ダイアログそのものに名前を付ける
   const { 'aria-label': label, ...rest } = props;
-  const shared = { closeButtonProps: { 'aria-label': '閉じる' }, ...rest };
+  // スマホでは下に「閉じる」「キャンセル」があるので、右上の×は出さない
+  const shared = { withCloseButton: !isMobile, closeButtonProps: { 'aria-label': '閉じる' }, ...rest };
   const content = (
     <>
       {label && !props.title && (

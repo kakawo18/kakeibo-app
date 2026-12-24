@@ -41,7 +41,7 @@ export const EntryModal = ({ opened, onClose, label, isMobile, children }: Entry
 /** デスクトップの上端。閉じるボタンと、中央に置くもの（モバイルでは下に置くので使わない） */
 export const EntryHeader = ({ onClose, children }: { onClose: () => void; children: React.ReactNode }) => (
   <div style={{ display: 'grid', gridTemplateColumns: '44px 1fr 44px', alignItems: 'center' }}>
-    <ActionIcon variant="subtle" color="gray" size={44} c="var(--ink-1)" ml={-10} onClick={onClose} aria-label="閉じる">
+    <ActionIcon variant="subtle" size={44} ml={-10} onClick={onClose} aria-label="閉じる">
       <IconX size={22} />
     </ActionIcon>
     {children}
@@ -146,7 +146,7 @@ export const CategoryGrid = ({ names, value, onChange, error }: CategoryGridProp
           >
             <span
               aria-hidden
-              style={{ width: 8, height: 8, borderRadius: '50%', background: getColor(name, isDark), flexShrink: 0 }}
+              style={{ width: 8, height: 8, background: getColor(name, isDark), flexShrink: 0 }}
             />
             <span>{name}</span>
           </button>
@@ -196,14 +196,13 @@ interface EntryFooterProps {
 export const EntryFooter = ({ label, saving, isMobile, onClose }: EntryFooterProps) => (
   <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginTop: isMobile ? 10 : 16 }}>
     {isMobile && (
-      <ActionIcon variant="default" w={52} h={52} radius={12} c="var(--ink-1)" onClick={onClose} aria-label="閉じる">
+      <ActionIcon variant="default" w={52} h={52} onClick={onClose} aria-label="閉じる">
         <IconX size={22} />
       </ActionIcon>
     )}
     <Button
       type="submit"
       h={52}
-      radius={12}
       fz={16}
       loading={saving}
       style={{ flex: 1, minWidth: 0 }}

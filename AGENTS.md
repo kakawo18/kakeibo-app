@@ -53,13 +53,18 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **関数コンポーネント + フック**のみ。クライアントコンポーネントは先頭に `'use client'`。
 - **状態管理**: グローバルは 4 つの Context（`AuthContext` / `SettingsContext` / `TransactionsContext` / `RecurringTransactionsContext`、`src/app/layout.tsx` でラップ）。Firestore の購読（`onSnapshot`）はコレクションごとに Context の1か所だけに置き、画面やモーダルでは購読しない。取引は起動時に直近13か月だけを読む（#125）。それより前の月・年や全期間を使う画面は `useHistoryFor(needed)`（`src/components/ui/HistoryGate.tsx`）で過去の分を読み、そろうまで金額を出さない（未取得を0円に見せない）。削除の可否など欠けていると困る判断は `historyComplete` を見る。表示中の年月は **URL クエリ `?month=YYYY-MM`** で持ち、`useSearchParams` で読む（専用の state は作らない）。
 - **集計はカテゴリ名ではなく「役割」（`CategoryRole`）で判定する**。投資・立替金・カード引き落とし等の除外判定は `src/domain/transactionRules.ts` の `createTransactionRules` が生成する関数群を使う。カテゴリ名で `if` 分岐しないこと。取引をカテゴリで分類・表示するときは `t.category` ではなく `rules.categoryName(t)` / `rules.chartKey(t)` を使う（改名前の名前を今の名前に読み替える。#97）。
-- **色**: セマンティック色（収入=`--income` / 支出=`--expense` / アクセント=`--accent`。白い文字を載せる塗りは `--accent-fill`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
+- **色**: セマンティック色（収入=`--income` / 支出・エラー=`--expense` / 主の操作と選択=`--accent`（墨）。主のボタンの塗りは `--accent-fill`、ほかのボタンの面は `--key`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
 - **入力フォーム**: 金額を入れる画面は `src/components/entry/` の部品（`EntryModal` / `AmountField` / `Keypad` / `CategoryGrid` / `RowSelect` / `EntryFooter`）で組む。
-- **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。
+- **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。Mantine のテーマ（ボタンの塗り・入力欄の高さ・灰色）は `src/app/ThemeProvider.tsx`。
 - **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
 - **金額の表記**は `src/utils/money.ts` の `formatYen` / `formatSignedYen` を使う（マイナスの記号は `−` にそろえる）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
-- **デザインシステム "Quiet Ledger"**: フラットな面 + ヘアライン境界（グラデーション/グラスモーフィズムは使わない）。カードは `.ledger-card`。
+- **デザインシステム "Quiet Ledger"**: 白い地に、見出し・行・ヘアラインだけで組む（v8.0.0 から）。迷ったら足さずに消す。詳しくは `docs/architecture.md` の同じ節。
+  - カード（枠や影で囲った面）を作らない。まとまりは `Section`（`src/components/ui/Section.tsx`）の見出しと余白で示し、金額は `.amount-row`、表は `.ledger-table`。
+  - グラデーション・グラスモーフィズム・飾りのアイコン・色付きの左枠・バッジ・KPI のタイルは使わない。色はカテゴリ・収入・エラーなど意味のある所だけに付ける。
+  - 説明の文を画面に並べない。無くても操作できる説明は見出しの横の `HelpTip`（「?」）に入れ、要らないものは消す。同じ事実を1画面に2回書かない。`·` `|` `/` で項目をつながず「、」か括弧にする。
+  - 墨で塗る主のボタンは1画面に1つ。ボタンの文は「変更を保存」「カテゴリを追加」のように、することを書く。
+  - 削除は `DeleteAction`（その場で確かめる）。モーダルの上にモーダルを重ねない。
 - **レスポンシブ**: モバイル判定は `useIsMobile()`（`src/hooks/useIsMobile.ts`。`(max-width: 768px)`）、ダーク表示の判定は `useIsDark()`。この 768px ブレークポイントが全体で共通。
 
 ## 重要な注意点（ハマりどころ）
@@ -86,7 +91,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 
 ## バージョン管理
 
-ユーザーに見える変更を入れたら**毎回バージョンを更新する**。バージョンは `package.json` の `version` が唯一の情報源で、画面下部の `VersionDisplay`（`v5.1.0 / © Gorillaburg Inc.`）がそれを表示する。どのデプロイが入っているかの判別に使うため、更新漏れは避ける。
+ユーザーに見える変更を入れたら**毎回バージョンを更新する**。バージョンは `package.json` の `version` が唯一の情報源で、設定のいちばん下の `VersionDisplay`（`v8.0.0 © Gorillaburg Inc.`）がそれを表示する。どのデプロイが入っているかの判別に使うため、更新漏れは避ける。
 
 - 付け方は Semantic Versioning。破壊的変更・全面刷新 = major / 機能追加 = minor / バグ修正・軽微な調整 = patch。
 - 同じ PR の中で `docs/CHANGELOG.md` の**先頭**に `## [x.y.z] - YYYY-MM-DD` の節を追加し、`### 追加` / `### 改善` / `### 修正` / `### 技術的変更` に変更点を書く。

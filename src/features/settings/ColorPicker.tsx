@@ -24,7 +24,7 @@ export const ColorPicker = ({ label, options, value, onChange }: ColorPickerProp
           aria-label={option.name}
           aria-pressed={option.value === value}
         >
-          <ColorSwatch color={option.color} size={28} component="span">
+          <ColorSwatch color={option.color} size={28} radius={4} withShadow={false} component="span">
             {option.value === value && <CheckIcon size={12} color="white" />}
           </ColorSwatch>
         </UnstyledButton>

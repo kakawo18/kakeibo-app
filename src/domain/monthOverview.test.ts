@@ -19,7 +19,7 @@ const today = new Date(2026, 11, 22, 9);
 describe('calculateMonthPace（今月あと使えるお金）', () => {
   it('今月は今日まで数え、残りを今日を含む日数で割る', () => {
     const pace = calculateMonthPace(transactions, '2026-12', 100_000, rules, today);
-    // 家賃（支出ペース除外）と投資、先の日付の取引は数えない
+    // 家賃（「予算の外」の役割）と投資、先の日付の取引は数えない
     expect(pace).toMatchObject({ period: 'current', lastDay: 22, daysInMonth: 31, spent: 10_000, remaining: 90_000 });
     expect(pace.perDay).toBe(9_000); // 22〜31日の10日
     expect(pace.idealDiff).toBe(10_000 - 70_967);

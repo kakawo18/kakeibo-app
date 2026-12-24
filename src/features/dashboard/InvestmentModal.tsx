@@ -33,9 +33,8 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
   return (
     <Stack gap="lg">
       <Box>
-        <Text className="overline-label" mb={2}>{year}年の合計</Text>
-        <Text fz={26} fw={700} lh={1.2} className="tabular-nums">{formatYen(total)}</Text>
-        <Text fz={13} c="dimmed" mt={2}>積み立てた元本の額です（時価ではありません）</Text>
+        <Text fz={36} fw={700} lh={1.2} className="tabular-nums">{formatYen(total)}</Text>
+        <Text fz={14} mt={4}>証券口座などへ入れた元本の合計です。今の時価ではありません。</Text>
       </Box>
 
       {/* 1つだけなら合計と同じ額が並ぶだけなので出さない */}
