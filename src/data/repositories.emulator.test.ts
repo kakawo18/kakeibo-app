@@ -346,9 +346,11 @@ describe('settingsRepository', () => {
 
   it('設定が無いときは null が届き、初期設定（取引が無いので汎用の既定）を作れる', async () => {
     await expect(settingsOf()).resolves.toBeNull();
-    await seedSettingsIfMissing(db, UID);
+    const seeded = await seedSettingsIfMissing(db, UID);
     const settings = await settingsOf((s) => s !== null);
     expect(settings!.categories.length).toBeGreaterThan(0);
+    // 購読の知らせを待たずに使えるよう、保存したものと同じ設定を返す
+    expect(seeded).toEqual(settings);
   });
 
   it('取引がある既存ユーザーにはレガシー設定を作る', async () => {
@@ -362,9 +364,11 @@ describe('settingsRepository', () => {
   it('既に設定があれば初期設定で上書きしない', async () => {
     await seedSettingsIfMissing(db, UID);
     await patchSettings(db, UID, { monthlyBudget: 123456 });
-    await seedSettingsIfMissing(db, UID);
+    const existing = await seedSettingsIfMissing(db, UID);
     const snapshot = await getDoc(doc(db, 'users', UID, 'settings', 'app'));
     expect(snapshot.data()?.monthlyBudget).toBe(123456);
+    // 先に作られていた設定のほうを返す
+    expect(existing.monthlyBudget).toBe(123456);
   });
 
   it('部分更新は渡した項目だけを書く', async () => {

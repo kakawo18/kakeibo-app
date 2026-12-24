@@ -18,7 +18,6 @@ import {
   useEffect,
   useMemo,
   useCallback,
-  useRef,
   ReactNode,
 } from 'react';
 import { db } from '@/lib/firebase';
@@ -70,7 +69,6 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   // 受け取った設定は「どのユーザーのものか」と一緒に持ち、
   // ユーザーが切り替わった直後に前のユーザーの設定が見えないようにする
   const [received, setReceived] = useState<{ uid: string; settings: UserSettings } | null>(null);
-  const seedingRef = useRef(false);
   // 取得・初期設定の作成に失敗したとき。どのユーザーの何回目の購読かと一緒に持つ（#105）
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<{ uid: string; attempt: number; error: Error } | null>(null);
@@ -80,37 +78,48 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (!user) return;
     const uid = user.uid;
+    let active = true;
+    // 購読で設定が届いたか。届いた後は、作った初期設定で上書きしない
+    let delivered = false;
+    let seeding = false;
+
+    const receive = (next: UserSettings) => {
+      setReceived((current) => {
+        const previous = current?.uid === uid ? current.settings : snapshot;
+        return {
+          uid,
+          settings: {
+            ...next,
+            categories: keepIfSame(previous?.categories, next.categories),
+            paymentMethods: keepIfSame(previous?.paymentMethods, next.paymentMethods),
+          },
+        };
+      });
+      saveStartupSnapshot('settings', uid, next);
+    };
 
     // 購読・初期設定の作成・保存形式の変換は data/settingsRepository.ts（#122）
     const unsubscribe = subscribeSettings(db, uid, {
       onChange: async (next) => {
         if (next) {
-          setReceived((current) => {
-            const previous = current?.uid === uid ? current.settings : snapshot;
-            return {
-              uid,
-              settings: {
-                ...next,
-                categories: keepIfSame(previous?.categories, next.categories),
-                paymentMethods: keepIfSame(previous?.paymentMethods, next.paymentMethods),
-              },
-            };
-          });
-          saveStartupSnapshot('settings', uid, next);
+          delivered = true;
+          receive(next);
           return;
         }
 
-        // 設定doc未作成 → 自動シード(docが作成されると onSnapshot が再発火する)
-        if (seedingRef.current) return;
-        seedingRef.current = true;
+        // 設定doc未作成 → 自動シード。作った設定はすぐに使う。購読の知らせを待つと、
+        // 知らせが遅れたり届かなかったりしたときに、読み込み中のまま画面が開かない
+        if (seeding) return;
+        seeding = true;
         try {
-          await seedSettingsIfMissing(db, uid);
+          const seeded = await seedSettingsIfMissing(db, uid);
+          if (active && !delivered) receive(seeded);
         } catch (error) {
           console.error('Error seeding user settings:', error);
           // 空の設定のまま画面を出すと、役割が無いので集計が静かにずれる。失敗として扱う
-          setFailure({ uid, attempt, error: error as Error });
+          if (active) setFailure({ uid, attempt, error: error as Error });
         } finally {
-          seedingRef.current = false;
+          seeding = false;
         }
       },
       onError: (error) => {
@@ -119,7 +128,10 @@ export const SettingsProvider = ({ children }: { children: ReactNode }) => {
       },
     });
 
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [user, attempt, snapshot]);
 
   const settings = user && received?.uid === user.uid ? received.settings : snapshot;

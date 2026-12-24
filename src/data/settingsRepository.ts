@@ -48,16 +48,22 @@ export const subscribeSettings = (
  *
  * 複数タブが同時に開いても二重に作らないよう、トランザクションの中で
  * 「まだ無いときだけ」書く。サーバーでの確認が要るので、オフラインでは失敗する。
+ *
+ * サーバーにある設定（いま作ったもの、または先に作られていたもの）を返す。
+ * 購読の知らせは遅れたり届かなかったりするので、呼び出し側はそれを待たずに使える。
  */
-export const seedSettingsIfMissing = async (db: Firestore, uid: string): Promise<void> => {
+export const seedSettingsIfMissing = async (db: Firestore, uid: string): Promise<UserSettings> => {
   const transactions = await getDocs(
     query(collection(db, 'transactions'), where('userId', '==', uid), limit(1))
   );
   const seed = transactions.empty ? buildGenericDefaultSettings() : buildLegacySettings();
   const ref = settingsDocRef(db, uid);
-  await runTransaction(db, async (tx) => {
+  return runTransaction(db, async (tx) => {
     const current = await tx.get(ref);
-    if (!current.exists()) tx.set(ref, serializeSettings(seed));
+    if (current.exists()) return deserializeSettings(current.data());
+    const data = serializeSettings(seed);
+    tx.set(ref, data);
+    return deserializeSettings(data);
   });
 };
 

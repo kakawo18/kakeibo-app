@@ -61,3 +61,16 @@ test('ログインしたまま開き直せる', async ({ page, account }) => {
   await page.reload();
   await expectSignedIn(page);
 });
+
+test('設定を作った知らせが届かなくても、新規登録のあと画面が開く', async ({ page, account }) => {
+  // 変更の知らせ（Listen）だけを止める。設定の作成と確認は別の通信なので成功する。
+  // 以前は知らせが届くまで待っていたので、「データを読み込み中...」のまま開かなかった
+  await page.route(/\/google\.firestore\.v1\.Firestore\/Listen\//, (route) => route.abort());
+  const created = page.waitForResponse((response) => response.url().endsWith('/documents:commit') && response.ok());
+  await signUp(page, account);
+  await created;
+
+  // 作った設定（既定のカテゴリ）で入力できる
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('radio', { name: '食費' })).toBeVisible();
+});
