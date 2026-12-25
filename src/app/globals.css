@@ -111,10 +111,10 @@
      ユーザーが設定するカテゴリ色ではなく「社会保険料」「所得税」のように
      意味が固定された系列に使う。colorPalette.ts と同じパレットから採る */
   --series-social-insurance: #ffa69e;
-  --series-income-tax: #bf4a3a;
-  --series-resident-tax: #ffcfc2;
+  --series-income-tax: #79beee;
+  --series-resident-tax: #eed2cc;
   --series-other-income: #a9f0d1;
-  --series-investment: #8c5e58;
+  --series-investment: #81559b;
   --series-expense: #83837d;
 
   /* 下部タブバー。アイコン行の高さと、その下に確保する余白を分けて持つ。
@@ -167,10 +167,10 @@
   --grid-line: #2b2b29;
 
   --series-social-insurance: #e8988f;
-  --series-income-tax: #bd4e3e;
-  --series-resident-tax: #dcb1a5;
+  --series-income-tax: #6fafdb;
+  --series-resident-tax: #d3b9b3;
   --series-other-income: #93d6b8;
-  --series-investment: #b07a72;
+  --series-investment: #a27bbb;
   --series-expense: #9a9a94;
 
   --shadow-raised: 0 6px 20px rgba(0, 0, 0, 0.5);

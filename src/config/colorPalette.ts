@@ -1,8 +1,7 @@
 /**
  * カテゴリ用カラーパレット
  *
- * 利用者が選んだ配色（コーラル #ff7e6b・ピンク #ffa69e・茶 #8c5e58・ミント #a9f0d1、
- * 濃い色の上の文字 #fff7f8）を軸に、足りない分を同じ系統の濃淡で補っている（v7.2.5）。
+ * 利用者が選んだ8色と、支出の区別に足りない濃い緑で組んでいる（v7.2.5）。
  * ダークでは同じ色を少し落ち着かせる。色の似た組があるので、色だけで区別させず、
  * 必ず名前を添える。
  *
@@ -13,25 +12,25 @@ import { CategoryColor } from '@/types/settings';
 
 const CORAL: CategoryColor = { light: '#ff7e6b', dark: '#ee7564' };
 const PINK: CategoryColor = { light: '#ffa69e', dark: '#e8988f' };
-const TERRACOTTA: CategoryColor = { light: '#bf4a3a', dark: '#bd4e3e' };
-const PEACH: CategoryColor = { light: '#ffcfc2', dark: '#dcb1a5' };
-const GREEN: CategoryColor = { light: '#5cc49a', dark: '#58b590' };
+const BEIGE: CategoryColor = { light: '#eed2cc', dark: '#d3b9b3' };
+const LIME: CategoryColor = { light: '#a9fdac', dark: '#93dc96' };
 const MINT: CategoryColor = { light: '#a9f0d1', dark: '#93d6b8' };
+const AQUA: CategoryColor = { light: '#81c3d7', dark: '#74b0c2' };
 const DEEP_GREEN: CategoryColor = { light: '#2a7a5e', dark: '#2f7f63' };
-const LIGHT_BROWN: CategoryColor = { light: '#c49c94', dark: '#b58f87' };
-const BROWN: CategoryColor = { light: '#8c5e58', dark: '#94665f' };
+const BLUE: CategoryColor = { light: '#79beee', dark: '#6fafdb' };
+const PURPLE: CategoryColor = { light: '#81559b', dark: '#8a5fa4' };
 
 /** カテゴリに割り当て可能なシリーズ色 */
 export const CATEGORY_PALETTE: CategoryColor[] = [
   CORAL,
   PINK,
-  TERRACOTTA,
+  BEIGE,
+  LIME,
   MINT,
-  GREEN,
-  PEACH,
+  AQUA,
   DEEP_GREEN,
-  LIGHT_BROWN,
-  BROWN,
+  BLUE,
+  PURPLE,
 ];
 
 /** ニュートラル(カード・その他などシリーズ色を消費させたくない項目用) */
@@ -56,15 +55,21 @@ export const SWATCH_COLORS: CategoryColor[] = [
 const RENEWED_COLORS: Record<string, CategoryColor> = {
   '#e34948': CORAL,
   '#e87ba4': PINK,
-  '#eb6834': TERRACOTTA,
-  '#eda100': MINT,
-  '#0f9b6c': GREEN,
-  '#1baf7a': PEACH,
+  '#eb6834': BEIGE,
+  '#eda100': LIME,
+  '#0f9b6c': MINT,
+  '#1baf7a': AQUA,
   '#008300': DEEP_GREEN,
-  '#2a78d6': LIGHT_BROWN,
-  '#4a3aa7': BROWN,
+  '#2a78d6': BLUE,
+  '#4a3aa7': PURPLE,
   '#8b919e': NEUTRAL_COLOR,
   '#adb2bc': NEUTRAL_MUTED_COLOR,
+  // v7.2.5 の試作だけにあった色（プレビューで保存された場合のため）
+  '#bf4a3a': BEIGE,
+  '#ffcfc2': AQUA,
+  '#5cc49a': MINT,
+  '#c49c94': BLUE,
+  '#8c5e58': PURPLE,
 };
 
 export const renewColor = (color: CategoryColor): CategoryColor =>
@@ -81,6 +86,13 @@ const luminance = (hex: string): number => {
 /** カテゴリの色で塗った面に乗せる文字の色。明るい色には墨、暗い色には淡い色 */
 export const inkOn = (background: string): string =>
   luminance(background) > 0.2 ? 'var(--on-light)' : 'var(--on-dark)';
+
+/** 白い地に細い線で引くときの色。淡い色は、色みを変えずに見える濃さまで暗くする */
+export const lineOnWhite = (color: string): string => {
+  const scale = Math.min(1, (0.3 / luminance(color)) ** (1 / 2.4));
+  const channels = [1, 3, 5].map((start) => Math.round(parseInt(color.slice(start, start + 2), 16) * scale));
+  return `rgb(${channels.join(', ')})`;
+};
 
 /** 支払方法の色が決まっていないとき */
 export const DEFAULT_PAYMENT_COLOR = '#8b919e';
@@ -105,13 +117,13 @@ export const PAYMENT_METHOD_SWATCHES: string[] = [
 const COLOR_NAMES: Record<string, string> = {
   [CORAL.light]: 'コーラル',
   [PINK.light]: 'ピンク',
-  [TERRACOTTA.light]: 'れんが色',
-  [PEACH.light]: '薄いピンク',
-  [GREEN.light]: '緑',
+  [BEIGE.light]: 'ベージュ',
+  [LIME.light]: '黄緑',
   [MINT.light]: 'ミント',
+  [AQUA.light]: '水色',
   [DEEP_GREEN.light]: '濃い緑',
-  [LIGHT_BROWN.light]: '薄い茶',
-  [BROWN.light]: '茶',
+  [BLUE.light]: '青',
+  [PURPLE.light]: '紫',
   [NEUTRAL_COLOR.light]: 'グレー',
   [NEUTRAL_MUTED_COLOR.light]: '薄いグレー',
   // 支払方法
@@ -144,9 +156,9 @@ export const pickLeastUsedColor = (usedColors: CategoryColor[]): CategoryColor =
  */
 export const LEGACY_ENTITY_COLORS: Record<string, CategoryColor> = {
   // 収入カテゴリ
-  '給与': GREEN,
-  'ボーナス': PEACH,
-  '賞与': PEACH,
+  '給与': MINT,
+  'ボーナス': AQUA,
+  '賞与': AQUA,
   '配当収入': DEEP_GREEN,
   'その他': NEUTRAL_COLOR,
 
@@ -154,17 +166,17 @@ export const LEGACY_ENTITY_COLORS: Record<string, CategoryColor> = {
   '食費': CORAL,
   '交際費': PINK,
   '飲み会費': PINK,
-  '固定費': LIGHT_BROWN,
-  '家賃': LIGHT_BROWN,
-  '通信費': BROWN,
-  '電気代': MINT,
-  'ガス代': TERRACOTTA,
-  '水道代': PEACH,
-  '光熱費': MINT,
-  '日用品': PEACH,
-  '交通費': MINT,
-  '趣味代': BROWN,
-  '旅行代': TERRACOTTA,
+  '固定費': BLUE,
+  '家賃': BLUE,
+  '通信費': PURPLE,
+  '電気代': LIME,
+  'ガス代': BEIGE,
+  '水道代': AQUA,
+  '光熱費': LIME,
+  '日用品': AQUA,
+  '交通費': LIME,
+  '趣味代': PURPLE,
+  '旅行代': BEIGE,
   '医療費': DEEP_GREEN,
   '投資': DEEP_GREEN,
 

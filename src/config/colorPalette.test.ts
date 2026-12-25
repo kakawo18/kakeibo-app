@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_PALETTE, SWATCH_COLORS, colorName, inkOn, renewColor } from '@/config/colorPalette';
+import { CATEGORY_PALETTE, SWATCH_COLORS, colorName, inkOn, lineOnWhite, renewColor } from '@/config/colorPalette';
 
 describe('colorPalette', () => {
   it('前のパレットの色は今の色に読み替え、それ以外の色はそのまま返す', () => {
@@ -18,6 +18,15 @@ describe('colorPalette', () => {
 
   it('選べる色にはすべて読み上げ用の名前がある', () => {
     for (const { light } of SWATCH_COLORS) expect(colorName(light)).not.toBe(light);
+  });
+
+  it('白い地に引く線は、淡い色だけを暗くする', () => {
+    expect(lineOnWhite('#81559b')).toBe('rgb(129, 85, 155)');
+    const [r, g, b] = lineOnWhite('#a9fdac').match(/\d+/g)!.map(Number);
+    expect(g).toBeLessThan(0xfd);
+    // 色みは変えない
+    expect(r / g).toBeCloseTo(0xa9 / 0xfd, 1);
+    expect(b / g).toBeCloseTo(0xac / 0xfd, 1);
   });
 
   it('塗った面の文字は、どの色でも地との明るさの比が4.5以上ある', () => {

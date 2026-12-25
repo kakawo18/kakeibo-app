@@ -90,7 +90,7 @@ describe('カテゴリの色（v7.2.5 で配色を替えた）', () => {
       paymentMethods: [{ id: 'card', name: 'カード', color: '#2a78d6' }],
     });
     expect(saved.categories[0].color).toEqual({ light: '#ff7e6b', dark: '#ee7564' });
-    expect(saved.categories[0].subcategories[0].color).toEqual({ light: '#a9f0d1', dark: '#93d6b8' });
+    expect(saved.categories[0].subcategories[0].color).toEqual({ light: '#a9fdac', dark: '#93dc96' });
     expect(saved.paymentMethods[0].color).toBe('#2a78d6');
   });
 });
