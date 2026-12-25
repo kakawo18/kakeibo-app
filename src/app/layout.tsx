@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_JP } from "next/font/google";
+import { Arimo, Noto_Sans_JP } from "next/font/google";
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
@@ -15,11 +15,10 @@ import { RecurringTransactionsProvider } from '@/contexts/RecurringTransactionsC
 import { ThemeProvider } from './ThemeProvider';
 
 // 数字と英語。日本語用の書体より先に指定し、日付や件数の数字も金額と同じ見た目にする。
-// opsz を付けると、残った予算のような大きい数字が、大きい文字用に引き締めた字形になる
-const inter = Inter({
+// Arimo は Arial と字の形と幅がほぼ同じ。Arial は Android に入っていないので、こちらを配る
+const arimo = Arimo({
   variable: "--font-latin",
   subsets: ["latin"],
-  axes: ["opsz"],
 });
 
 // 日本語の書体は100個以上のファイルに分かれている。preload を付けると、使わない分まで
@@ -69,7 +68,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body className={`${inter.variable} ${notoSansJP.variable}`}>
+      <body className={`${arimo.variable} ${notoSansJP.variable}`}>
         <ThemeProvider>
           <ModalsProvider>
             <Notifications />

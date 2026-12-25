@@ -112,7 +112,8 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
 
   const lines = selectedCategories.map((category) => ({
     label: category,
-    color: getColor(category, isDark),
+    // 淡い色は細い線にすると地に沈むので、文字の色を混ぜて濃くする
+    color: `color-mix(in srgb, ${getColor(category, isDark)} 80%, var(--ink-1))`,
     values: shownMonths.map(({ totals }) => totals[category] ?? 0),
   }));
   const selectedMonthName = getMonthName(shownMonths[selected].month);

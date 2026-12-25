@@ -13,7 +13,7 @@ import {
   SubcategorySetting,
   UserSettings,
 } from '@/types';
-import { NEUTRAL_COLOR } from '@/config/colorPalette';
+import { DEFAULT_PAYMENT_COLOR, NEUTRAL_COLOR, renewColor } from '@/config/colorPalette';
 
 /** 更新できる設定項目（作成日時・更新日時はこちらで付ける） */
 export type SettingsPatch = Partial<Omit<UserSettings, 'createdAt' | 'updatedAt'>>;
@@ -146,14 +146,14 @@ export const deserializeSettings = (data: DocumentData): UserSettings => ({
           name: category.name,
           type: category.type === 'income' ? 'income' : 'expense',
           roles: Array.isArray(category.roles) ? category.roles : [],
-          color: category.color ?? NEUTRAL_COLOR,
+          color: renewColor(category.color ?? NEUTRAL_COLOR),
           subcategories: Array.isArray(category.subcategories)
             ? category.subcategories.map(
                 (sub: DocumentData): SubcategorySetting => ({
                   id: sub.id,
                   name: sub.name,
                   roles: Array.isArray(sub.roles) ? sub.roles : [],
-                  ...(sub.color ? { color: sub.color } : {}),
+                  ...(sub.color ? { color: renewColor(sub.color) } : {}),
                   ...readMeta(sub),
                 })
               )
@@ -169,7 +169,7 @@ export const deserializeSettings = (data: DocumentData): UserSettings => ({
           name: method.name,
           isCash: Boolean(method.isCash),
           rewardRate: Number(method.rewardRate) || 0,
-          color: method.color ?? NEUTRAL_COLOR.light,
+          color: method.color ?? DEFAULT_PAYMENT_COLOR,
         })
       )
     : [],

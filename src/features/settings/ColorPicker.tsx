@@ -1,4 +1,5 @@
 import { CheckIcon, ColorSwatch, Group, Text, UnstyledButton } from '@mantine/core';
+import { inkOn } from '@/config/colorPalette';
 
 interface ColorPickerProps {
   label: string;
@@ -25,7 +26,7 @@ export const ColorPicker = ({ label, options, value, onChange }: ColorPickerProp
           aria-pressed={option.value === value}
         >
           <ColorSwatch color={option.color} size={28} radius={4} withShadow={false} component="span">
-            {option.value === value && <CheckIcon size={12} color="white" />}
+            {option.value === value && <CheckIcon size={12} color={inkOn(option.color)} />}
           </ColorSwatch>
         </UnstyledButton>
       ))}

@@ -56,7 +56,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **色**: セマンティック色（収入=`--income` / 支出・エラー=`--expense` / 主の操作と選択=`--accent`（墨）。主のボタンの塗りは `--accent-fill`、ほかのボタンの面は `--key`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
 - **入力フォーム**: 金額を入れる画面は `src/components/entry/` の部品（`EntryModal` / `AmountField` / `Keypad` / `CategoryGrid` / `RowSelect` / `EntryFooter`）で組む。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。Mantine のテーマ（ボタンの塗り・入力欄の高さ・灰色）は `src/app/ThemeProvider.tsx`。
-- **書体**は IBM Plex Sans（数字と英語）と IBM Plex Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
+- **書体**は Arimo（数字と英語。Arial とほぼ同じ形）と Noto Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
 - **金額の表記**は `src/utils/money.ts` の `formatYen` / `formatSignedYen` を使う（マイナスの記号は `−` にそろえる）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: 白い地に、見出し・行・ヘアラインだけで組む（v7.2.0 から）。迷ったら足さずに消す。詳しくは `docs/architecture.md` の同じ節。

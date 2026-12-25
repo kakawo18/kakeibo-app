@@ -75,6 +75,26 @@ describe('serializeSettings / deserializeSettings', () => {
   });
 });
 
+describe('カテゴリの色（v7.2.5 で配色を替えた）', () => {
+  it('前の配色で保存されたカテゴリとサブカテゴリは今の色で読み、支払方法の色は変えない', () => {
+    const saved = deserializeSettings({
+      categories: [
+        {
+          id: 'food',
+          name: '食費',
+          type: 'expense',
+          color: { light: '#e34948', dark: '#e66767' },
+          subcategories: [{ id: 'cafe', name: 'カフェ', color: { light: '#eda100', dark: '#c98500' } }],
+        },
+      ],
+      paymentMethods: [{ id: 'card', name: 'カード', color: '#2a78d6' }],
+    });
+    expect(saved.categories[0].color).toEqual({ light: '#ff7e6b', dark: '#ee7564' });
+    expect(saved.categories[0].subcategories[0].color).toEqual({ light: '#a9f0d1', dark: '#93d6b8' });
+    expect(saved.paymentMethods[0].color).toBe('#2a78d6');
+  });
+});
+
 describe('額面推定の設定（grossEstimate）', () => {
   it('往復で内容が変わらず、部分更新では grossEstimate だけを書く', () => {
     const settings = {

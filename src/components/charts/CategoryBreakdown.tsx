@@ -10,6 +10,7 @@ import { useElementSize } from '@mantine/hooks';
 import { IconChevronRight } from '@/components/icons';
 import { useIsDark } from '@/hooks/useIsDark';
 import { pressable } from '@/components/ui/pressable';
+import { inkOn } from '@/config/colorPalette';
 import { useSettings } from '@/contexts/SettingsContext';
 import { formatDiff, formatYen } from '@/utils/money';
 import { fitTileLabel, INLINE_GAP, LABEL_LINE_HEIGHT, layoutTiles } from './treemap';
@@ -28,8 +29,6 @@ const INITIAL_COUNT = 8;
 const FIGURE_HEIGHT = 260;
 /** 区画のあいだのすき間 */
 const GAP = 2;
-/** 区画の色の濃さ（%）。額が大きいほど濃くして、大きい支出を先に目に入れる */
-const TINT = { min: 26, max: 62 };
 
 interface AreaFigureProps {
   /** 額の大きい順。0円は含めない */
@@ -57,7 +56,7 @@ const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
         const tileHeight = Math.max(1, bottom - top - (bottom < FIGURE_HEIGHT ? GAP : 0));
         const share = `${Math.round((amount / total) * 100)}%`;
         const label = fitTileLabel(name, share, tileWidth, tileHeight);
-        const tint = TINT.min + (TINT.max - TINT.min) * Math.sqrt(amount / items[0].amount);
+        const color = colorOf(name);
         return (
           <div
             key={name}
@@ -75,7 +74,8 @@ const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
               fontSize: label?.fontSize,
               lineHeight: LABEL_LINE_HEIGHT,
               cursor: onSelect ? 'pointer' : undefined,
-              background: `color-mix(in srgb, ${colorOf(name)} ${tint.toFixed(0)}%, var(--app-surface))`,
+              background: color,
+              color: inkOn(color),
             }}
           >
             {label && (
