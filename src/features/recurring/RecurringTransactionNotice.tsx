@@ -22,7 +22,7 @@ export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProp
         <Group key={transaction.id} justify="space-between" wrap="nowrap" py={6}>
           <Box style={{ minWidth: 0, flex: 1 }}>
             <Text fz={15} truncate>
-              <Text component="span" fz={15} fw={700}>{transaction.name}</Text>
+              <Text component="span" fz={15} fw={600}>{transaction.name}</Text>
               <Text component="span" fz={15} className="tabular-nums" ml={8}>
                 {formatYen(transaction.amount)}
               </Text>

@@ -125,7 +125,7 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
                     textAnchor={pickedDay.day <= daysInMonth / 2 ? 'start' : 'end'}
                     y={11}
                     className="chart-note"
-                    style={{ ...halo, fill: 'var(--ink-1)', fontWeight: 700, whiteSpace: 'pre' }}
+                    style={{ ...halo, fill: 'var(--ink-1)', fontWeight: 600, whiteSpace: 'pre' }}
                   >
                     {describe(pickedDay)}
                   </text>
@@ -140,7 +140,7 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
                     y={CHART_HEIGHT - 5}
                     textAnchor={day <= 2 ? 'start' : day >= daysInMonth - 1 ? 'end' : 'middle'}
                     className="chart-note"
-                    style={today ? { fontWeight: 700, fill: 'var(--ink-1)' } : undefined}
+                    style={today ? { fontWeight: 600, fill: 'var(--ink-1)' } : undefined}
                   >
                     {today ? '今日' : `${day}日`}
                   </text>
@@ -185,11 +185,11 @@ export const BudgetPace = ({ pace, budget, month }: { pace: MonthPace; budget: n
       </Group>
       <Text
         className="tabular-nums"
-        fw={700}
+        fw={600}
         style={{
           fontSize: 'clamp(44px, 14vw, 60px)',
           lineHeight: 1.15,
-          letterSpacing: '-0.03em',
+          letterSpacing: '-0.02em',
           '--rolling-symbol-size': '0.68em',
           color: over ? 'var(--expense)' : 'var(--ink-1)',
         } as React.CSSProperties}

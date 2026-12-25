@@ -268,7 +268,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
             <ActionIcon variant="subtle" onClick={() => handleMonthChange('prev')} size={48} aria-label="前の月へ">
               <IconChevronLeft size={20} />
             </ActionIcon>
-            <Text fz={18} fw={700} w={112} ta="center" aria-live="polite">{currentMonth.format('YYYY年M月')}</Text>
+            <Text fz={18} fw={600} w={112} ta="center" aria-live="polite">{currentMonth.format('YYYY年M月')}</Text>
             <ActionIcon variant="subtle" onClick={() => handleMonthChange('next')} size={48} aria-label="次の月へ">
               <IconChevronRight size={20} />
             </ActionIcon>
@@ -298,7 +298,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
               >
                 <IconChevronLeft size={18} />
               </ActionIcon>
-              <Text fw={700} fz={16} px={2} className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+              <Text fw={600} fz={16} px={2} className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
                 {selectedDate.format('M月D日')}（{WEEKDAYS[selectedDate.day()]}）
               </Text>
               <ActionIcon

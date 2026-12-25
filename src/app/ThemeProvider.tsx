@@ -75,7 +75,7 @@ const theme = createTheme({
   fontFamily: 'var(--font-latin), var(--font-jp), system-ui, sans-serif',
   headings: {
     fontFamily: 'var(--font-latin), var(--font-jp), system-ui, sans-serif',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   components: {
     Button: {
@@ -90,7 +90,7 @@ const theme = createTheme({
         transitionProps: { transition: 'fade-up', duration: 180 },
       },
       styles: {
-        title: { fontWeight: 700, fontSize: 18 },
+        title: { fontWeight: 600, fontSize: 18 },
       },
     },
     // 指で押す入力欄の高さ。ボタンと並べても段がずれないよう 44px にそろえる

@@ -34,7 +34,7 @@ export const MonthlyBreakdown = ({ details }: { details: MonthlyDetail[] }) => {
         <td
           key={key}
           style={{
-            fontWeight: key === 'remaining' ? 700 : undefined,
+            fontWeight: key === 'remaining' ? 600 : undefined,
             color: key === 'remaining' && value < 0 ? 'var(--expense)' : undefined,
           }}
         >

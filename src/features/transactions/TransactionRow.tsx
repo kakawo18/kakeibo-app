@@ -103,7 +103,7 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
       </Box>
       <Text
         fz={16}
-        fw={700}
+        fw={600}
         className={`tabular-nums ${isIncome ? 'amount-income' : ''}`}
         style={{ flexShrink: 0 }}
       >

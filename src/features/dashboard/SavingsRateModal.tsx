@@ -33,7 +33,7 @@ const SavingsRate = ({ transactions, year }: SavingsRateProps) => {
   return (
     <Stack gap={28}>
       <Box>
-        <Text fz={36} fw={700} lh={1.2} className="tabular-nums">{detail.savingsRate.toFixed(1)}%</Text>
+        <Text fz={36} fw={600} lh={1.2} className="tabular-nums">{detail.savingsRate.toFixed(1)}%</Text>
         <Text fz={14} mt={4}>
           投資した {formatYen(detail.investment)} を、給与の手取り {formatYen(detail.salaryIncome)} で割った割合です。
         </Text>

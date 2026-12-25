@@ -82,7 +82,7 @@ const RecurringRow = ({ transaction, onEdit }: { transaction: RecurringTransacti
           <Text fz={15} fw={600} truncate lh={1.4}>{transaction.name}</Text>
           <Text fz={13} c="dimmed" truncate lh={1.4}>{details.join('、')}</Text>
         </Box>
-        <Text fz={15} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>
+        <Text fz={15} fw={600} className="tabular-nums" style={{ flexShrink: 0 }}>
           {formatYen(transaction.amount)}
         </Text>
       </Group>
@@ -134,7 +134,7 @@ export const RecurringSection = () => {
         ))}
         <Group justify="space-between" align="baseline" gap={8} pt={10} style={{ borderTop: '1px solid var(--ink-1)' }}>
           <Text fz={15}>毎月の合計</Text>
-          <Text fz={18} fw={700} className="tabular-nums">{formatYen(summary.total)}</Text>
+          <Text fz={18} fw={600} className="tabular-nums">{formatYen(summary.total)}</Text>
         </Group>
         {note && <Text fz={13} c="dimmed" ta="right" className="tabular-nums">{note}</Text>}
       </>

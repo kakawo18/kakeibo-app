@@ -103,13 +103,13 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         ) : (
           <Group gap="md">
             {totals.expense > 0 && (
-              <Text fz={14}>支出 <Text component="span" fz={15} fw={700} className="tabular-nums">{formatYen(totals.expense)}</Text></Text>
+              <Text fz={14}>支出 <Text component="span" fz={15} fw={600} className="tabular-nums">{formatYen(totals.expense)}</Text></Text>
             )}
             {totals.income > 0 && (
-              <Text fz={14}>収入 <Text component="span" fz={15} fw={700} className="tabular-nums amount-income">{formatYen(totals.income)}</Text></Text>
+              <Text fz={14}>収入 <Text component="span" fz={15} fw={600} className="tabular-nums amount-income">{formatYen(totals.income)}</Text></Text>
             )}
             {totals.excluded > 0 && (
-              <Text fz={14}>合計 <Text component="span" fz={15} fw={700} className="tabular-nums">{formatYen(totals.excluded)}</Text></Text>
+              <Text fz={14}>合計 <Text component="span" fz={15} fw={600} className="tabular-nums">{formatYen(totals.excluded)}</Text></Text>
             )}
           </Group>
         )}
