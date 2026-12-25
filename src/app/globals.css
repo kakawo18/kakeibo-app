@@ -129,6 +129,9 @@
   --page-controls-height: 52px;
   --tabbar-height: 0px;
 
+  /* 画面の左右の余白。スマホでは下の .tab-page で広げる */
+  --page-gutter: 16px;
+
   /* 角丸はボタンと入力欄、浮いた面だけに付ける */
   --radius-control: 6px;
   --radius-float: 10px;
@@ -284,6 +287,14 @@ html .mantine-Modal-header {
   margin-bottom: 10px;
 }
 
+/* 見出しに添える文。右端に離さず、見出しのすぐ横に置く */
+.section-note {
+  margin-left: 8px;
+  padding-top: 3px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 .section-aside {
   margin-left: auto;
   flex-shrink: 0;
@@ -384,6 +395,19 @@ html .mantine-Modal-header {
 }
 
 @media (max-width: 768px) {
+  /* 文字が画面の端に寄らないようにする。モーダルの中は 16px のまま */
+  .tab-page {
+    --page-gutter: 22px;
+  }
+
+  .tab-page > .mantine-Container-root {
+    padding-inline: var(--page-gutter);
+  }
+
+  .page-heading {
+    padding-inline: 22px;
+  }
+
   .tab-page:has(.page-controls) {
     padding-bottom: calc(var(--tabbar-height) + var(--page-controls-height) + 24px);
   }
@@ -518,7 +542,7 @@ html .mantine-Modal-header {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  margin-inline: calc(var(--mantine-spacing-md) * -1);
+  margin-inline: calc(var(--page-gutter) * -1);
   padding-inline: var(--mantine-spacing-md);
 }
 
@@ -793,51 +817,178 @@ html .mantine-Modal-header {
   transition: background-color 0.12s ease;
 }
 
-/* 名前・額・前との差を縦にそろえる行（ホームの収支と内訳、振り返り） */
-.amount-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+/* 名前と数字の組を横に並べた列（Figures）。列のあいだは縦の細い線で分ける */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 18px;
 }
 
-.amount-row > .amount-name {
-  flex: 1;
+.figures[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.figure {
+  min-width: 0;
+  min-height: 48px;
+  padding-left: 12px;
+  border-left: 1px solid var(--hairline-strong);
+}
+
+/* 左端の列は、見出しと文字の頭をそろえる */
+.figures:not([data-columns='2']) > .figure:nth-child(3n + 1),
+.figures[data-columns='2'] > .figure:nth-child(odd) {
+  padding-left: 0;
+  border-left: none;
+}
+
+/* 「?」（HelpTip）のある列だけ、額の位置が下がったり折り返したりしないようにする */
+.figure-label > button {
+  margin: -12px -12px !important;
+}
+
+.figure[role='button'] {
+  cursor: pointer;
+}
+
+.figure-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* 押せるものは名前に下線を引いて示す */
+.figure-link {
+  text-decoration: underline;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 4px;
+}
+
+.figure-note {
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.figure-value {
+  font-size: clamp(14px, 4.4vw, 18px);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.figure-sub {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* カテゴリごとの額。名前の下に額と差を置き、2〜3列で並べる */
+.amount-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(126px, 30%), 1fr));
+  column-gap: 20px;
+}
+
+.amount-cell {
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.amount-cell[role='button'] {
+  cursor: pointer;
+}
+
+.amount-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.amount-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
 }
 
-.amount-row > .amount-value {
+.amount-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.amount-value {
   font-size: 16px;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-.amount-row > .amount-diff {
-  min-width: 68px;
-  text-align: right;
+.amount-diff {
   font-size: 13px;
   color: var(--ink-2);
-  white-space: nowrap;
 }
 
-/* 行の右端の「押せる」印。印の無い行でも額の位置がそろうよう、場所は空けておく */
-.amount-row > .amount-more {
-  width: 14px;
-  flex-shrink: 0;
-  align-self: center;
-  color: var(--ink-3);
-  line-height: 0;
-}
-
-/* 面積図のどの区画かを示す色の印。区画の無い行でも名前の位置がそろうよう、場所は空けておく */
-.amount-row > .amount-swatch {
+/* カテゴリの色の印（面積図のどの区画か） */
+.amount-swatch {
   width: 10px;
   height: 10px;
   flex-shrink: 0;
-  align-self: center;
+}
+
+/* 取引の行（TransactionRow）。カテゴリ、メモ、額の3列 */
+.transaction-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 56px;
+  padding: 7px var(--page-gutter);
+  cursor: pointer;
+}
+
+.transaction-row[data-divided] {
+  border-top: 1px solid var(--hairline);
+}
+
+.transaction-category {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.transaction-category > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 中央に出すものが無い取引は、カテゴリを広く使う */
+.transaction-category[data-wide] {
+  grid-column: span 2;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-1);
+}
+
+/* 設定のカテゴリと支払方法。名前が短いので2列で並べる */
+.setting-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
 }
 
 /* カテゴリ別の額の面積図。広さを額に合わせる（CategoryBreakdown） */
@@ -869,7 +1020,7 @@ html .mantine-Modal-header {
   justify-content: space-between;
   gap: 12px;
   min-height: 32px;
-  padding: 0 calc(var(--mantine-spacing-md) + 26px) 0 var(--mantine-spacing-md);
+  padding: 0 var(--page-gutter);
   background: var(--app-surface-2);
   font-size: 13px;
   font-weight: 600;
@@ -878,7 +1029,7 @@ html .mantine-Modal-header {
 
 /* 画面の端まで使う一覧 */
 .full-bleed {
-  margin-inline: calc(var(--mantine-spacing-md) * -1);
+  margin-inline: calc(var(--page-gutter) * -1);
 }
 
 /* 数字の表（月ごとの収支、年ごとの金額） */

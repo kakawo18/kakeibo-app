@@ -4,7 +4,7 @@ interface SectionProps {
   title: string;
   /** 見出しの横の「?」で出す補足 */
   help?: React.ReactNode;
-  /** 見出しの右に置くもの（追加のボタン、列の名前など） */
+  /** 見出しに添えるもの。文（列の名前など）は見出しのすぐ横、ボタンは右端に置く */
   aside?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -15,7 +15,7 @@ export const Section = ({ title, help, aside, children }: SectionProps) => (
     <div className="section-head">
       <h2 className="section-title">{title}</h2>
       {help && <HelpTip label={title}>{help}</HelpTip>}
-      {aside && <div className="section-aside">{aside}</div>}
+      {aside && <div className={typeof aside === 'string' ? 'section-note' : 'section-aside'}>{aside}</div>}
     </div>
     {children}
   </section>

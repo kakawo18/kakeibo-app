@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * カテゴリ別の額。面積図（広さ = 額）の下に、額と差を1行ずつ並べる
+ * カテゴリ別の額。面積図（広さ = 額）の下に、額と差を列で並べる
  * （ホームの支出・収入の内訳、投資の内訳、振り返りのカテゴリ別の支出で共用）
  */
 import { useState } from 'react';
-import { Box, Button, Text } from '@mantine/core';
+import { Button } from '@mantine/core';
 import { useElementSize } from '@mantine/hooks';
-import { IconChevronRight } from '@/components/icons';
 import { useIsDark } from '@/hooks/useIsDark';
 import { pressable } from '@/components/ui/pressable';
 import { inkOn } from '@/config/colorPalette';
@@ -24,7 +23,7 @@ export interface CategoryBreakdownItem {
   note?: string;
 }
 
-/** 最初に見せる行の数。カテゴリが多いと、下にあるものまで遠くなるため */
+/** 最初に見せる数。カテゴリが多いと、下にあるものまで遠くなるため */
 const INITIAL_COUNT = 8;
 const FIGURE_HEIGHT = 260;
 /** 区画のあいだのすき間 */
@@ -37,7 +36,7 @@ interface AreaFigureProps {
   onSelect?: (name: string) => void;
 }
 
-/** 面積図。同じ内容の行が下にあるので、読み上げとキーボードの操作は行のほうに任せる */
+/** 面積図。同じ内容の一覧が下にあるので、読み上げとキーボードの操作は一覧のほうに任せる */
 const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
   const { ref, width } = useElementSize<HTMLDivElement>();
   const total = items.reduce((sum, item) => sum + item.amount, 0);
@@ -106,8 +105,7 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
   const inFigure = main.filter((item) => item.amount > 0).sort((a, b) => b.amount - a.amount);
   // 1つだけのときは、全体を1色で塗った四角にしかならないので出さない
   const hasFigure = inFigure.length > 1;
-  const hasDiff = items.some((item) => item.diff !== undefined && item.diff !== null);
-  // 1件だけ隠しても行数は変わらないので、そのときは全部出す
+  // 1件だけ隠しても長さは変わらないので、そのときは全部出す
   const hiddenCount = expanded || main.length <= INITIAL_COUNT + 1 ? 0 : main.length - INITIAL_COUNT;
   const shown = [
     ...main.slice(0, main.length - hiddenCount),
@@ -117,36 +115,29 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
   return (
     <>
       {hasFigure && <AreaFigure items={inFigure} colorOf={colorOf} onSelect={onSelect} />}
-      {shown.map((item) => (
-        <Box
-          key={`${item.note ?? ''}:${item.name}`}
-          className={onSelect ? 'ledger-row' : undefined}
-          py={10}
-          style={{ cursor: onSelect ? 'pointer' : undefined }}
-          {...(onSelect ? pressable(() => onSelect(item.name), `${item.name} ${formatYen(item.amount)}。取引を見る`) : {})}
-        >
-          <div className="amount-row">
-            {hasFigure && (
-              <span
-                className="amount-swatch"
-                style={{ background: item.note || item.amount <= 0 ? undefined : colorOf(item.name) }}
-                aria-hidden
-              />
-            )}
-            <span className="amount-name">
-              {item.name}
-              {item.note && <Text component="span" fz={13} c="dimmed" ml={8}>{item.note}</Text>}
-            </span>
-            <span className="amount-value tabular-nums">{formatYen(item.amount)}</span>
-            {hasDiff && (
-              <span className="amount-diff tabular-nums">
-                {item.diff === undefined || item.diff === null ? '' : formatDiff(item.diff)}
-              </span>
-            )}
-            {onSelect && <span className="amount-more"><IconChevronRight size={14} aria-hidden /></span>}
+      <div className="amount-grid">
+        {shown.map((item) => (
+          <div
+            key={`${item.note ?? ''}:${item.name}`}
+            className={onSelect ? 'amount-cell ledger-row' : 'amount-cell'}
+            {...(onSelect ? pressable(() => onSelect(item.name), `${item.name} ${formatYen(item.amount)}。取引を見る`) : {})}
+          >
+            <div className="amount-name">
+              {hasFigure && !item.note && item.amount > 0 && (
+                <span className="amount-swatch" style={{ background: colorOf(item.name) }} aria-hidden />
+              )}
+              <span className="amount-label">{item.name}</span>
+              {item.note && <span className="figure-note">{item.note}</span>}
+            </div>
+            <div className="amount-figures tabular-nums">
+              <span className="amount-value">{formatYen(item.amount)}</span>
+              {item.diff !== undefined && item.diff !== null && (
+                <span className="amount-diff">{formatDiff(item.diff)}</span>
+              )}
+            </div>
           </div>
-        </Box>
-      ))}
+        ))}
+      </div>
       {hiddenCount > 0 && (
         <Button variant="default" fullWidth h={44} mt={8} onClick={() => setExpanded(true)}>
           残り{hiddenCount}件も表示

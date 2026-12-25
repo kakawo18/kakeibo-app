@@ -6,11 +6,11 @@
  * 履歴タブのリストと、カレンダーの日別内訳で共用する。
  * 同じ取引が場所によって違う見た目になるのを避けるため、行の描画はここに集約する。
  *
- * 店の名前などのメモを主役にし、カテゴリと支払方法は下に添える（メモが無ければカテゴリが主役）。
+ * 左にカテゴリ、中央に店の名前などのメモ（無ければサブカテゴリか支払方法）、右に額を置く。
  * 行を押すと編集フォームが開く。削除は編集フォームから行う（一覧での誤操作を防ぐため）。
  */
-import { Box, Group, Text } from '@mantine/core';
-import { IconChevronRight } from '@/components/icons';
+import { Fragment } from 'react';
+import { Text } from '@mantine/core';
 import { useIsDark } from '@/hooks/useIsDark';
 import { Transaction } from '@/types';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -69,47 +69,41 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   // 役割を廃止したので新規には付かない。過去の取引を説明するために残している
   const isWithdrawal = transaction.transactionType === 'card_withdrawal';
 
+  const highlight = (text: string) => <HighlightedText text={text} terms={highlightTerms} />;
+  // 中央の1行目に、いちばん見分けのつくものを置く。残りはその下に添える
+  const details = [
+    subcategory && { key: 'subcategory', node: subcategory },
+    paymentMethod && { key: 'payment', node: highlight(paymentMethod) },
+    isWithdrawal && { key: 'withdrawal', node: 'カードの引き落とし' },
+  ].filter((detail) => !!detail);
+  const main = description ? highlight(description) : details.shift()?.node;
+
   return (
-    <Group
-      className="ledger-row"
-      gap={12}
-      wrap="nowrap"
-      mih={60}
-      px="md"
-      py={9}
-      style={{ cursor: 'pointer', borderTop: divided ? '1px solid var(--hairline)' : undefined }}
+    <div
+      className="transaction-row ledger-row"
+      data-divided={divided || undefined}
       {...pressable(
         () => onEdit(transaction),
         `${categoryLabel} ${isIncome ? '+' : '-'}${transaction.amount.toLocaleString()}円を編集`
       )}
     >
-      <Box
-        w={9}
-        h={9}
-        style={{ background: getColor(subcategory || category, isDark), flexShrink: 0 }}
-      />
-      <Box style={{ minWidth: 0, flex: 1 }}>
-        <Text fz={15} fw={600} truncate lh={1.4}>
-          {description ? <HighlightedText text={description} terms={highlightTerms} /> : categoryLabel}
-        </Text>
-        {(description || paymentMethod || isWithdrawal) && (
-          <Text fz={13} c="dimmed" truncate lh={1.4}>
-            {description && categoryLabel}
-            {description && paymentMethod && '、'}
-            {paymentMethod && <HighlightedText text={paymentMethod} terms={highlightTerms} />}
-            {isWithdrawal && `${description || paymentMethod ? '、' : ''}カードの引き落とし`}
-          </Text>
-        )}
-      </Box>
-      <Text
-        fz={16}
-        fw={600}
-        className={`tabular-nums ${isIncome ? 'amount-income' : ''}`}
-        style={{ flexShrink: 0 }}
-      >
+      <div className="transaction-category" data-wide={!main || undefined}>
+        <span className="amount-swatch" style={{ background: getColor(subcategory || category, isDark) }} />
+        <span>{category}</span>
+      </div>
+      {main && (
+        <div style={{ minWidth: 0 }}>
+          <Text fz={15} fw={600} truncate lh={1.4}>{main}</Text>
+          {details.length > 0 && (
+            <Text fz={13} c="dimmed" truncate lh={1.4}>
+              {details.map(({ key, node }, index) => <Fragment key={key}>{index > 0 && '、'}{node}</Fragment>)}
+            </Text>
+          )}
+        </div>
+      )}
+      <Text fz={16} fw={600} className={`tabular-nums ${isIncome ? 'amount-income' : ''}`}>
         {isIncome ? formatSignedYen(transaction.amount) : formatYen(transaction.amount)}
       </Text>
-      <Box c="var(--ink-3)" lh={0}><IconChevronRight size={14} aria-hidden /></Box>
-    </Group>
+    </div>
   );
 };
