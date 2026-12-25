@@ -209,47 +209,50 @@ export const CategorySection = () => {
       {activeList.length === 0 && (
         <Text fz={14} c="dimmed" py="md">カテゴリがありません</Text>
       )}
-      {activeList.map((category, index) => {
-        const subcategories = category.subcategories.filter((sub) => !sub.archived);
-        const roles = Array.from(
-          new Set([...category.roles, ...category.subcategories.flatMap((sub) => sub.roles)])
-        );
-        return (
-          <SettingRow
-            key={category.id}
-            name={category.name}
-            color={isDark ? category.color.dark : category.color.light}
-            onEdit={() => handleEdit(category)}
-            detail={subcategories.map((sub) => sub.name).join('、')}
-            // 「立替金」のように、カテゴリ名と同じ役割名は並べて書かない
-            value={roles.map((role) => CATEGORY_ROLE_LABELS[role]).filter((label) => label !== category.name).join('、')}
-            actions={
-              sorting && (
-                <Group gap={0} wrap="nowrap">
-                  <ActionIcon
-                    variant="subtle"
-                    size={48}
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                    aria-label={`${category.name}を上へ移動`}
-                  >
-                    <IconChevronUp size={18} />
-                  </ActionIcon>
-                  <ActionIcon
-                    variant="subtle"
-                    size={48}
-                    disabled={index === activeList.length - 1}
-                    onClick={() => move(index, 1)}
-                    aria-label={`${category.name}を下へ移動`}
-                  >
-                    <IconChevronDown size={18} />
-                  </ActionIcon>
-                </Group>
-              )
-            }
-          />
-        );
-      })}
+      <div className={sorting ? undefined : 'setting-grid'}>
+        {activeList.map((category, index) => {
+          const subcategories = category.subcategories.filter((sub) => !sub.archived);
+          const roles = Array.from(
+            new Set([...category.roles, ...category.subcategories.flatMap((sub) => sub.roles)])
+          );
+          return (
+            <SettingRow
+              key={category.id}
+              name={category.name}
+              color={isDark ? category.color.dark : category.color.light}
+              onEdit={() => handleEdit(category)}
+              // 役割とサブカテゴリ。カテゴリ名と同じもの（「立替金」など）と、重なったものは繰り返さない
+              detail={Array.from(
+                new Set([...roles.map((role) => CATEGORY_ROLE_LABELS[role]), ...subcategories.map((sub) => sub.name)])
+              ).filter((label) => label !== category.name).join('、')}
+              actions={
+                sorting && (
+                  <Group gap={0} wrap="nowrap">
+                    <ActionIcon
+                      variant="subtle"
+                      size={48}
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                      aria-label={`${category.name}を上へ移動`}
+                    >
+                      <IconChevronUp size={18} />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      size={48}
+                      disabled={index === activeList.length - 1}
+                      onClick={() => move(index, 1)}
+                      aria-label={`${category.name}を下へ移動`}
+                    >
+                      <IconChevronDown size={18} />
+                    </ActionIcon>
+                  </Group>
+                )
+              }
+            />
+          );
+        })}
+      </div>
 
       {archivedList.length > 0 && !sorting && (
         <Box mt="lg">

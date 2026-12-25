@@ -154,7 +154,7 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
   );
 };
 
-/** 右下の一言。今月は日割りの理想と比べ、ほかの月は予算の何％を使ったかを出す */
+/** 使った額に添える一言。今月は日割りの理想と比べ、ほかの月は予算の何％を使ったかを出す */
 const paceNote = (pace: MonthPace, budget: number): { text: string; warn: boolean } | null => {
   if (budget <= 0) return { text: '月の予算は設定で決められます', warn: false };
   if (pace.period === 'future') return null;
@@ -177,14 +177,10 @@ export const BudgetPace = ({ pace, budget, month }: { pace: MonthPace; budget: n
 
   return (
     <section aria-label={label}>
-      <Group justify="space-between" wrap="nowrap">
-        <Text fz={15}>{label}</Text>
-        {pace.perDay !== null && (
-          <Text fz={14} c="dimmed" className="tabular-nums">1日あたり {yen(pace.perDay)}</Text>
-        )}
-      </Group>
+      <Text fz={15} ta="center">{label}</Text>
       <Text
         className="tabular-nums"
+        ta="center"
         fw={600}
         style={{
           fontSize: 'clamp(44px, 14vw, 60px)',
@@ -199,10 +195,13 @@ export const BudgetPace = ({ pace, budget, month }: { pace: MonthPace; budget: n
           memoryKey={`budget:${month}`}
         />
       </Text>
+      {pace.perDay !== null && (
+        <Text fz={14} ta="center" c="dimmed" className="tabular-nums">1日あたり {yen(pace.perDay)}</Text>
+      )}
 
       <PaceChart pace={pace} budget={budget} />
 
-      <Group justify="space-between" gap="xs" mt={6}>
+      <Group justify="center" gap={20} mt={6}>
         {hasBudget && <Text fz={14} className="tabular-nums">{yen(pace.spent)} 使った</Text>}
         {note && (
           <Text fz={14} className="tabular-nums" style={{ color: note.warn ? 'var(--expense)' : undefined }}>

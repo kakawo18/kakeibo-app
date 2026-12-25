@@ -239,19 +239,21 @@ export const PaymentMethodSection = () => {
       {paymentMethods.length === 0 && (
         <Text fz={14} c="dimmed" py="md">支払方法がありません</Text>
       )}
-      {paymentMethods.map((method) => (
-        <SettingRow
-          key={method.id}
-          name={method.name}
-          color={method.color}
-          onEdit={() => handleEdit(method)}
-          value={
-            !method.isCash && method.rewardRate > 0
-              ? `還元率 ${Number((method.rewardRate * 100).toFixed(2))}%`
-              : undefined
-          }
-        />
-      ))}
+      <div className="setting-grid">
+        {paymentMethods.map((method) => (
+          <SettingRow
+            key={method.id}
+            name={method.name}
+            color={method.color}
+            onEdit={() => handleEdit(method)}
+            detail={
+              !method.isCash && method.rewardRate > 0
+                ? `還元率 ${Number((method.rewardRate * 100).toFixed(2))}%`
+                : undefined
+            }
+          />
+        ))}
+      </div>
 
       <PaymentMethodEditModal
         opened={editorOpened}

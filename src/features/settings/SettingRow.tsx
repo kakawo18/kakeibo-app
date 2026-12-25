@@ -1,21 +1,18 @@
 import { Box, Group, Text } from '@mantine/core';
-import { IconChevronRight } from '@/components/icons';
 import { pressable } from '@/components/ui/pressable';
 
 interface SettingRowProps {
   name: string;
   color: string;
   onEdit: () => void;
-  /** 名前の下に添える説明（サブカテゴリなど） */
+  /** 名前の下に添える説明（サブカテゴリ、還元率など） */
   detail?: string;
-  /** 行の右に添える短い値（還元率など） */
-  value?: string;
   /** 編集の代わりに、行の右に置くボタン（並べ替え） */
   actions?: React.ReactNode;
 }
 
-/** 設定の一覧の1行。押すと編集を開く（削除は編集画面の中に置く） */
-export const SettingRow = ({ name, color, onEdit, detail, value, actions }: SettingRowProps) => (
+/** 設定の一覧の1件（`.setting-grid` の中に並べる）。押すと編集を開く（削除は編集画面の中に置く） */
+export const SettingRow = ({ name, color, onEdit, detail, actions }: SettingRowProps) => (
   <Group
     className={actions ? undefined : 'ledger-row'}
     gap={12}
@@ -30,11 +27,6 @@ export const SettingRow = ({ name, color, onEdit, detail, value, actions }: Sett
       <Text fz={15} fw={600} truncate>{name}</Text>
       {detail && !actions && <Text fz={13} c="dimmed" truncate>{detail}</Text>}
     </Box>
-    {actions || (
-      <>
-        {value && <Text fz={13} c="dimmed" className="tabular-nums" style={{ flexShrink: 0 }}>{value}</Text>}
-        <Box c="var(--ink-3)" lh={0}><IconChevronRight size={14} aria-hidden /></Box>
-      </>
-    )}
+    {actions}
   </Group>
 );

@@ -153,7 +153,7 @@ function HistoryContent() {
     activeFilter && ('kind' in activeFilter ? (activeFilter.kind === 'income' ? '収入' : '支出') : activeFilter.category);
 
   return (
-    <Container size="sm" px="md">
+    <Container size="sm">
       <Stack gap={12} mb={{ base: searchShown || activeFilterLabel ? 12 : 0, sm: 12 }}>
         <TextInput
           ref={searchRef}
