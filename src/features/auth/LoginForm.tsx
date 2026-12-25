@@ -99,7 +99,7 @@ export const LoginForm = () => {
   };
 
   return (
-    <Container size={360} px={0} my={{ base: 24, sm: 72 }}>
+    <Container size={360} px={0} mt={{ base: 'calc(24px + env(safe-area-inset-top))', sm: 72 }} mb={{ base: 24, sm: 72 }}>
       <Text component="h1" fz={15} fw={600} mb={4}>家計簿</Text>
       <Title order={2} fz={26} mb="xl">
         {isLogin ? 'ログイン' : 'アカウント作成'}

@@ -69,6 +69,8 @@ export default function RootLayout({
   return (
     <html lang="ja">
       <body className={`${arimo.variable} ${notoSansJP.variable}`}>
+        {/* iOS 26 が画面の上端の中身をぼかすのを止める帯。body の疑似要素では効かない（globals.css） */}
+        <div className="status-strip" aria-hidden="true" />
         <ThemeProvider>
           <ModalsProvider>
             <Notifications />
