@@ -412,14 +412,19 @@ html .mantine-Modal-header {
     padding-bottom: calc(var(--tabbar-height) + var(--page-controls-height) + 24px);
   }
 
-  /* 時計の下を中身が通っても読めるよう、上端の余白だけ面で覆う（高さは通常 0） */
-  body::before {
-    content: '';
+  /* 時計の下を中身が通っても読めるよう、上端を面で覆う。
+     iOS 26 からは、ホーム画面に置いたアプリの上端の中身（時計の下 約40pt まで）がぼける。
+     上端の中央に、固定した不透明な要素が横いっぱいにあるときだけ、ぼかしが止まる。
+     高さは 10px を超える必要があり、env() はこのアプリの設定だと 0 のことがあるので 12px を足す。
+     見出しの上の余白（.page-heading）と同じ高さなので、中身には重ならない */
+  .status-strip {
     position: fixed;
-    inset: 0 0 auto;
-    height: env(safe-area-inset-top);
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(12px + env(safe-area-inset-top));
     z-index: 100;
-    background: var(--app-page);
+    background-color: var(--app-page);
   }
 
   /* 通知が下の操作とタブバーに重ならないようにする */
