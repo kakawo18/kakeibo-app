@@ -48,7 +48,7 @@ const CardRewards = ({ transactions, month }: CardRewardsProps) => {
     <Stack gap="md">
       <Box>
         <Group gap={8}>
-          <Text fz={36} fw={700} lh={1.2} className="tabular-nums">{formatPoints(totalPoints)}</Text>
+          <Text fz={36} fw={600} lh={1.2} className="tabular-nums">{formatPoints(totalPoints)}</Text>
           <HelpTip label="ポイントの計算">
             1件ごとに還元率を掛け、1ポイント未満を切り捨てた目安です。カード会社の計算と違うことがあります。
           </HelpTip>
@@ -77,7 +77,7 @@ const CardRewards = ({ transactions, month }: CardRewardsProps) => {
                 </Text>
               </Box>
             </Group>
-            <Text fz={15} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>{formatPoints(points)}</Text>
+            <Text fz={15} fw={600} className="tabular-nums" style={{ flexShrink: 0 }}>{formatPoints(points)}</Text>
           </Group>
         ))}
       </Stack>

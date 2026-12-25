@@ -13,6 +13,7 @@ import { Transaction } from '@/types';
 import { formatMonthSlash, getCurrentMonth, getMonthName } from '@/utils/dateUtils';
 import { formatYen } from '@/utils/money';
 import { calculateCategoryTrend } from '@/domain/calculations';
+import { lineOnWhite } from '@/config/colorPalette';
 import { useSettings } from '@/contexts/SettingsContext';
 
 /** 一度に表示する月数 */
@@ -112,7 +113,7 @@ export const CategoryTrendChart = ({ transactions }: { transactions: Transaction
 
   const lines = selectedCategories.map((category) => ({
     label: category,
-    color: getColor(category, isDark),
+    color: isDark ? getColor(category, true) : lineOnWhite(getColor(category, false)),
     values: shownMonths.map(({ totals }) => totals[category] ?? 0),
   }));
   const selectedMonthName = getMonthName(shownMonths[selected].month);

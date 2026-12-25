@@ -63,7 +63,7 @@ export const MonthNav = () => {
       styles={{
         input: {
           fontSize: 18,
-          fontWeight: 700,
+          fontWeight: 600,
           textAlign: 'center',
           padding: 0,
           letterSpacing: '-0.02em',

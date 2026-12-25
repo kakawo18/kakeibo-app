@@ -18,6 +18,7 @@ import {
 } from '@/types';
 import {
   CATEGORY_PALETTE,
+  DEFAULT_PAYMENT_COLOR,
   NEUTRAL_COLOR,
   LEGACY_ENTITY_COLORS,
 } from '@/config/colorPalette';
@@ -123,7 +124,7 @@ export const buildGenericDefaultSettings = (): UserSettings => {
       name: '給与',
       type: 'income',
       roles: ['salary_income'],
-      color: { light: '#0f9b6c', dark: '#1db584' },
+      color: LEGACY_ENTITY_COLORS['給与'],
       subcategories: [],
     },
     {
@@ -142,7 +143,7 @@ export const buildGenericDefaultSettings = (): UserSettings => {
       name: '現金',
       isCash: true,
       rewardRate: 0,
-      color: '#8b919e',
+      color: DEFAULT_PAYMENT_COLOR,
     },
   ];
 
@@ -217,7 +218,7 @@ export const buildLegacySettings = (): UserSettings => {
     name,
     isCash: name === '現金',
     rewardRate: LEGACY_CARD_REWARD_RATES[name] ?? 0,
-    color: LEGACY_CARD_COLORS[name] ?? '#8b919e',
+    color: LEGACY_CARD_COLORS[name] ?? DEFAULT_PAYMENT_COLOR,
   }));
 
   return {

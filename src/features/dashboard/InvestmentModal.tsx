@@ -33,7 +33,7 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
   return (
     <Stack gap="lg">
       <Box>
-        <Text fz={36} fw={700} lh={1.2} className="tabular-nums">{formatYen(total)}</Text>
+        <Text fz={36} fw={600} lh={1.2} className="tabular-nums">{formatYen(total)}</Text>
         <Text fz={14} mt={4}>証券口座などへ入れた元本の合計です。今の時価ではありません。</Text>
       </Box>
 
@@ -50,12 +50,12 @@ const Investment = ({ transactions, year }: InvestmentProps) => {
             style={{ borderTop: '1px solid var(--hairline)' }}
           >
             <Group justify="space-between" wrap="nowrap" gap="sm">
-              <Text fz={14} fw={700} w={38} style={{ flexShrink: 0 }}>{Number(month.slice(5))}月</Text>
+              <Text fz={14} fw={600} w={38} style={{ flexShrink: 0 }}>{Number(month.slice(5))}月</Text>
               {/* 1件だけの月は、同じ額を2行に書かずに1行で済ませる */}
               <Text fz={14} c="dimmed" truncate style={{ flex: 1, minWidth: 0 }}>
                 {items.length === 1 ? itemLabel(items[0]) : `${items.length}件`}
               </Text>
-              <Text fz={14} fw={700} className="tabular-nums" style={{ flexShrink: 0 }}>{formatYen(monthTotal)}</Text>
+              <Text fz={14} fw={600} className="tabular-nums" style={{ flexShrink: 0 }}>{formatYen(monthTotal)}</Text>
             </Group>
             {items.length > 1 &&
               items.map((item) => (

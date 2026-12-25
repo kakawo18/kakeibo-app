@@ -137,7 +137,7 @@ export const RecurringEntry = ({
     }
   };
 
-  const heading = <Text component="h2" ta="center" fz={16} fw={700} truncate>{title}</Text>;
+  const heading = <Text component="h2" ta="center" fz={16} fw={600} truncate>{title}</Text>;
 
   return (
     <form className="entry-form" data-desktop={!isMobile || undefined} onSubmit={handleSubmit} noValidate>

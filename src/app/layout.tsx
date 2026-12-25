@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_JP } from "next/font/google";
+import { Arimo, Noto_Sans_JP } from "next/font/google";
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@mantine/notifications/styles.css';
@@ -14,20 +14,18 @@ import { TransactionsProvider } from '@/contexts/TransactionsContext';
 import { RecurringTransactionsProvider } from '@/contexts/RecurringTransactionsContext';
 import { ThemeProvider } from './ThemeProvider';
 
-// 数字と英語。日本語と同じ系統の書体で、桁の幅がそろう。
-// 日本語用の書体より先に指定し、日付や件数の数字も金額と同じ見た目にする
-const plexSans = IBM_Plex_Sans({
+// 数字と英語。日本語用の書体より先に指定し、日付や件数の数字も金額と同じ見た目にする。
+// Arimo は Arial と字の形と幅がほぼ同じ。Arial は Android に入っていないので、こちらを配る
+const arimo = Arimo({
   variable: "--font-latin",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
-// 日本語の書体は太さごとに100個以上のファイルに分かれている。preload を付けると、使わない分まで
-// 起動のたびに全部（約4MB）読んでしまうので外す。画面に出た文字の分だけが読み込まれる
-const plexSansJP = IBM_Plex_Sans_JP({
+// 日本語の書体は100個以上のファイルに分かれている。preload を付けると、使わない分まで
+// 起動のたびに全部読んでしまうので外す。画面に出た文字の分だけが読み込まれる
+const notoSansJP = Noto_Sans_JP({
   variable: "--font-jp",
   preload: false,
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -70,7 +68,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ja">
-      <body className={`${plexSans.variable} ${plexSansJP.variable}`}>
+      <body className={`${arimo.variable} ${notoSansJP.variable}`}>
         <ThemeProvider>
           <ModalsProvider>
             <Notifications />
