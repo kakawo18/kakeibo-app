@@ -6,6 +6,7 @@ import {
   calculateMonthPace,
   calculateRemainingAfter,
   expensesInCategory,
+  paceOnDay,
   withoutComparison,
 } from '@/domain/monthOverview';
 
@@ -33,6 +34,17 @@ describe('calculateMonthPace（今月あと使えるお金）', () => {
     expect(pace.days[22].cumulative).toBeNull();
     expect(pace.days[30].ideal).toBeCloseTo(100_000);
     expect(pace.spent).toBe(calculateBudgetUsage(transactions, '2026-12', 100_000, rules, today).paceExpense);
+  });
+
+  it('選んだ日までの額・その日の支出・その日までの理想との差を出す', () => {
+    const pace = calculateMonthPace(transactions, '2026-12', 100_000, rules, today);
+    expect(paceOnDay(pace, 100_000, 2)).toEqual({ day: 2, cumulative: 9_000, spentOnDay: 9_000, idealDiff: 9_000 - 6_451 });
+    expect(paceOnDay(pace, 100_000, 21)).toMatchObject({ cumulative: 9_000, spentOnDay: 0 });
+    // 今日を選んだときは、選んでいないときの表示と同じ差になる
+    expect(paceOnDay(pace, 100_000, 22)?.idealDiff).toBe(pace.idealDiff);
+    // まだ来ていない日は選べない。予算が無ければ理想との差は出さない
+    expect(paceOnDay(pace, 100_000, 23)).toBeNull();
+    expect(paceOnDay(pace, 0, 2)?.idealDiff).toBeNull();
   });
 
   it('予算を超えたら残りは負で、1日あたりは出さない', () => {

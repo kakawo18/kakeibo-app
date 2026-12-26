@@ -2,6 +2,7 @@
  * ホームに出す「選んだ月」の集計
  *
  * - calculateMonthPace: 予算の残りと、日ごとの累計（支出ペースのグラフ）
+ * - paceOnDay: グラフで選んだ日までの額と、その日の支出
  * - calculateRemainingAfter: 入力中の取引を記録したあとの予算の残り
  * - calculateMonthOverview: 収入・支出・収支とカテゴリ別の支出、前月との差
  * - expensesInCategory: カテゴリ別の支出の1つに入っている取引
@@ -80,6 +81,28 @@ export const calculateMonthPace = (
     perDay: isCurrent && remaining > 0 ? Math.floor(remaining / (daysInMonth - lastDay + 1)) : null,
     idealDiff: isCurrent && budget > 0 ? spent - Math.floor((budget / daysInMonth) * lastDay) : null,
     days,
+  };
+};
+
+export interface DayPace {
+  day: number;
+  /** その日までの合計 */
+  cumulative: number;
+  /** その日だけの支出 */
+  spentOnDay: number;
+  /** その日までの合計 − その日までの理想。予算が無ければ null */
+  idealDiff: number | null;
+}
+
+/** グラフで選んだ日の額。実績の無い日（まだ来ていない日）は null */
+export const paceOnDay = (pace: MonthPace, budget: number, day: number): DayPace | null => {
+  const cumulative = pace.days[day - 1]?.cumulative ?? null;
+  if (cumulative === null) return null;
+  return {
+    day,
+    cumulative,
+    spentOnDay: cumulative - (pace.days[day - 2]?.cumulative ?? 0),
+    idealDiff: budget > 0 ? cumulative - Math.floor((budget / pace.daysInMonth) * day) : null,
   };
 };
 

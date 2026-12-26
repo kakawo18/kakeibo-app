@@ -21,9 +21,11 @@ interface RollingNumberProps {
   text: string;
   /** 前に見せた値を覚えておく名前。何のどの月の額かが分かるものにする */
   memoryKey: string;
+  /** グラフをなぞっている途中の値か。続けて変わる値を転がすと読めないのでそのまま替え、前に見せた値としても覚えない */
+  scrubbing?: boolean;
 }
 
-export const RollingNumber = ({ text, memoryKey }: RollingNumberProps) => {
+export const RollingNumber = ({ text, memoryKey, scrubbing = false }: RollingNumberProps) => {
   const { user } = useAuth();
   const key = `${user?.uid ?? ''}:${memoryKey}`;
   const [shown, setShown] = useState(() => lastShown.get(key) ?? text);
@@ -35,6 +37,7 @@ export const RollingNumber = ({ text, memoryKey }: RollingNumberProps) => {
   }, []);
 
   useEffect(() => {
+    if (scrubbing) return;
     let frame = 0;
     let count = 0;
     const update = () => {
@@ -50,13 +53,14 @@ export const RollingNumber = ({ text, memoryKey }: RollingNumberProps) => {
     };
     frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
-  }, [key, text]);
+  }, [key, text, scrubbing]);
 
-  const chars = [...shown];
+  // 日付などの添え書きとずれないよう、なぞっているあいだは待たずに出す。離すと、ここから shown へ転がって戻る
+  const chars = [...(scrubbing ? text : shown)];
   return (
     <>
       <VisuallyHidden>{text}</VisuallyHidden>
-      <span className="rolling-number" data-still={!animated || undefined} aria-hidden>
+      <span className="rolling-number" data-still={!animated || undefined} data-scrubbing={scrubbing || undefined} aria-hidden>
         {chars.map((char, i) => {
           // 桁数が変わっても同じ位の数字が動くよう、右から数えた位置で対応させる
           const place = chars.length - i;

@@ -4,7 +4,7 @@
  * 折れ線（推移）。1本だけのときは下を塗ることもできる
  */
 import { formatYenTick, niceScale, visibleLabelIndexes } from '@/utils/chartScale';
-import { ChartFrame, ChartMark } from './ChartFrame';
+import { ChartFrame, ChartMark, DimAfter } from './ChartFrame';
 import type { ChartSeries } from './ColumnChart';
 
 interface LineChartProps {
@@ -81,22 +81,28 @@ export const LineChart = ({
                 {name}
               </text>
             ))}
-            {series.map((line) => {
-              const points = line.values.map((value, i) => `${x(i)},${y(value)}`).join(' ');
-              return (
-                <g key={line.label}>
-                  {area && count > 1 && (
-                    <polygon points={`${x(0)},${y(0)} ${points} ${x(count - 1)},${y(0)}`} fill={line.color} fillOpacity={0.1} />
-                  )}
-                  <polyline points={points} fill="none" stroke={line.color} strokeWidth={2} />
-                  {line.values.map((value, i) =>
-                    (count <= MAX_DOTS || i === selected) && (
-                      <ChartMark key={labels[i]} x={x(i)} y={y(value)} color={line.color} selected={i === selected} />
-                    )
-                  )}
-                </g>
-              );
-            })}
+            {/* いちばん新しい点を選んでいるあいだは、薄くする右側が無い */}
+            <DimAfter at={selected < count - 1 ? x(selected) : null} width={width} height={height}>
+              {series.map((line) => {
+                const points = line.values.map((value, i) => `${x(i)},${y(value)}`).join(' ');
+                return (
+                  <g key={line.label}>
+                    {area && count > 1 && (
+                      <polygon points={`${x(0)},${y(0)} ${points} ${x(count - 1)},${y(0)}`} fill={line.color} fillOpacity={0.1} />
+                    )}
+                    <polyline points={points} fill="none" stroke={line.color} strokeWidth={2} />
+                    {line.values.map((value, i) =>
+                      count <= MAX_DOTS && i !== selected && (
+                        <ChartMark key={labels[i]} x={x(i)} y={y(value)} color={line.color} />
+                      )
+                    )}
+                  </g>
+                );
+              })}
+            </DimAfter>
+            {series.map((line) => (
+              <ChartMark key={line.label} x={x(selected)} y={y(line.values[selected])} color={line.color} selected />
+            ))}
           </>
         );
       }}
