@@ -6,8 +6,9 @@
  * 予算と比べるのは投資・立替金・「予算の外」のカテゴリ（家賃など）を除いた支出だけ。
  * 数え方は domain/monthOverview.ts の calculateMonthPace。
  */
-import { Box, Group, Text } from '@mantine/core';
+import { Box } from '@mantine/core';
 import { ChartFrame, ChartMark, useChartSelection } from '@/components/charts/ChartFrame';
+import { Hero, HeroFigure } from '@/components/ui/Hero';
 import { RollingNumber } from '@/components/ui/RollingNumber';
 import { MonthPace } from '@/domain/monthOverview';
 import { formatYen } from '@/utils/money';
@@ -32,7 +33,8 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
   const { days, lastDay, daysInMonth, period, spent } = pace;
   const { picked, selected, setPicked } = useChartSelection(days.length);
   const over = budget > 0 && spent > budget;
-  const color = over ? 'var(--expense)' : 'var(--accent)';
+  // 帯（Hero）の上に描くので、超えたかどうかは帯の色が示す
+  const color = 'var(--ink-1)';
   const isCurrent = period === 'current';
   const ticks = [1, daysInMonth].filter((day) => !isCurrent || Math.abs(day - lastDay) >= TICK_CLEARANCE);
   if (isCurrent) ticks.push(lastDay);
@@ -81,7 +83,7 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
                   <polygon
                     points={`${x(recorded[0].day)},${y(0)} ${line} ${x(last.day)},${y(0)}`}
                     fill={color}
-                    fillOpacity={over ? 0.1 : 0.06}
+                    fillOpacity={0.12}
                   />
                   <polyline points={line} fill="none" stroke={color} strokeWidth={2} />
                 </>
@@ -154,61 +156,55 @@ const PaceChart = ({ pace, budget }: { pace: MonthPace; budget: number }) => {
   );
 };
 
-/** 使った額に添える一言。今月は日割りの理想と比べ、ほかの月は予算の何％を使ったかを出す */
-const paceNote = (pace: MonthPace, budget: number): { text: string; warn: boolean } | null => {
-  if (budget <= 0) return { text: '月の予算は設定で決められます', warn: false };
+/** 額に添える一言。今月は日割りの理想と比べ、ほかの月は予算の何％を使ったかを出す */
+const paceNote = (pace: MonthPace, budget: number): string | null => {
+  if (budget <= 0) return '月の予算は設定で決められます';
   if (pace.period === 'future') return null;
   if (pace.idealDiff !== null) {
-    if (pace.idealDiff === 0) return { text: '理想どおり', warn: false };
+    if (pace.idealDiff === 0) return '理想どおり';
     return pace.idealDiff < 0
-      ? { text: `理想より ${yen(-pace.idealDiff)} 少ない`, warn: false }
-      : { text: `理想より ${yen(pace.idealDiff)} 多い`, warn: true };
+      ? `理想より ${yen(-pace.idealDiff)} 少ない`
+      : `理想より ${yen(pace.idealDiff)} 多い`;
   }
-  return { text: `予算の ${Math.round((pace.spent / budget) * 100)}%`, warn: pace.spent > budget };
+  return `予算の ${Math.round((pace.spent / budget) * 100)}%`;
 };
 
-export const BudgetPace = ({ pace, budget, month }: { pace: MonthPace; budget: number; month: string }) => {
+interface BudgetPaceProps {
+  pace: MonthPace;
+  budget: number;
+  month: string;
+  /** 帯に重ねる数字（MonthTotals） */
+  panel?: React.ReactNode;
+  /** パネルに出ている支出。予算の外の支出があると使った額と違うので、そのときだけ使った額を添える */
+  expense?: number;
+}
+
+export const BudgetPace = ({ pace, budget, month, panel, expense }: BudgetPaceProps) => {
   // 予算を0円にしている人には、残りではなく使った額を出す
   const hasBudget = budget > 0;
   const over = hasBudget && pace.remaining < 0;
   const isCurrent = pace.period === 'current';
   const label = !hasBudget ? '使ったお金' : over ? '予算を超えた額' : isCurrent ? '今月あと使えるお金' : pace.period === 'past' ? '残った予算' : '予算';
-  const note = paceNote(pace, budget);
 
   return (
-    <section aria-label={label}>
-      <Text fz={15} ta="center">{label}</Text>
-      <Text
-        className="tabular-nums"
-        ta="center"
-        fw={600}
-        style={{
-          fontSize: 'clamp(44px, 14vw, 60px)',
-          lineHeight: 1.15,
-          letterSpacing: '-0.02em',
-          '--rolling-symbol-size': '0.68em',
-          color: over ? 'var(--expense)' : 'var(--ink-1)',
-        } as React.CSSProperties}
-      >
-        <RollingNumber
-          text={formatYen(hasBudget ? Math.abs(pace.remaining) : pace.spent)}
-          memoryKey={`budget:${month}`}
+    <Hero over={over} panel={panel}>
+      <section aria-label={label}>
+        <HeroFigure
+          label={label}
+          value={
+            <RollingNumber
+              text={formatYen(hasBudget ? Math.abs(pace.remaining) : pace.spent)}
+              memoryKey={`budget:${month}`}
+            />
+          }
+          notes={[
+            pace.perDay !== null && `1日あたり ${yen(pace.perDay)}`,
+            hasBudget && pace.spent !== expense && `${yen(pace.spent)} 使った`,
+            paceNote(pace, budget),
+          ]}
         />
-      </Text>
-      {pace.perDay !== null && (
-        <Text fz={14} ta="center" c="dimmed" className="tabular-nums">1日あたり {yen(pace.perDay)}</Text>
-      )}
-
-      <PaceChart pace={pace} budget={budget} />
-
-      <Group justify="center" gap={20} mt={6}>
-        {hasBudget && <Text fz={14} className="tabular-nums">{yen(pace.spent)} 使った</Text>}
-        {note && (
-          <Text fz={14} className="tabular-nums" style={{ color: note.warn ? 'var(--expense)' : undefined }}>
-            {note.text}
-          </Text>
-        )}
-      </Group>
-    </section>
+        <PaceChart pace={pace} budget={budget} />
+      </section>
+    </Hero>
   );
 };

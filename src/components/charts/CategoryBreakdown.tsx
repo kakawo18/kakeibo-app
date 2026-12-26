@@ -23,6 +23,8 @@ export interface CategoryBreakdownItem {
   note?: string;
 }
 
+/** 畳んだボタンに重ねて見せる色の印の数 */
+const CLUSTER_COUNT = 3;
 /** 最初に見せる数。カテゴリが多いと、下にあるものまで遠くなるため */
 const INITIAL_COUNT = 8;
 const FIGURE_HEIGHT = 260;
@@ -107,6 +109,9 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
   const hasFigure = inFigure.length > 1;
   // 1件だけ隠しても長さは変わらないので、そのときは全部出す
   const hiddenCount = expanded || main.length <= INITIAL_COUNT + 1 ? 0 : main.length - INITIAL_COUNT;
+  // 押して広げた分だけ、ボタンのあった所から1つずつ飛び出すように出す
+  const burstFrom = expanded ? INITIAL_COUNT : Infinity;
+  const cluster = main.slice(main.length - hiddenCount).filter((item) => item.amount > 0).slice(0, CLUSTER_COUNT);
   const shown = [
     ...main.slice(0, main.length - hiddenCount),
     ...items.filter((item) => item.note),
@@ -116,10 +121,12 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
     <>
       {hasFigure && <AreaFigure items={inFigure} colorOf={colorOf} onSelect={onSelect} />}
       <div className="amount-grid">
-        {shown.map((item) => (
+        {shown.map((item, index) => (
           <div
             key={`${item.note ?? ''}:${item.name}`}
             className={onSelect ? 'amount-cell ledger-row' : 'amount-cell'}
+            data-burst={(index >= burstFrom && !item.note) || undefined}
+            style={{ '--burst-order': index - INITIAL_COUNT } as React.CSSProperties}
             {...(onSelect ? pressable(() => onSelect(item.name), `${item.name} ${formatYen(item.amount)}。取引を見る`) : {})}
           >
             <div className="amount-name">
@@ -140,6 +147,11 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
       </div>
       {hiddenCount > 0 && (
         <Button variant="default" fullWidth h={44} mt={8} onClick={() => setExpanded(true)}>
+          {hasFigure && cluster.length > 0 && (
+            <span className="swatch-cluster" aria-hidden>
+              {cluster.map((item) => <span key={item.name} style={{ background: colorOf(item.name) }} />)}
+            </span>
+          )}
           残り{hiddenCount}件も表示
         </Button>
       )}

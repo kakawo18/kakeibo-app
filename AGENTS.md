@@ -60,11 +60,13 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **金額の表記**は `src/utils/money.ts` の `formatYen` / `formatSignedYen` を使う（マイナスの記号は `−` にそろえる）。
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: 白い地に、見出し・行・ヘアラインだけで組む（v7.2.0 から）。迷ったら足さずに消す。詳しくは `docs/architecture.md` の同じ節。
-  - カード（枠や影で囲った面）を作らない。まとまりは `Section`（`src/components/ui/Section.tsx`）の見出しと余白で示し、数字は `Figures`（`src/components/ui/Figures.tsx`）の列、表は `.ledger-table`。
+  - 画面の主役の数字は `Hero`（`src/components/ui/Hero.tsx`）の色の帯に載せる（ホームと振り返り）。色は状態を示す（収まっていれば緑、予算超え・赤字なら赤）。帯の縁に重ねる `panel` だけは面で囲ってよい。1画面に1つ。
+  - それ以外にカード（枠や影で囲った面）を作らない。まとまりは `Section`（`src/components/ui/Section.tsx`）の見出しと余白で示し、数字は `Figures`（`src/components/ui/Figures.tsx`）の列、表は `.ledger-table`。
   - 名前を左端、額を右端に置いて間を空けた行を作らない。名前のすぐ下に額を置いて2〜3列で並べるか、間に中身を置く（`TransactionRow`）。画面の左右の余白は `--page-gutter`。
   - グラデーション・グラスモーフィズム・飾りのアイコン・色付きの左枠・バッジ・KPI のタイルは使わない。色はカテゴリ・収入・エラーなど意味のある所だけに付ける。
   - 説明の文を画面に並べない。無くても操作できる説明は見出しの横の `HelpTip`（「?」）に入れ、要らないものは消す。同じ事実を1画面に2回書かない。`·` `|` `/` で項目をつながず「、」か括弧にする。
   - 墨で塗る主のボタンは1画面に1つ。ボタンの文は「変更を保存」「カテゴリを追加」のように、することを書く。
+  - 弾む動き（`--spring`）は、押したものと、押して出てきたものだけに付ける。勝手に動くものは作らない。
   - 削除は `DeleteAction`（その場で確かめる）。モーダルの上にモーダルを重ねない。
 - **レスポンシブ**: モバイル判定は `useIsMobile()`（`src/hooks/useIsMobile.ts`。`(max-width: 768px)`）、ダーク表示の判定は `useIsDark()`。この 768px ブレークポイントが全体で共通。
 

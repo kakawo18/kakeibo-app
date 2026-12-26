@@ -3,8 +3,8 @@
 /**
  * ホームタブの中身 — 選択中の月を見る画面
  *
- * 上から、今月あと使えるお金（予算の残りとペース）→ まだ記録していない定期取引 →
- * 収入・支出・収支 → 支出の内訳 → 貯蓄率などの入り口、の順に並べる。
+ * 上から、今月あと使えるお金（予算の残りとペースを載せた帯）と、それに重ねた収入・支出・収支 →
+ * まだ記録していない定期取引 → 支出の内訳 → 貯蓄率などの入り口、の順に並べる。
  * 「今日いくら使ってよいか」がいちばん上で分かるようにするため。
  *
  * 表示する数値は useDashboardData、見た目は各コンポーネントが持つ（#124）。
@@ -174,12 +174,11 @@ export function DashboardContent() {
   const renderContent = () => {
     // 過去の分がそろうまでは金額を出さない（未取得を0円に見せない。#125）
     if (!history.ready) return <HistoryLoading />;
-    const budgetPace = <BudgetPace month={selectedMonth} pace={pace} budget={budget} />;
     // 使い始め。0円の行を並べても読むものが無いので、次にすることだけを案内する
     if (transactions.length === 0 && history.complete) {
       return (
         <Stack gap={32}>
-          {budgetPace}
+          <BudgetPace month={selectedMonth} pace={pace} budget={budget} />
           {notice}
           <Text fz={15}>使ったお金を1件記録すると、ここに収支と内訳が出ます。</Text>
         </Stack>
@@ -188,13 +187,20 @@ export function DashboardContent() {
     return (
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing={36}>
         <Stack gap={36}>
-          {budgetPace}
-          {notice}
-          <MonthTotals
+          <BudgetPace
             month={selectedMonth}
-            overview={overview}
-            onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
+            pace={pace}
+            budget={budget}
+            expense={overview.totals.expense}
+            panel={
+              <MonthTotals
+                month={selectedMonth}
+                overview={overview}
+                onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
+              />
+            }
           />
+          {notice}
         </Stack>
         <Stack gap={36}>
           <ExpenseBreakdown
