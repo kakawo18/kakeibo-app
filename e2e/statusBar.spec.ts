@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, signUp, test } from './fixtures';
 
 /**
  * iOS 26 から、ホーム画面に置いたアプリでは、時計の下 約40pt までの中身がぼける。
@@ -33,4 +33,17 @@ test('上端に余白のある端末でも、ログイン画面の文字が帯�
   const strip = await page.locator('.status-strip').boundingBox();
   expect(strip!.height).toBe(71);
   expect(title!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height);
+});
+
+test('ホームでは、上端の帯が予算の帯（Hero）と同じ色になる', async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, 'デスクトップは上の帯（AppHeader）がある');
+  await signUp(page, account);
+  await expect(page.locator('.hero')).toBeVisible();
+  const colors = await page.evaluate(() => ({
+    strip: getComputedStyle(document.querySelector('.status-strip')!).backgroundColor,
+    hero: getComputedStyle(document.querySelector('.hero')!, '::before').backgroundColor,
+    page: getComputedStyle(document.body).backgroundColor,
+  }));
+  expect(colors.strip).toBe(colors.hero);
+  expect(colors.strip).not.toBe(colors.page);
 });

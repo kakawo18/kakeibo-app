@@ -1,13 +1,12 @@
 'use client';
 
 /**
- * 収入・支出・収支と、前月との差
+ * 収入・支出・収支と、前月との差。予算の帯に重ねるパネルの中身
  *
  * 収入は押すと内訳を開く（支出の内訳は下にいつも出ている）。
  */
 import { Figure, Figures } from '@/components/ui/Figures';
 import { RollingNumber } from '@/components/ui/RollingNumber';
-import { Section } from '@/components/ui/Section';
 import { MonthOverview } from '@/domain/monthOverview';
 import { formatDiff, formatSignedYen, formatYen } from '@/utils/money';
 
@@ -29,7 +28,7 @@ export const MonthTotals = ({ overview, month, onOpenIncome }: MonthTotalsProps)
     outside.length === 0 ? undefined : outside.length === 1 ? `${outside[0].name}込み` : '予算外込み';
 
   return (
-    <Section title="収入と支出" aside={diff && diffHeading(comparedUntilDay)}>
+    <section aria-label="収入と支出">
       <Figures>
         <Figure
           label="収入"
@@ -51,6 +50,7 @@ export const MonthTotals = ({ overview, month, onOpenIncome }: MonthTotalsProps)
           color={totals.net > 0 ? 'var(--income)' : totals.net < 0 ? 'var(--expense)' : undefined}
         />
       </Figures>
-    </Section>
+      {diff && <div className="hero-caption">{diffHeading(comparedUntilDay)}</div>}
+    </section>
   );
 };

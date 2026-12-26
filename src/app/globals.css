@@ -86,6 +86,15 @@
   --sunday: #c93a3a;
   --saturday: #2f66b0;
 
+  /* 主役の数字を載せる帯（Hero）。収まっていれば緑、予算を超えた・赤字なら赤。
+     時計の文字は明るい表示で黒、暗い表示で白になるので、それぞれで読める濃さにする */
+  --hero: #a9f0d1;
+  --hero-over: #ffa69e;
+  --hero-ink-2: rgba(26, 26, 25, 0.78);
+  --hero-line: rgba(26, 26, 25, 0.4);
+  /* 帯に重ねるパネルの面 */
+  --panel: #ffffff;
+
   /* 押すもの・選んでいるもの。色は付けず、インクの濃さで示す。
      --accent は線と枠、--accent-fill は塗り、--accent-on は塗りの上の文字 */
   --accent: #1a1a19;
@@ -138,6 +147,9 @@
 
   /* 影は、画面の上に浮いているもの（メニューや説明の吹き出し）だけ */
   --shadow-raised: 0 6px 20px rgba(20, 20, 18, 0.14);
+
+  /* 少し行き過ぎてから止まる動き。押したものと、押して出てきたものだけに使う */
+  --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
 }
 
 [data-mantine-color-scheme="dark"] {
@@ -156,6 +168,12 @@
   --expense: #ee7470;
   --sunday: #ee7470;
   --saturday: #84aee6;
+
+  --hero: #23644e;
+  --hero-over: #9c4237;
+  --hero-ink-2: rgba(255, 255, 255, 0.84);
+  --hero-line: rgba(255, 255, 255, 0.45);
+  --panel: #242422;
 
   --accent: #f1f1ee;
   --accent-fill: #f1f1ee;
@@ -255,6 +273,33 @@ html .mantine-Modal-header {
 .mantine-Switch-input:checked + * > .mantine-Switch-thumb {
   background: var(--accent-on);
   border-color: var(--accent-on);
+}
+
+/* スイッチのつまみは、押しているあいだ動く向きへ伸び、離すと弾んで止まる */
+.mantine-Switch-thumb {
+  transition: inset-inline-start 320ms var(--spring), width 160ms ease;
+}
+
+.mantine-Switch-track:active > .mantine-Switch-thumb {
+  width: calc(var(--switch-thumb-size) * 1.35);
+}
+
+.mantine-Switch-input:checked + .mantine-Switch-track:active > .mantine-Switch-thumb {
+  --switch-thumb-start: calc(100% - var(--switch-thumb-size) * 1.35 - var(--switch-track-label-padding));
+}
+
+/* 切り替えの選んだ面も、押すと少しつぶれ、弾んで動く */
+.mantine-SegmentedControl-indicator {
+  transition-property: transform, width, height, scale;
+  transition-timing-function: var(--spring);
+}
+
+.mantine-SegmentedControl-indicator[data-initialized] {
+  transition-duration: 340ms;
+}
+
+.mantine-SegmentedControl-root:active .mantine-SegmentedControl-indicator {
+  scale: 0.97 0.88;
 }
 
 /* 押せない矢印は、面を付けずに薄くするだけにする */
@@ -425,6 +470,14 @@ html .mantine-Modal-header {
     height: calc(12px + env(safe-area-inset-top));
     z-index: 100;
     background-color: var(--app-page);
+  }
+
+  body:has(.hero) .status-strip {
+    background-color: var(--hero);
+  }
+
+  body:has(.hero[data-over]) .status-strip {
+    background-color: var(--hero-over);
   }
 
   /* 通知が下の操作とタブバーに重ならないようにする */
@@ -822,6 +875,99 @@ html .mantine-Modal-header {
   transition: background-color 0.12s ease;
 }
 
+/* 主役の数字を載せる帯（Hero）。中の線と文字の色は、帯の色に合わせて差し替える */
+.hero {
+  --hero-face: var(--hero);
+  --app-surface: var(--hero-face);
+  --ink-2: var(--hero-ink-2);
+  --ink-3: var(--hero-ink-2);
+  --hairline-strong: var(--hero-line);
+  --accent: var(--ink-1);
+  --expense: var(--ink-1);
+  position: relative;
+  padding: 20px 24px 24px;
+  color: var(--ink-1);
+}
+
+.hero[data-over] {
+  --hero-face: var(--hero-over);
+}
+
+/* 帯の色。見出しや案内の後ろに回るよう、要素の背景ではなく奥の層に塗る */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-float);
+  background: var(--hero-face);
+}
+
+/* パネルが重なる分 */
+.hero[data-panel] {
+  padding-bottom: 60px;
+}
+
+.hero-label {
+  font-size: 15px;
+  text-align: center;
+}
+
+.hero-value {
+  --rolling-symbol-size: 0.68em;
+  font-size: clamp(44px, 14vw, 60px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.hero-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 18px;
+  font-size: 14px;
+}
+
+.hero-panel {
+  position: relative;
+  margin: -44px 16px 0;
+  padding: 14px 14px 12px;
+  border-radius: var(--radius-float);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.hero-panel .figure {
+  padding-left: 10px;
+}
+
+.hero-caption {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 768px) {
+  .hero {
+    padding: 8px 0 20px;
+  }
+
+  /* 画面の左右と上端まで色を伸ばす。影なので、はみ出しても横にスクロールしない */
+  .hero::before {
+    inset-inline: calc(var(--page-gutter) * -1);
+    border-radius: 0;
+    box-shadow: 0 0 0 100vmax var(--hero-face);
+    clip-path: inset(-100vmax -100vmax 0);
+  }
+
+  .hero-panel {
+    margin-inline: -8px;
+    padding-inline: 12px;
+  }
+}
+
 /* 名前と数字の組を横に並べた列（Figures）。列のあいだは縦の細い線で分ける */
 .figures {
   display: grid;
@@ -946,6 +1092,34 @@ html .mantine-Modal-header {
   width: 10px;
   height: 10px;
   flex-shrink: 0;
+}
+
+/* 畳んである残りのカテゴリ。色の印を重ねて、何が入っているかの手がかりにする */
+.swatch-cluster {
+  display: inline-flex;
+  margin-right: 8px;
+}
+
+.swatch-cluster > span {
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 2px var(--key);
+}
+
+.swatch-cluster > span + span {
+  margin-left: -3px;
+}
+
+/* 広げた分は、ボタンのあった下のほうから順に出る */
+.amount-cell[data-burst] {
+  animation: burst-in 420ms var(--spring) calc(var(--burst-order) * 30ms) backwards;
+}
+
+@keyframes burst-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.86);
+  }
 }
 
 /* 取引の行（TransactionRow）。カテゴリ、メモ、額の3列 */
@@ -1310,7 +1484,13 @@ mark.search-hit {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rolling-digit::before {
+  .rolling-digit::before,
+  .mantine-Switch-thumb,
+  .mantine-SegmentedControl-indicator {
     transition: none;
+  }
+
+  .amount-cell[data-burst] {
+    animation: none;
   }
 }
