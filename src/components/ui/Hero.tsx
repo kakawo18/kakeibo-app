@@ -20,22 +20,28 @@ export const Hero = ({ over = false, panel, children }: HeroProps) => (
   </div>
 );
 
+type HeroNote = string | null | false | undefined;
+
+const Notes = ({ items, reserve }: { items: HeroNote[]; reserve?: boolean }) => (
+  <div className="hero-notes tabular-nums" data-reserve={reserve} aria-hidden={reserve}>
+    {items.filter(Boolean).map((note) => <span key={String(note)}>{note}</span>)}
+  </div>
+);
+
 /** 帯の主役の数字。名前、額、添える文を中央にそろえる */
-export const HeroFigure = ({ label, value, notes }: {
+export const HeroFigure = ({ label, value, notes, reserveNotes }: {
   label: string;
   value: React.ReactNode;
-  notes?: (string | null | false | undefined)[];
-}) => {
-  const shown = notes?.filter(Boolean) ?? [];
-  return (
-    <>
-      <div className="hero-label">{label}</div>
-      <div className="hero-value tabular-nums">{value}</div>
-      {shown.length > 0 && (
-        <div className="hero-notes tabular-nums">
-          {shown.map((note) => <span key={String(note)}>{note}</span>)}
-        </div>
-      )}
-    </>
-  );
-};
+  notes?: HeroNote[];
+  /** 見せずに場所だけ取っておく文。notes が一時的に替わっても、下のグラフが上下に動かないようにする */
+  reserveNotes?: HeroNote[];
+}) => (
+  <>
+    <div className="hero-label">{label}</div>
+    <div className="hero-value tabular-nums">{value}</div>
+    <div className="hero-note-stack">
+      {notes && <Notes items={notes} />}
+      {reserveNotes && <Notes items={reserveNotes} reserve />}
+    </div>
+  </>
+);

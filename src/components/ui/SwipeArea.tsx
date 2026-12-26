@@ -6,6 +6,7 @@
  * ホームと履歴では月の移動に、取引フォームでは支出／収入の切り替えに、日付選びのカレンダーでは
  * 月の移動に使う。画面（またはフォーム）全体を包んで使うこと。
  *
+ * グラフのように自分で横の動きを受け取るものは data-own-swipe を付ける。その上から始めた動きは受け取らない。
  * 入れ子にすると1回の操作で2回動いてしまうので、1つの画面にこれを1つだけ置く。
  *
  * touch-action は pan-y。横の動きはこちらで受け取り、縦のスクロールはブラウザに任せる。
@@ -67,6 +68,7 @@ export const SwipeArea: React.FC<SwipeAreaProps> = ({
         settle();
         return;
       }
+      if ((event.target as Element).closest('[data-own-swipe]')) return;
       start = { x: event.touches[0].clientX, y: event.touches[0].clientY };
       dx = 0;
     };
