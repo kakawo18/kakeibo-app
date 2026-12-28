@@ -10,7 +10,7 @@ export const BackToCurrentMonth = (props: ButtonProps) => {
   const currentMonth = getCurrentMonth();
   if (selectedMonth === currentMonth) return null;
   return (
-    <Button variant="subtle" h={44} px="sm" onClick={() => setMonth(currentMonth)} {...props}>
+    <Button className="back-to-month" variant="subtle" h={44} px="sm" onClick={() => setMonth(currentMonth)} {...props}>
       今月に戻る
     </Button>
   );

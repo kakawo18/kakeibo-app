@@ -31,7 +31,7 @@ const SavingsRate = ({ transactions, year }: SavingsRateProps) => {
   }
 
   return (
-    <Stack gap={28}>
+    <Stack gap={32}>
       <Box>
         <Text fz={36} fw={600} lh={1.2} className="tabular-nums">{detail.savingsRate.toFixed(1)}%</Text>
         <Text fz={14} mt={4}>

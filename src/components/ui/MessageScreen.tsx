@@ -11,7 +11,7 @@ interface MessageScreenProps {
 
 /** 中身を出せないときに、画面全体で理由と次の操作を示す */
 export const MessageScreen = ({ title, children, actions, alert = false }: MessageScreenProps) => (
-  <Container size={440} px="md" py={80} role={alert ? 'alert' : undefined}>
+  <Container size={440} py={80} role={alert ? 'alert' : undefined}>
     <Title order={1} fz={22}>{title}</Title>
     <Text component="div" fz={15} mt={8}>{children}</Text>
     <Group mt="xl" gap="xs">{actions}</Group>

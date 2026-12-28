@@ -135,7 +135,7 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
   };
 
   return (
-    <Container size={440} py={48} px="md">
+    <Container size={440} py={48}>
       <Stack gap="xl">
         <Stack gap={8}>
           <Title order={1} fz={24}>Claude との接続</Title>
@@ -207,7 +207,7 @@ export const ConsentScreen: React.FC<ConsentScreenProps> = ({ query, redirectHos
 
 /** 検証に失敗した（client_id や redirect_uri が違う）ときの画面。どこへも移動しない */
 export const ConsentError: React.FC<{ message: string }> = ({ message }) => (
-  <Container size={440} py={48} px="md">
+  <Container size={440} py={48}>
     <Stack gap="sm">
       <Title order={1} fz={24}>接続できません</Title>
       <Text fz={15}>{message}</Text>

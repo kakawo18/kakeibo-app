@@ -18,7 +18,7 @@ export const DataTransferModal = ({ opened, onClose }: DataTransferModalProps) =
 
   return (
     <DetailModal opened={opened} onClose={onClose} title="データの書き出しと読み込み" size="md">
-      <Stack gap={36}>
+      <Stack gap={32}>
         <BackupSection historyReady={history.ready} historyComplete={history.complete} onDone={onClose} />
         <CsvSection historyReady={history.ready} historyComplete={history.complete} onDone={onClose} />
       </Stack>

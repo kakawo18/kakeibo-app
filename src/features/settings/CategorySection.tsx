@@ -202,7 +202,7 @@ export const CategorySection = () => {
         onChange={(value) => setType(value as 'expense' | 'income')}
         aria-label="カテゴリの種別"
         fullWidth
-        mb="xs"
+        mb={12}
         styles={{ label: { minHeight: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
       />
 
@@ -263,15 +263,14 @@ export const CategorySection = () => {
           {archivedList.map((category) => (
             <Group
               key={category.id}
-              gap={12}
+              gap={8}
               wrap="nowrap"
               mih={48}
               style={{ borderTop: '1px solid var(--hairline)' }}
             >
-              <Box
-                w={12}
-                h={12}
-                style={{ background: isDark ? category.color.dark : category.color.light, flexShrink: 0 }}
+              <span
+                className="amount-swatch"
+                style={{ background: isDark ? category.color.dark : category.color.light }}
               />
               <Text fz={15} truncate style={{ flex: 1 }}>{category.name}</Text>
               <Button

@@ -17,7 +17,7 @@ export const AppMenu = () => {
   return (
     <Menu width={220} position="bottom-end">
       <Menu.Target>
-        <ActionIcon variant="subtle" size={44} aria-label="メニュー">
+        <ActionIcon variant="subtle" size={44} mr={-20} aria-label="メニュー">
           <IconDotsVertical size={20} />
         </ActionIcon>
       </Menu.Target>
