@@ -138,8 +138,11 @@
   --page-controls-height: 52px;
   --tabbar-height: 0px;
 
-  /* 画面の左右の余白。スマホでは下の .tab-page で広げる */
+  /* 余白のそろえ方。画面もモーダルも、中身の左端と右端はこの線に乗せる。
+     --page-gutter は左右の余白、--col-gap は並べた列のあいだ、--section-gap は節と節のあいだ */
   --page-gutter: 16px;
+  --col-gap: 24px;
+  --section-gap: 48px;
 
   /* 角丸はボタンと入力欄、浮いた面だけに付ける */
   --radius-control: 6px;
@@ -199,7 +202,15 @@
 
 @media (max-width: 768px) {
   :root {
+    /* 文字が画面の端に寄らないようにする */
+    --page-gutter: 24px;
     --tabbar-height: calc(var(--tabbar-content-height) + var(--tabbar-bottom-gap));
+  }
+}
+
+@media (max-width: 359px) {
+  :root {
+    --page-gutter: 20px;
   }
 }
 
@@ -323,13 +334,24 @@ html .mantine-Modal-header {
    アプリ共通ユーティリティ
    ============================================================ */
 
+/* モーダルの中身も画面と同じ線にそろえる（padding はテーマで --page-gutter を渡している） */
+@media (min-width: 769px) {
+  .mantine-Modal-root {
+    --page-gutter: 24px;
+  }
+}
+
+.mantine-Modal-header {
+  padding-block: 16px;
+}
+
 /* 見出しと、その右に置くもの（追加のボタンや列の名前） */
 .section-head {
   display: flex;
   align-items: center;
   gap: 4px;
   min-height: 32px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
 }
 
 /* 見出しに添える文。右端に離さず、見出しのすぐ横に置く */
@@ -340,7 +362,14 @@ html .mantine-Modal-header {
   color: var(--ink-2);
 }
 
+/* 「?」のアイコンは自分で左右に余白を持っている */
+.section-head > button + .section-note {
+  margin-left: 0;
+}
+
+/* 高さのあるボタンを置いても、見出しの行の高さ（前後の間隔）は変えない */
 .section-aside {
+  margin-block: -6px;
   margin-left: auto;
   flex-shrink: 0;
   font-size: 13px;
@@ -384,7 +413,7 @@ html .mantine-Modal-header {
 /* モバイルの見出し（画面の名前）。固定しないので、読み進めると流れて画面が広く使える */
 .page-heading {
   margin: 0;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  padding: calc(12px + env(safe-area-inset-top)) var(--page-gutter) 12px;
   font-size: 24px;
   font-weight: 600;
   line-height: 1.3;
@@ -408,13 +437,27 @@ html .mantine-Modal-header {
   bottom: var(--tabbar-height);
   z-index: 100;
   height: var(--page-controls-height);
-  padding: 0 8px;
+  padding: 0 var(--page-gutter);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   background: var(--app-surface);
   border-top: 1px solid var(--hairline);
+}
+
+/* 面の無いボタンは、押せる範囲ではなく中の印や文字を左右の線にそろえる */
+.page-controls > .month-nav {
+  margin-left: -18px;
+}
+
+.page-control-icons {
+  display: flex;
+  margin-right: -15px;
+}
+
+.page-controls > .back-to-month {
+  margin-right: -12px;
 }
 
 .page-control-icon {
@@ -440,19 +483,6 @@ html .mantine-Modal-header {
 }
 
 @media (max-width: 768px) {
-  /* 文字が画面の端に寄らないようにする。モーダルの中は 16px のまま */
-  .tab-page {
-    --page-gutter: 22px;
-  }
-
-  .tab-page > .mantine-Container-root {
-    padding-inline: var(--page-gutter);
-  }
-
-  .page-heading {
-    padding-inline: 22px;
-  }
-
   .tab-page:has(.page-controls) {
     padding-bottom: calc(var(--tabbar-height) + var(--page-controls-height) + 24px);
   }
@@ -498,6 +528,11 @@ html .mantine-Modal-header {
     max-height: calc(92dvh - env(safe-area-inset-top));
     border-radius: 12px 12px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* 押せる範囲は 44px のまま、×の印の右端を中身の右端にそろえる */
+  .mantine-Modal-close {
+    margin-right: -10px;
   }
 
   /* 下へ引いて閉じられることを示すつまみ（AppModal） */
@@ -552,8 +587,8 @@ html .mantine-Modal-header {
     position: sticky;
     bottom: 0;
     z-index: 2;
-    margin: auto -16px -16px;
-    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    margin: auto calc(var(--page-gutter) * -1) calc(var(--page-gutter) * -1);
+    padding: 12px var(--page-gutter) max(12px, env(safe-area-inset-bottom));
     background: var(--app-surface);
     border-top: 1px solid var(--hairline);
     /* シートの高さが端数のとき、下の端に中身が1pxだけのぞくのを隠す */
@@ -601,7 +636,7 @@ html .mantine-Modal-header {
   overflow-x: auto;
   scrollbar-width: none;
   margin-inline: calc(var(--page-gutter) * -1);
-  padding-inline: var(--mantine-spacing-md);
+  padding-inline: var(--page-gutter);
 }
 
 .filter-chips[data-wrap] {
@@ -650,13 +685,13 @@ html .mantine-Modal-header {
   flex-direction: column;
   height: 100dvh;
   background: var(--app-surface);
-  padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) var(--page-gutter) max(16px, env(safe-area-inset-bottom));
 }
 
 .entry-form[data-desktop] {
   height: auto;
   max-height: 88dvh;
-  padding: 16px 20px 20px;
+  padding: 16px var(--page-gutter) 24px;
 }
 
 .entry-form-scroll {
@@ -664,7 +699,8 @@ html .mantine-Modal-header {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  /* 選んだチップの枠が切れないように */
+  /* 選んだチップの枠が切れないように。広げた分は外へ戻し、下のボタンと左右をそろえる */
+  margin-inline: -2px;
   padding: 2px;
 }
 
@@ -944,15 +980,12 @@ html .mantine-Modal-header {
 
 .hero-panel {
   position: relative;
-  margin: -44px 16px 0;
-  padding: 14px 14px 12px;
+  /* 広げた分と内側の余白を同じにして、中の文字を帯のグラフの左端にそろえる */
+  margin: -44px 12px 0;
+  padding: 16px 12px 12px;
   border-radius: var(--radius-float);
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--hairline);
-}
-
-.hero-panel .figure {
-  padding-left: 10px;
 }
 
 .hero-caption {
@@ -975,8 +1008,7 @@ html .mantine-Modal-header {
   }
 
   .hero-panel {
-    margin-inline: -8px;
-    padding-inline: 12px;
+    margin-inline: -12px;
   }
 }
 
@@ -984,7 +1016,7 @@ html .mantine-Modal-header {
 .figures {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  row-gap: 18px;
+  row-gap: 20px;
 }
 
 .figures[data-columns='2'] {
@@ -994,7 +1026,8 @@ html .mantine-Modal-header {
 .figure {
   min-width: 0;
   min-height: 48px;
-  padding-left: 12px;
+  /* 線と合わせて --col-gap の半分。2列のとき、下や上の .amount-grid と2列目の頭がそろう */
+  padding-left: calc(var(--col-gap) / 2 - 1px);
   border-left: 1px solid var(--hairline-strong);
 }
 
@@ -1054,7 +1087,7 @@ html .mantine-Modal-header {
 .amount-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(126px, 30%), 1fr));
-  column-gap: 20px;
+  column-gap: var(--col-gap);
 }
 
 .amount-cell {
@@ -1071,7 +1104,7 @@ html .mantine-Modal-header {
 .amount-name {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 14px;
 }
 
@@ -1099,7 +1132,7 @@ html .mantine-Modal-header {
   color: var(--ink-2);
 }
 
-/* カテゴリの色の印（面積図のどの区画か） */
+/* カテゴリ・支払方法の色の印。大きさはどの画面でも同じにする */
 .amount-swatch {
   width: 10px;
   height: 10px;
@@ -1152,7 +1185,7 @@ html .mantine-Modal-header {
 .transaction-category {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
   font-size: 13px;
   line-height: 1.35;
@@ -1179,13 +1212,13 @@ html .mantine-Modal-header {
 .setting-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 20px;
+  column-gap: var(--col-gap);
 }
 
 /* カテゴリ別の額の面積図。広さを額に合わせる（CategoryBreakdown） */
 .area-figure {
   position: relative;
-  margin: 6px 0 10px;
+  margin-bottom: 12px;
 }
 
 .area-tile {
@@ -1420,13 +1453,12 @@ mark.search-hit {
 
 .chart-swatch {
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 6px;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
 }
 
 .chart-swatch[data-shape='line'] {
-  width: 14px;
   height: 3px;
   vertical-align: middle;
 }
@@ -1435,8 +1467,8 @@ mark.search-hit {
 .chart-readout {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px 20px;
-  margin: 0 0 14px;
+  gap: 4px var(--col-gap);
+  margin: 0 0 16px;
 }
 
 .chart-readout > div {

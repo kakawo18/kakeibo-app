@@ -28,7 +28,7 @@ export default function SettingsPage() {
 
   return (
     <Container size="sm">
-      <Stack gap={44}>
+      <Stack gap="var(--section-gap)">
         <BudgetSection />
         <RecurringSection />
         <CategorySection />

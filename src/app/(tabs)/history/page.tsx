@@ -241,7 +241,7 @@ function HistoryContent() {
         ) : (
           <MonthNav />
         )}
-        <div style={{ display: 'flex' }}>
+        <div className="page-control-icons">
           {canFilter && (
             <ActionIcon
               className="page-control-icon"

@@ -15,14 +15,14 @@ interface SettingRowProps {
 export const SettingRow = ({ name, color, onEdit, detail, actions }: SettingRowProps) => (
   <Group
     className={actions ? undefined : 'ledger-row'}
-    gap={12}
+    gap={8}
     wrap="nowrap"
     mih={52}
     py={actions ? 0 : 8}
     style={{ borderTop: '1px solid var(--hairline)', cursor: actions ? undefined : 'pointer' }}
     {...(actions ? {} : pressable(onEdit, `${name}を編集`))}
   >
-    <Box w={12} h={12} style={{ background: color, flexShrink: 0 }} />
+    <span className="amount-swatch" style={{ background: color }} />
     <Box style={{ minWidth: 0, flex: 1 }}>
       <Text fz={15} fw={600} truncate>{name}</Text>
       {detail && !actions && <Text fz={13} c="dimmed" truncate>{detail}</Text>}

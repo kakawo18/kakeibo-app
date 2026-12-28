@@ -27,7 +27,7 @@ export const AnnualValueTable = ({ title, columns, rows }: AnnualValueTableProps
   const [opened, setOpened] = useState(false);
 
   return (
-    <Box mt={4}>
+    <Box mt={12}>
       <Button variant="default" h={44} aria-expanded={opened} onClick={() => setOpened(!opened)}>
         {opened ? '表を閉じる' : '年ごとの金額を表で見る'}
       </Button>

@@ -68,8 +68,8 @@ const CardRewards = ({ transactions, month }: CardRewardsProps) => {
             py={11}
             style={{ borderTop: '1px solid var(--hairline)' }}
           >
-            <Group gap={10} wrap="nowrap" style={{ minWidth: 0 }}>
-              <Box w={9} h={9} style={{ flexShrink: 0, background: method?.color ?? 'var(--ink-3)' }} />
+            <Group gap={8} wrap="nowrap" style={{ minWidth: 0 }}>
+              <span className="amount-swatch" style={{ background: method?.color ?? 'var(--ink-3)' }} />
               <Box style={{ minWidth: 0 }}>
                 <Text fz={15} fw={600} truncate>{name}</Text>
                 <Text fz={13} c="dimmed" className="tabular-nums">

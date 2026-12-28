@@ -88,7 +88,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
   return (
     <div>
-      <Group justify="space-between" gap="xs" mih={32} mb={6}>
+      <Group justify="space-between" gap="xs" mih={32} mb={8}>
         {(title || filter) && (
           <Text fz={14} fw={600}>
             {title && `${title} `}

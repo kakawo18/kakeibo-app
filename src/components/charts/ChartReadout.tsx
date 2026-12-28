@@ -16,7 +16,7 @@ export interface ReadoutItem {
 export const ChartReadout = ({ title, items }: { title: string; items: ReadoutItem[] }) => {
   // 値が1つだけなら、名前は節の見出しと同じになるので出さない
   if (items.length === 1 && !items[0].color) {
-    return <Text fz={15} fw={600} mb={14} className="tabular-nums">{title}　{items[0].value}</Text>;
+    return <Text fz={15} fw={600} mb={16} className="tabular-nums">{title}　{items[0].value}</Text>;
   }
   return (
     <>

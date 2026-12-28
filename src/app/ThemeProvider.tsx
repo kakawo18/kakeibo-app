@@ -78,6 +78,7 @@ const theme = createTheme({
     fontWeight: '600',
   },
   components: {
+    Container: { defaultProps: { px: 'var(--page-gutter)' } },
     Button: {
       styles: {
         label: { fontWeight: 600 },
@@ -85,6 +86,8 @@ const theme = createTheme({
     },
     Modal: {
       defaultProps: {
+        // 画面と同じ左右の余白（globals.css）
+        padding: 'var(--page-gutter)',
         radius: 10,
         overlayProps: { backgroundOpacity: 0.4 },
         transitionProps: { transition: 'fade-up', duration: 180 },

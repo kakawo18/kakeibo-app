@@ -80,8 +80,8 @@ const YearView = ({ transactions, year, hasPreviousYear }: {
   }, [transactions, year, rules, hasPreviousYear]);
 
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing={40}>
-      <Stack gap={40}>
+    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing="var(--section-gap)">
+      <Stack gap="var(--section-gap)">
         {summary && <YearTotals summary={summary} />}
         <MonthlyBreakdown details={monthlyDetails} />
       </Stack>
@@ -111,7 +111,7 @@ const TrendsView = ({ transactions }: { transactions: Transaction[] }) => {
   );
 
   return (
-    <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 0, md: 72 }} verticalSpacing={48}>
+    <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: 0, md: 72 }} verticalSpacing="var(--section-gap)">
       <AnnualIncomeChart summaries={summaries} />
       <AnnualFlowChart summaries={summaries} />
       <SavingsRateTrendChart summaries={summaries} />
@@ -198,7 +198,7 @@ export const ReviewContent = () => {
     <Container size="lg">
       <Group visibleFrom="sm" gap="md" mb={32}>{controls('bottom-start')}</Group>
       {history.partial && (
-        <Box mb={28}>
+        <Box mb={32}>
           <HistoryPartialNotice partial />
         </Box>
       )}

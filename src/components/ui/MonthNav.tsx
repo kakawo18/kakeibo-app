@@ -76,7 +76,7 @@ export const MonthNav = () => {
   );
 
   return (
-    <Group gap={0} wrap="nowrap" justify="center">
+    <Group className="month-nav" gap={0} wrap="nowrap" justify="center">
       <ActionIcon
         variant="subtle"
         // 指で押すので 44px を確保する（#111）

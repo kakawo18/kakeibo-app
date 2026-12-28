@@ -185,8 +185,8 @@ export function DashboardContent() {
       );
     }
     return (
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing={36}>
-        <Stack gap={36}>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing="var(--section-gap)">
+        <Stack gap="var(--section-gap)">
           <BudgetPace
             month={selectedMonth}
             pace={pace}
@@ -202,7 +202,7 @@ export function DashboardContent() {
           />
           {notice}
         </Stack>
-        <Stack gap={36}>
+        <Stack gap="var(--section-gap)">
           <ExpenseBreakdown
             // 月を変えたら「残りも表示」を畳み直す
             key={selectedMonth}

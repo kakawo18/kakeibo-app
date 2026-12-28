@@ -121,7 +121,7 @@ export const AnnualIncomeChart: React.FC<AnnualIncomeChartProps> = ({ summaries 
       )}
 
       {partialYears.length > 0 && (
-        <Text fz={13} c="dimmed" mt={4} mb={10}>
+        <Text fz={13} c="dimmed" mt={4}>
           ＊{partialYears.map((summary) => `${summary.year}年は給与${summary.salaryMonths}か月分`).join('、')}
         </Text>
       )}
