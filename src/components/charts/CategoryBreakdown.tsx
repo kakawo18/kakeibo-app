@@ -1,8 +1,11 @@
 'use client';
 
 /**
- * カテゴリ別の額。面積図（広さ = 額）の下に、額と差を列で並べる
- * （ホームの支出・収入の内訳、投資の内訳、振り返りのカテゴリ別の支出で共用）
+ * カテゴリ別の額
+ *
+ * - CategoryBreakdown: 面積図（広さ = 額）の下に、額と差を列で並べる
+ *   （ホームの収入の内訳、投資の内訳、振り返りのカテゴリ別の支出で共用）
+ * - CategoryFigure: 面積図だけ（ホームの支出の内訳）
  */
 import { useState } from 'react';
 import { Button } from '@mantine/core';
@@ -36,16 +39,23 @@ interface AreaFigureProps {
   items: CategoryBreakdownItem[];
   colorOf: (name: string) => string;
   onSelect?: (name: string) => void;
+  /** 下に一覧が無い。区画そのものを読み上げとキーボードで押せるようにする */
+  standalone?: boolean;
 }
 
-/** 面積図。同じ内容の一覧が下にあるので、読み上げとキーボードの操作は一覧のほうに任せる */
-const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
+/** 面積図。同じ内容の一覧が下にあるときは、読み上げとキーボードの操作は一覧のほうに任せる */
+const AreaFigure = ({ items, colorOf, onSelect, standalone = false }: AreaFigureProps) => {
   const { ref, width } = useElementSize<HTMLDivElement>();
   const total = items.reduce((sum, item) => sum + item.amount, 0);
   const tiles = layoutTiles(items.map((item) => item.amount), width, FIGURE_HEIGHT);
 
   return (
-    <div ref={ref} className="area-figure" style={{ height: FIGURE_HEIGHT }} aria-hidden>
+    <div
+      ref={ref}
+      className="area-figure"
+      style={{ height: FIGURE_HEIGHT, marginBottom: standalone ? 0 : undefined }}
+      aria-hidden={!standalone || undefined}
+    >
       {tiles.map((tile, index) => {
         const { name, amount } = items[index];
         // 境目を画素にそろえる。右端と下端はすき間を空けない
@@ -63,7 +73,9 @@ const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
             key={name}
             className="area-tile"
             title={`${name} ${formatYen(amount)}（${share}）`}
-            onClick={onSelect && (() => onSelect(name))}
+            {...(standalone && onSelect
+              ? pressable(() => onSelect(name), `${name} ${formatYen(amount)}。取引を見る`)
+              : { onClick: onSelect && (() => onSelect(name)) })}
             style={{
               left,
               top,
@@ -107,34 +119,31 @@ const AmountCell = ({ item, color }: { item: CategoryBreakdownItem; color?: stri
   </>
 );
 
-/** 横棒の一覧の1行。名前、額の長さの棒、額と差 */
-const BarRow = ({ item, max, color }: { item: CategoryBreakdownItem; max: number; color: string }) => (
-  <>
-    <span className="bar-name">{item.name}</span>
-    {item.note ? (
-      <span className="figure-note">{item.note}</span>
-    ) : (
-      <span aria-hidden>
-        {item.amount > 0 && (
-          <span className="bar-fill" style={{ width: `max(4px, ${(item.amount / max) * 100}%)`, background: color }} />
-        )}
-      </span>
-    )}
-    <span className="bar-amount tabular-nums">
-      <span className="amount-value">{formatYen(item.amount)}</span>
-      {item.diff !== undefined && item.diff !== null && <span className="amount-diff">{formatDiff(item.diff)}</span>}
-    </span>
-  </>
-);
+interface CategoryFigureProps {
+  items: CategoryBreakdownItem[];
+  onSelect: (name: string) => void;
+}
+
+/** 面積図だけを出す。額は、押して開いた先で見せる */
+export const CategoryFigure = ({ items, onSelect }: CategoryFigureProps) => {
+  const { getColor } = useSettings();
+  const isDark = useIsDark();
+  return (
+    <AreaFigure
+      items={items.filter((item) => item.amount > 0).sort((a, b) => b.amount - a.amount)}
+      colorOf={(name) => getColor(name, isDark)}
+      onSelect={onSelect}
+      standalone
+    />
+  );
+};
 
 interface CategoryBreakdownProps {
   items: CategoryBreakdownItem[];
   onSelect?: (name: string) => void;
-  /** 一覧を、額の長さの横棒を添えた1列にする（ホーム） */
-  bars?: boolean;
 }
 
-export const CategoryBreakdown = ({ items, onSelect, bars = false }: CategoryBreakdownProps) => {
+export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) => {
   const { getColor } = useSettings();
   const isDark = useIsDark();
   const [expanded, setExpanded] = useState(false);
@@ -157,20 +166,16 @@ export const CategoryBreakdown = ({ items, onSelect, bars = false }: CategoryBre
   return (
     <>
       {hasFigure && <AreaFigure items={inFigure} colorOf={colorOf} onSelect={onSelect} />}
-      <div className={bars ? 'bar-list' : 'amount-grid'}>
+      <div className="amount-grid">
         {shown.map((item, index) => (
           <div
             key={`${item.note ?? ''}:${item.name}`}
-            className={`${bars ? 'bar-row' : 'amount-cell'}${onSelect ? ' ledger-row' : ''}`}
+            className={`amount-cell${onSelect ? ' ledger-row' : ''}`}
             data-burst={(index >= burstFrom && !item.note) || undefined}
             style={{ '--burst-order': index - INITIAL_COUNT } as React.CSSProperties}
             {...(onSelect ? pressable(() => onSelect(item.name), `${item.name} ${formatYen(item.amount)}。取引を見る`) : {})}
           >
-            {bars ? (
-              <BarRow item={item} max={inFigure[0]?.amount ?? 1} color={colorOf(item.name)} />
-            ) : (
-              <AmountCell item={item} color={hasFigure && !item.note && item.amount > 0 ? colorOf(item.name) : undefined} />
-            )}
+            <AmountCell item={item} color={hasFigure && !item.note && item.amount > 0 ? colorOf(item.name) : undefined} />
           </div>
         ))}
       </div>

@@ -160,9 +160,9 @@ z-index は ヘッダー / タブバー = 100、Mantine のモーダル = 200。
 - **ボタンは3段階**: 青の塗り（1画面に1つ）、淡い面（`variant="default"`）、文字だけ（`subtle`）。塗り方は `ThemeProvider.tsx` の `buttonVariants`。文は「変更を保存」のように、することを書く。
 - **選んでも動かさない**: 選択は枠か下線で示し、文字の太さや幅を変えない。
 - **グラフ**: 点は四角、棒と線の端は直角。折れ線は、選んだ点より右を薄くする（`DimAfter`）。値は `ChartReadout` に列をそろえて出す。
-- **カテゴリ別の内訳は面積図**（`CategoryBreakdown`）: 減らせそうな大きい支出が先に目に入るよう、広さを額に合わせる。色はカテゴリの色をそのまま塗り、文字の色は `inkOn`（`colorPalette.ts`）で決める。ホームは下の一覧に、額の長さの横棒を添える（`bars`。v7.3.1 から）。振り返りとモーダルは2〜3列の一覧のまま。文字は区画に合わせて小さくし（10px まで）、入らない区画には出さない。額と差は下の一覧に出し、区画には書かない。
+- **カテゴリ別の内訳は面積図**（`CategoryBreakdown`）: 減らせそうな大きい支出が先に目に入るよう、広さを額に合わせる。色はカテゴリの色をそのまま塗り、文字の色は `inkOn`（`colorPalette.ts`）で決める。ホームの支出の内訳は図だけ（`CategoryFigure`。v7.3.5 から）で、区画を押すと額と取引が出る。振り返りとモーダルは下に2〜3列の一覧を付ける。文字は区画に合わせて小さくし（10px まで）、入らない区画には出さない。額と差は下の一覧に出し、区画には書かない。
 - **削除はその場で確かめる**（`DeleteAction`）。モーダルの上に確認のモーダルを重ねない。
-- **よく使うクラス**: `.section-head` / `.section-title`（`Section` が使う）、`.figures` / `.figure`（名前の下に数字を置いた列。`Figures` が使う）、`.amount-grid` / `.amount-cell`（カテゴリごとの額）、`.bar-list` / `.bar-row`（横棒を添えた額の一覧）、`.transaction-row`（カテゴリ・メモ・額の3列）、`.setting-grid`（設定の2列の一覧）、`.ruled`（一覧の行の上の線）、`.area-figure` / `.area-tile`（面積図）、`.day-head`（日付の帯）、`.ledger-table`（横に長い表は `data-wide`）、`.ledger-row`（押せる行）。
+- **よく使うクラス**: `.section-head` / `.section-title`（`Section` が使う）、`.figures` / `.figure`（名前の下に数字を置いた列。`Figures` が使う）、`.amount-grid` / `.amount-cell`（カテゴリごとの額）、`.transaction-row`（カテゴリ・メモ・額の3列）、`.setting-grid`（設定の2列の一覧）、`.ruled`（一覧の行の上の線）、`.area-figure` / `.area-tile`（面積図）、`.day-head`（日付の帯）、`.ledger-table`（横に長い表は `data-wide`）、`.ledger-row`（押せる行）。
 - デザイントークンは `globals.css` の CSS 変数。ライト/ダーク両対応で、Mantine の側の色もここから取る。
 - `globals.css` は Mantine の CSS より**後に**読み込む（`src/app/layout.tsx`）。先に読むと、同じ強さの指定が Mantine に負ける。
 - `Select` / `MultiSelect` の候補の一覧は `keepMounted: false`（テーマで指定）。既定の「閉じていても残す」だと、画面の高さが変わったときに描き直しが終わらなくなり、画面が固まることがある（@mantine/core 8.1.1）。画面の側で `comboboxProps` を渡すとテーマの指定は丸ごと置き換わるので、`keepMounted: false` も一緒に書く。

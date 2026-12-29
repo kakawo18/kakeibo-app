@@ -1332,46 +1332,6 @@ body:has(.page-controls) .app-tabbar {
   color: var(--ink-2);
 }
 
-/* カテゴリごとの額を、額の長さの横棒で比べる一覧（ホームの支出の内訳） */
-.bar-row {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) minmax(72px, auto);
-  align-items: center;
-  column-gap: 12px;
-  min-height: 48px;
-  padding: 5px 0;
-  border-top: 1px solid var(--hairline);
-}
-
-.bar-row:first-child {
-  border-top-color: transparent;
-}
-
-.bar-row[role='button'] {
-  cursor: pointer;
-}
-
-.bar-name {
-  font-size: 14px;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-/* 淡い色の棒も白い面から見分けられるよう、細い縁を付ける */
-.bar-fill {
-  display: block;
-  height: 14px;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--hairline-strong);
-}
-
-.bar-amount {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  line-height: 1.3;
-}
-
 /* カテゴリ・支払方法の色の印。大きさはどの画面でも同じにする */
 .amount-swatch {
   width: 10px;
@@ -1396,8 +1356,7 @@ body:has(.page-controls) .app-tabbar {
 }
 
 /* 広げた分は、ボタンのあった下のほうから順に出る */
-.amount-cell[data-burst],
-.bar-row[data-burst] {
+.amount-cell[data-burst] {
   animation: burst-in 420ms var(--spring) calc(var(--burst-order) * 30ms) backwards;
 }
 
@@ -1475,6 +1434,11 @@ body:has(.page-controls) .app-tabbar {
 .area-tile {
   position: absolute;
   overflow: hidden;
+}
+
+/* 図の端で切れないよう、選んだ枠は内側に引く */
+.area-tile[role='button']:focus-visible {
+  outline-offset: -3px;
 }
 
 .area-tile-name {
@@ -1989,8 +1953,7 @@ mark.search-hit {
     transition: none;
   }
 
-  .amount-cell[data-burst],
-  .bar-row[data-burst] {
+  .amount-cell[data-burst] {
     animation: none;
   }
 }
