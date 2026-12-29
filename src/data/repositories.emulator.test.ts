@@ -32,6 +32,7 @@ import { RecurringTransaction, Transaction, TransactionInput, UserSettings } fro
 import {
   createTransaction,
   deleteTransaction,
+  newTransactionId,
   subscribeTransactions,
   updateTransaction,
 } from '@/data/transactionRepository';
@@ -133,6 +134,16 @@ describe('transactionRepository', () => {
     await createTransaction(db, UID, input({ amount: 200 }), { id: 'recurring-r1-2026-03' });
     const list = await transactionsOf(db, UID, (l) => l.length === 1 && l[0].amount === 200);
     expect(list).toHaveLength(1);
+  });
+
+  it('先に決めた ID で作成し、その ID で取り消せる', async () => {
+    const id = newTransactionId(db);
+    expect(id).not.toBe(newTransactionId(db));
+    await createTransaction(db, UID, input(), { id });
+    expect((await getDoc(doc(db, 'transactions', id))).exists()).toBe(true);
+    await deleteTransaction(db, id);
+    const left = await getDocs(query(collection(db, 'transactions'), where('userId', '==', UID)));
+    expect(left.size).toBe(0);
   });
 
   it('更新: undefined は変更しない / 空文字は項目を消す', async () => {

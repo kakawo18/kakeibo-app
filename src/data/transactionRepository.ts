@@ -95,6 +95,9 @@ export const subscribeTransactions = (
   );
 };
 
+/** 書く前に ID を決める（記録した直後に取り消せるように） */
+export const newTransactionId = (db: Firestore): string => doc(collection(db, 'transactions')).id;
+
 /**
  * 取引を1件作る
  *

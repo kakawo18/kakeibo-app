@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect, signUp, test } from './fixtures';
 
-/** スマホの幅での --page-gutter */
+/** 下から出るシートの --page-gutter（スマホの幅） */
 const GUTTER = 24;
 
 const edges = async (locator: Locator, width: number) => {
@@ -13,7 +13,7 @@ test('画面・パネル・シート・入力フォームの左右の端が同�
   test.skip(!isMobile, 'スマホの余白の確認');
   await signUp(page, account);
   const width = page.viewportSize()!.width;
-  const line = { left: GUTTER, right: GUTTER };
+  const face = { left: 16, right: 16 };
   // 白い面の内側（面の外 16px + 面の中 16px）
   const inside = { left: 32, right: 32 };
 
@@ -23,8 +23,9 @@ test('画面・パネル・シート・入力フォームの左右の端が同�
   // 入力フォームは、スクロールする中身と、下に固定したテンキーが同じ幅になる
   await page.getByRole('button', { name: '追加', exact: true }).click();
   await expect(page.locator('.category-grid')).toBeVisible();
-  await expect.poll(() => edges(page.locator('.category-grid'), width)).toEqual(line);
-  expect(await edges(page.locator('.keypad'), width)).toEqual(line);
+  await expect.poll(() => edges(page.locator('.category-grid'), width)).toEqual(face);
+  expect(await edges(page.locator('.keypad'), width)).toEqual(face);
+  expect(await edges(page.locator('.entry-face'), width)).toEqual(face);
 
   // 支出を1件記録し、収入と支出の面と、下から出るシートを確かめる
   await page.locator('.category-chip').first().click();

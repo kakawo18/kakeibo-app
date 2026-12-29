@@ -355,7 +355,8 @@ html .mantine-Modal-header {
 
 /* 灰色の地に、節ごとに白い面を敷く画面。中身の入れ物に .grouped を付ける。
    地の色は時計の下の帯（.status-strip）にも要るので、body で差し替える */
-body:has(.grouped) {
+body:has(.grouped),
+.entry-form {
   --app-page: #f2f2f7;
   --app-surface-2: #f2f2f7;
   --key: #ececf1;
@@ -364,7 +365,8 @@ body:has(.grouped) {
   --section-gap: 32px;
 }
 
-[data-mantine-color-scheme="dark"] body:has(.grouped) {
+[data-mantine-color-scheme="dark"] body:has(.grouped),
+[data-mantine-color-scheme="dark"] .entry-form {
   --app-page: #0e0e11;
   --app-surface: #1c1c1f;
   --app-surface-2: #26262b;
@@ -766,10 +768,26 @@ body:has(.page-controls) .app-tabbar {
 }
 
 /* 選んでも太さや大きさは変えない（隣が動くため）。枠の線だけで示す */
-.filter-chip[aria-pressed='true'],
-.category-chip[aria-checked='true'] {
+.filter-chip[aria-pressed='true'] {
   background: var(--app-surface);
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.category-chip[aria-checked='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+}
+
+.category-swatch {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+/* 青い面の上でも、青や紫の印が見えるようにする */
+.category-chip[aria-checked='true'] > .category-swatch {
+  box-shadow: 0 0 0 1.5px var(--accent-on);
 }
 
 .filter-chip:focus-visible,
@@ -785,7 +803,8 @@ body:has(.page-controls) .app-tabbar {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  background: var(--app-surface);
+  background: var(--app-page);
+  color: var(--ink-1);
   padding: max(12px, env(safe-area-inset-top)) var(--page-gutter) max(16px, env(safe-area-inset-bottom));
 }
 
@@ -869,7 +888,7 @@ body:has(.page-controls) .app-tabbar {
   padding: 4px 5px;
   border: none;
   border-radius: var(--radius-control);
-  background: var(--key);
+  background: var(--app-surface);
   color: var(--ink-1);
   font-family: inherit;
   font-size: 13px;
@@ -880,6 +899,45 @@ body:has(.page-controls) .app-tabbar {
 .category-chip > span:last-child {
   overflow-wrap: anywhere;
   text-align: left;
+}
+
+/* 項目の行をまとめる白い面 */
+.entry-face {
+  margin-top: 12px;
+  padding-inline: 16px;
+  border-radius: var(--radius-card);
+  background: var(--app-surface);
+}
+
+.entry-face > .entry-row:last-child {
+  border-bottom-color: transparent;
+}
+
+.entry-type {
+  --key: var(--key-hover);
+}
+
+.entry-footer {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+/* まだ保存できないボタン。次にすることを読めるよう、文字は薄くしない */
+.entry-footer > button[type='submit']:disabled {
+  background: var(--key-hover);
+  color: var(--ink-2);
+}
+
+/* 途中で閉じた内容を戻したときの1行 */
+.entry-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 16px;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 .entry-row {
@@ -975,7 +1033,7 @@ body:has(.page-controls) .app-tabbar {
 }
 
 .entry-date[aria-pressed='true'] {
-  color: var(--ink-1);
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -1000,7 +1058,7 @@ body:has(.page-controls) .app-tabbar {
 }
 
 .keypad > button:active {
-  background: var(--key);
+  background: var(--app-surface);
 }
 
 .keypad > button[data-plain] {

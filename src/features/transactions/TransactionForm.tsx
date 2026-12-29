@@ -10,7 +10,7 @@
  * 項目の並びと見た目はどちらも同じ（見た目は globals.css の「取引の入力フォーム」）。
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { SegmentedControl, Text } from '@mantine/core';
+import { Button, SegmentedControl, Text } from '@mantine/core';
 import {
   AmountField,
   CategoryGrid,
@@ -24,6 +24,7 @@ import {
 import { parseAmountText } from '@/components/entry/amountInput';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { notifications } from '@mantine/notifications';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { DeleteAction } from '@/components/ui/DeleteAction';
@@ -38,6 +39,7 @@ import { validateAmount, validateDescription } from '@/utils/validation';
 import { notifySaved } from '@/contexts/writeResult';
 import { formatYen } from '@/utils/money';
 import { EntryDateRow } from './EntryDateRow';
+import { clearEntryDraft, loadEntryDraft, saveEntryDraft } from './entryDraft';
 
 interface TransactionFormProps {
   opened: boolean;
@@ -56,34 +58,53 @@ const EntryForm = ({
   editing,
   initialDate,
   isMobile,
+  onReset,
 }: {
   onClose: () => void;
   editing: Transaction | null;
   initialDate: Date | null;
   isMobile: boolean;
+  /** 何も入っていない状態から作り直す */
+  onReset: () => void;
 }) => {
-  const { addTransaction, updateTransaction, deleteTransaction, transactions } = useTransactions();
+  const uid = useAuth().user?.uid ?? '';
+  const { addTransaction, updateTransaction, deleteTransaction, createTransactionId, transactions } = useTransactions();
   const { settings, expenseCategories, incomeCategories, paymentMethods, rules } = useSettings();
 
   // 改名前の名前で記録された取引は今の名前で開く（#97）
   const editingCategory = editing ? rules.categoryName(editing) : undefined;
   const editingSubcategory = (editing && rules.subcategoryName(editing)) || undefined;
 
-  const [type, setType] = useState<TransactionKind>(editing?.type ?? 'expense');
-  const [amount, setAmount] = useState(editing ? parseAmountText(String(editing.amount)) : '');
-  const [category, setCategory] = useState(editingCategory ?? '');
-  const [subcategory, setSubcategory] = useState(editingSubcategory ?? '');
-  const [paymentMethod, setPaymentMethod] = useState(editing?.paymentMethod ?? '');
+  // 途中で閉じた内容があれば、続きから始める
+  const [draft] = useState(() => {
+    const kept = editing ? null : loadEntryDraft(uid);
+    if (!kept) return null;
+    // 閉じているあいだに設定から消したカテゴリと支払方法は、選び直してもらう
+    const names = activeCategories(kept.type === 'expense' ? expenseCategories : incomeCategories).map((c) => c.name);
+    const paymentKept = paymentMethods.some((method) => method.name === kept.paymentMethod);
+    return {
+      ...kept,
+      ...(names.includes(kept.category) ? null : { category: '', subcategory: '' }),
+      ...(paymentKept ? null : { paymentMethod: '', paymentTouched: false }),
+    };
+  });
+
+  const [type, setType] = useState<TransactionKind>(editing?.type ?? draft?.type ?? 'expense');
+  const [amount, setAmount] = useState(editing ? parseAmountText(String(editing.amount)) : draft?.amount ?? '');
+  const [category, setCategory] = useState(editingCategory ?? draft?.category ?? '');
+  const [subcategory, setSubcategory] = useState(editingSubcategory ?? draft?.subcategory ?? '');
+  const [paymentMethod, setPaymentMethod] = useState(editing?.paymentMethod ?? draft?.paymentMethod ?? '');
   // 自分で選んだ（または編集中の）支払方法は、カテゴリを変えても上書きしない
-  const [paymentTouched, setPaymentTouched] = useState(Boolean(editing));
-  const [date, setDate] = useState(() => editing?.date ?? initialDate ?? new Date());
+  const [paymentTouched, setPaymentTouched] = useState(Boolean(editing) || Boolean(draft?.paymentTouched));
+  const [date, setDate] = useState(() => editing?.date ?? initialDate ?? draft?.date ?? new Date());
   // メモは React に値を持たせない。1文字ごとにフォーム全体を描き直すと、
   // 描画の遅い端末（PWA）で入力に追いつかず文字が重複することがあったため
   const memoRef = useRef<HTMLTextAreaElement>(null);
-  const [memoLong, setMemoLong] = useState((editing?.description?.length ?? 0) > LONG_MEMO_LENGTH);
+  const initialMemo = editing?.description ?? draft?.description ?? '';
+  const [memoLong, setMemoLong] = useState(initialMemo.length > LONG_MEMO_LENGTH);
   const [memoFocused, setMemoFocused] = useState(false);
 
-  const [errors, setErrors] = useState<{ amount?: string; category?: string; memo?: string }>({});
+  const [errors, setErrors] = useState<{ amount?: string; memo?: string }>({});
   const [saving, setSaving] = useState(false);
   const memoId = useId();
 
@@ -95,6 +116,29 @@ const EntryForm = ({
     memo.style.height = `${memo.scrollHeight}px`;
   };
   useEffect(fitMemo, []);
+
+  // 閉じ方（ボタン・Esc・外側を押す）によらず残るよう、変わるたびに覚えておく
+  const keepDraft = (description = memoRef.current?.value ?? '') => {
+    // 保存中に触っても、記録し終わった内容を残さない
+    if (editing || saving) return;
+    saveEntryDraft(uid, {
+      type,
+      amount,
+      category,
+      subcategory,
+      paymentMethod,
+      paymentTouched,
+      date,
+      description,
+    });
+  };
+  const latestKeepDraft = useRef(keepDraft);
+  useEffect(() => {
+    latestKeepDraft.current = keepDraft;
+  });
+  useEffect(() => {
+    latestKeepDraft.current();
+  }, [type, amount, category, subcategory, paymentMethod, paymentTouched, date]);
 
   // アーカイブしたカテゴリは選択肢に出さない（#97）
   const categories = useMemo(
@@ -166,7 +210,6 @@ const EntryForm = ({
   const changeCategory = (next: string) => {
     setCategory(next);
     if (next !== category) setSubcategory('');
-    setErrors((current) => ({ ...current, category: undefined }));
     if (type === 'expense' && !paymentTouched) {
       setPaymentMethod(
         suggestPaymentMethod(transactions, next, paymentMethods.map((method) => method.name), rules)
@@ -174,21 +217,39 @@ const EntryForm = ({
     }
   };
 
+  /** 記録した直後の「取り消す」 */
+  const undoAdding = async (id: string) => {
+    try {
+      notifySaved(await deleteTransaction(id), '取引を取り消しました');
+    } catch (error) {
+      console.error('Error undoing transaction:', error);
+      notifications.show({
+        title: 'エラー',
+        message: '取り消せませんでした。履歴から削除してください。',
+        color: 'red',
+      });
+    }
+  };
+
+  // 保存できるようになるまで、保存のボタンに次にすることを出す
+  const nextStep = !amount ? '金額を入れる' : !category ? 'カテゴリを選ぶ' : null;
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || nextStep) return;
 
     const description = memoRef.current?.value.trim() ?? '';
     // 取引・定期取引・CSV で共通の基準（#117）。メモの上限は firestore.rules と同じ（#163）
     const nextErrors = {
       amount: validateAmount(amount) ?? undefined,
-      category: category ? undefined : 'カテゴリを選択してください',
       memo: validateDescription(description) ?? undefined,
     };
     setErrors(nextErrors);
-    if (nextErrors.amount || nextErrors.category || nextErrors.memo) return;
+    if (nextErrors.amount || nextErrors.memo) return;
 
     setSaving(true);
+    // 保存を待つあいだに閉じて開き直しても、同じ内容を2回記録しないように、先に忘れる
+    if (!editing) clearEntryDraft();
     try {
       // 編集ではメモを直しただけで集計が変わらないよう、既存の会計上の意味を保つ（#99）
       const flags = editing
@@ -208,9 +269,16 @@ const EntryForm = ({
       };
 
       // オフラインでは端末に保存した時点で返ってくる（通信が戻ると送信される。#126）
-      const result = editing ? await updateTransaction(editing.id, data) : await addTransaction(data);
-      onClose();
-      notifySaved(result, editing ? '取引を更新しました' : '取引を追加しました');
+      if (editing) {
+        const result = await updateTransaction(editing.id, data);
+        onClose();
+        notifySaved(result, '取引を更新しました');
+      } else {
+        const id = createTransactionId();
+        const result = await addTransaction(data, { id });
+        onClose();
+        notifySaved(result, '取引を追加しました', () => undoAdding(id));
+      }
     } catch (error) {
       console.error('Error saving transaction:', error);
       notifications.show({
@@ -218,6 +286,7 @@ const EntryForm = ({
         message: '取引の保存に失敗しました。もう一度お試しください。',
         color: 'red',
       });
+      keepDraft(description);
       setSaving(false);
     }
   };
@@ -249,6 +318,8 @@ const EntryForm = ({
       w={isMobile ? '100%' : 176}
       mx="auto"
       fullWidth
+      radius="xl"
+      className="entry-type"
       styles={{ label: { height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
     />
   );
@@ -266,15 +337,31 @@ const EntryForm = ({
       <AmountField value={amount} onChange={changeAmount} isMobile={isMobile} error={errors.amount} hint={hint} />
 
       <div className="entry-form-scroll">
+        {draft && (
+          <div className="entry-draft">
+            <span>前に閉じた内容の続き</span>
+            <Button
+              variant="subtle"
+              h={44}
+              px={8}
+              onClick={() => {
+                clearEntryDraft();
+                onReset();
+              }}
+            >
+              消して新しく入れる
+            </Button>
+          </div>
+        )}
         {/* スマホでは左右スワイプでも支出／収入を切り替えられる（並び順と同じ向き） */}
         <SwipeArea
           enabled={isMobile}
           onPrevious={() => changeType('expense')}
           onNext={() => changeType('income')}
         >
-          <CategoryGrid names={categoryNames} value={category} onChange={changeCategory} error={errors.category} />
+          <CategoryGrid names={categoryNames} value={category} onChange={changeCategory} />
 
-          <div style={{ borderTop: '1px solid var(--hairline)', marginTop: 12 }}>
+          <div className="entry-face">
             {subcategoryNames.length > 0 && (
               <RowSelect label="サブカテゴリ" value={subcategory} options={subcategoryNames} onChange={setSubcategory} />
             )}
@@ -296,30 +383,31 @@ const EntryForm = ({
                 id={memoId}
                 ref={memoRef}
                 rows={1}
-                defaultValue={editing?.description ?? ''}
+                defaultValue={initialMemo}
                 data-long={memoLong || undefined}
                 placeholder="店の名前など"
                 onInput={(event) => {
                   setMemoLong(event.currentTarget.value.length > LONG_MEMO_LENGTH);
                   fitMemo();
+                  keepDraft();
                 }}
                 onFocus={() => setMemoFocused(true)}
                 onBlur={() => setMemoFocused(false)}
               />
             </div>
             {errors.memo && (
-              <Text fz={13} mt={4} role="alert" style={{ color: 'var(--expense)' }}>
+              <Text fz={13} py={8} role="alert" style={{ color: 'var(--expense)' }}>
                 {errors.memo}
               </Text>
             )}
-            {editing && (
-              <DeleteAction
-                label="この取引を削除"
-                question="削除すると元に戻せません。"
-                onConfirm={() => handleDelete(editing.id)}
-              />
-            )}
           </div>
+          {editing && (
+            <DeleteAction
+              label="この取引を削除"
+              question="削除すると元に戻せません。"
+              onConfirm={() => handleDelete(editing.id)}
+            />
+          )}
         </SwipeArea>
       </div>
 
@@ -333,7 +421,8 @@ const EntryForm = ({
       )}
 
       <EntryFooter
-        label={editing ? '変更を保存' : category ? `${category}に記録する` : '記録する'}
+        label={nextStep ?? (editing ? '変更を保存' : `${category}に記録する`)}
+        disabled={nextStep !== null}
         saving={saving}
         isMobile={isMobile}
         onClose={onClose}
@@ -349,6 +438,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   initialDate = null,
 }) => {
   const isMobile = useIsMobile();
+  const [resetCount, setResetCount] = useState(0);
 
   return (
     <EntryModal
@@ -358,12 +448,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       label={editingTransaction ? '取引を編集' : '取引を追加'}
     >
       <EntryForm
-        // 開いている取引が変わったら作り直す
-        key={editingTransaction?.id ?? 'new'}
+        // 開いている取引が変わったとき、途中の内容を消したときに作り直す
+        key={editingTransaction?.id ?? `new-${resetCount}`}
         onClose={onClose}
         editing={editingTransaction ?? null}
         initialDate={initialDate}
         isMobile={isMobile}
+        onReset={() => setResetCount((count) => count + 1)}
       />
     </EntryModal>
   );

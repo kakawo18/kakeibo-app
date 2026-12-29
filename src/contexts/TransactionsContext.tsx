@@ -33,6 +33,7 @@ import { Transaction, TransactionInput } from '@/types';
 import {
   createTransaction,
   deleteTransaction as deleteTransactionDoc,
+  newTransactionId,
   subscribeTransactions,
   updateTransaction as updateTransactionDoc,
 } from '@/data/transactionRepository';
@@ -86,12 +87,16 @@ interface TransactionsContextType {
   ) => Promise<number>;
   updateTransaction: (id: string, updates: Partial<Transaction>) => Promise<WriteResult>;
   deleteTransaction: (id: string) => Promise<WriteResult>;
+  /** 追加する取引の ID を先に決める。addTransaction の options.id に渡すと、あとでその取引を取り消せる */
+  createTransactionId: () => string;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | null>(null);
 
 /** 読み込み前・未ログインのときに返す空配列（毎回新しい配列を作らない） */
 const NO_TRANSACTIONS: Transaction[] = [];
+
+const createTransactionId = () => newTransactionId(db);
 
 type Received = { uid: string; transactions: Transaction[] };
 
@@ -282,6 +287,7 @@ export const TransactionsProvider = ({ children }: { children: ReactNode }) => {
       addTransactions,
       updateTransaction,
       deleteTransaction,
+      createTransactionId,
     }),
     [transactions, loading, provisional, recentFrom, historyStatus, historyComplete, ensureHistory, error, retry, addTransaction, addTransactions, updateTransaction, deleteTransaction]
   );
