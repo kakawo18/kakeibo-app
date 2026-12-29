@@ -92,12 +92,49 @@ const AreaFigure = ({ items, colorOf, onSelect }: AreaFigureProps) => {
   );
 };
 
+/** 2〜3列に並べる一覧の1件。名前の下に額と差を置く */
+const AmountCell = ({ item, color }: { item: CategoryBreakdownItem; color?: string }) => (
+  <>
+    <div className="amount-name">
+      {color && <span className="amount-swatch" style={{ background: color }} aria-hidden />}
+      <span className="amount-label">{item.name}</span>
+      {item.note && <span className="figure-note">{item.note}</span>}
+    </div>
+    <div className="amount-figures tabular-nums">
+      <span className="amount-value">{formatYen(item.amount)}</span>
+      {item.diff !== undefined && item.diff !== null && <span className="amount-diff">{formatDiff(item.diff)}</span>}
+    </div>
+  </>
+);
+
+/** 横棒の一覧の1行。名前、額の長さの棒、額と差 */
+const BarRow = ({ item, max, color }: { item: CategoryBreakdownItem; max: number; color: string }) => (
+  <>
+    <span className="bar-name">{item.name}</span>
+    {item.note ? (
+      <span className="figure-note">{item.note}</span>
+    ) : (
+      <span aria-hidden>
+        {item.amount > 0 && (
+          <span className="bar-fill" style={{ width: `max(4px, ${(item.amount / max) * 100}%)`, background: color }} />
+        )}
+      </span>
+    )}
+    <span className="bar-amount tabular-nums">
+      <span className="amount-value">{formatYen(item.amount)}</span>
+      {item.diff !== undefined && item.diff !== null && <span className="amount-diff">{formatDiff(item.diff)}</span>}
+    </span>
+  </>
+);
+
 interface CategoryBreakdownProps {
   items: CategoryBreakdownItem[];
   onSelect?: (name: string) => void;
+  /** 一覧を、額の長さの横棒を添えた1列にする（ホーム） */
+  bars?: boolean;
 }
 
-export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) => {
+export const CategoryBreakdown = ({ items, onSelect, bars = false }: CategoryBreakdownProps) => {
   const { getColor } = useSettings();
   const isDark = useIsDark();
   const [expanded, setExpanded] = useState(false);
@@ -120,28 +157,20 @@ export const CategoryBreakdown = ({ items, onSelect }: CategoryBreakdownProps) =
   return (
     <>
       {hasFigure && <AreaFigure items={inFigure} colorOf={colorOf} onSelect={onSelect} />}
-      <div className="amount-grid">
+      <div className={bars ? 'bar-list' : 'amount-grid'}>
         {shown.map((item, index) => (
           <div
             key={`${item.note ?? ''}:${item.name}`}
-            className={onSelect ? 'amount-cell ledger-row' : 'amount-cell'}
+            className={`${bars ? 'bar-row' : 'amount-cell'}${onSelect ? ' ledger-row' : ''}`}
             data-burst={(index >= burstFrom && !item.note) || undefined}
             style={{ '--burst-order': index - INITIAL_COUNT } as React.CSSProperties}
             {...(onSelect ? pressable(() => onSelect(item.name), `${item.name} ${formatYen(item.amount)}。取引を見る`) : {})}
           >
-            <div className="amount-name">
-              {hasFigure && !item.note && item.amount > 0 && (
-                <span className="amount-swatch" style={{ background: colorOf(item.name) }} aria-hidden />
-              )}
-              <span className="amount-label">{item.name}</span>
-              {item.note && <span className="figure-note">{item.note}</span>}
-            </div>
-            <div className="amount-figures tabular-nums">
-              <span className="amount-value">{formatYen(item.amount)}</span>
-              {item.diff !== undefined && item.diff !== null && (
-                <span className="amount-diff">{formatDiff(item.diff)}</span>
-              )}
-            </div>
+            {bars ? (
+              <BarRow item={item} max={inFigure[0]?.amount ?? 1} color={colorOf(item.name)} />
+            ) : (
+              <AmountCell item={item} color={hasFigure && !item.note && item.amount > 0 ? colorOf(item.name) : undefined} />
+            )}
           </div>
         ))}
       </div>

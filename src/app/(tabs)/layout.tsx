@@ -10,6 +10,7 @@
  * `/`・`/history`・`/review`・`/settings` のまま変わらない。
  */
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Box, Button, Container, Text } from '@mantine/core';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -25,6 +26,9 @@ import { PageLoading } from '@/components/ui/PageLoading';
 import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
 
 const TransactionForm = lazyModal(() => import('@/features/transactions').then((m) => m.TransactionForm));
+
+/** 灰色の地（.grouped）の画面。読み込み中も同じ地の色にして、開いたときに色が変わらないようにする */
+const GROUPED_PATHS = ['/', '/settings'];
 
 /** Firebase のエラーコード（permission-denied など）。取引の中身は含まないので表示してよい */
 const errorCode = (error: Error): string | null =>
@@ -65,6 +69,7 @@ const LoadErrorState = ({
 };
 
 export default function TabsLayout({ children }: { children: React.ReactNode }) {
+  const grouped = GROUPED_PATHS.includes(usePathname() ?? '/');
   const { user, loading: authLoading, logout } = useAuth();
   // 設定のロード前は rules が空になり、投資や給与収入の判定が全て false になる。
   // 集計が静かにずれるので、取引と設定の両方が揃うまで中身を描画しない。
@@ -78,7 +83,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   const [addFormOpened, setAddFormOpened] = useState(false);
 
   if (authLoading) {
-    return <PageLoading message="読み込み中..." />;
+    return <PageLoading message="読み込み中..." grouped={grouped} />;
   }
 
   // 未ログインではタブもヘッダーも出さない
@@ -110,6 +115,7 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
   if (settingsLoading || transactionsLoading) {
     return (
       <PageLoading
+        grouped={grouped}
         // 端末にキャッシュが無い初回（ログイン直後）は、全取引を端末に保存するので時間がかかる（#125）
         slowHint="ログイン後の初回は、オフラインでも使えるようにデータを端末に保存するため時間がかかります。次回からは速く開きます。"
       />

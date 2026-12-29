@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 収入・支出・収支と、前月との差。予算の帯に重ねるパネルの中身
+ * 収入・支出・収支と、前月との差。予算の残りのすぐ下に置く
  *
  * 収入は押すと内訳を開く（支出の内訳は下にいつも出ている）。
  */
@@ -28,7 +28,7 @@ export const MonthTotals = ({ overview, month, onOpenIncome }: MonthTotalsProps)
     outside.length === 0 ? undefined : outside.length === 1 ? `${outside[0].name}込み` : '予算外込み';
 
   return (
-    <section aria-label="収入と支出">
+    <section aria-label="収入と支出" className="section-body">
       <Figures>
         <Figure
           label="収入"

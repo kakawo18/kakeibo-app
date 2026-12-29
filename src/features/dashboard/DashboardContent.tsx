@@ -3,7 +3,7 @@
 /**
  * ホームタブの中身 — 選択中の月を見る画面
  *
- * 上から、今月あと使えるお金（予算の残りとペースを載せた帯）と、それに重ねた収入・支出・収支 →
+ * 上から、見ている月 → 今月あと使えるお金（予算の残りとペース） → 収入・支出・収支 →
  * まだ記録していない定期取引 → 支出の内訳 → 貯蓄率などの入り口、の順に並べる。
  * 「今日いくら使ってよいか」がいちばん上で分かるようにするため。
  *
@@ -13,7 +13,7 @@
  */
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Container, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Box, Container, SimpleGrid, Stack, Text } from '@mantine/core';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTransactions } from '@/contexts/TransactionsContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -22,11 +22,9 @@ import {
   RecurringTransactionConfirm,
   useRecurringSummary,
 } from '@/features/recurring';
-import { PageControls } from '@/components/nav/PageControls';
-import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { DetailModal } from '@/components/ui/DetailModal';
 import { lazyModal } from '@/components/ui/lazyModal';
-import { MonthNav } from '@/components/ui/MonthNav';
+import { MonthHeading } from '@/components/ui/MonthNav';
 import { SwipeArea } from '@/components/ui/SwipeArea';
 import { formatMonthLocal, getCurrentMonth } from '@/utils/dateUtils';
 import { formatYen } from '@/utils/money';
@@ -177,7 +175,7 @@ export function DashboardContent() {
     // 使い始め。0円の行を並べても読むものが無いので、次にすることだけを案内する
     if (transactions.length === 0 && history.complete) {
       return (
-        <Stack gap={32}>
+        <Stack gap="md">
           <BudgetPace month={selectedMonth} pace={pace} budget={budget} />
           {notice}
           <Text fz={15}>使ったお金を1件記録すると、ここに収支と内訳が出ます。</Text>
@@ -185,24 +183,22 @@ export function DashboardContent() {
       );
     }
     return (
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 40, md: 72 }} verticalSpacing="var(--section-gap)">
-        <Stack gap="var(--section-gap)">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={{ base: 0, sm: 24 }} verticalSpacing="var(--section-gap)">
+        <Stack gap={12}>
           <BudgetPace
             month={selectedMonth}
             pace={pace}
             budget={budget}
             expense={overview.totals.expense}
-            panel={
-              <MonthTotals
-                month={selectedMonth}
-                overview={overview}
-                onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
-              />
-            }
+          />
+          <MonthTotals
+            month={selectedMonth}
+            overview={overview}
+            onOpenIncome={incomeChartData.length > 0 ? () => setIncomeOpened(true) : undefined}
           />
           {notice}
         </Stack>
-        <Stack gap="var(--section-gap)">
+        <Stack gap={12}>
           <ExpenseBreakdown
             // 月を変えたら「残りも表示」を畳み直す
             key={selectedMonth}
@@ -216,7 +212,11 @@ export function DashboardContent() {
   };
 
   return (
-    <Container size="lg">
+    <Container size="lg" className="grouped">
+      {/* デスクトップの月の切り替えは AppHeader にある */}
+      <Box hiddenFrom="sm" mb={6}>
+        <MonthHeading />
+      </Box>
       {/* 画面のどこを左右にスワイプしても月が変わる（カレンダーと同じ操作感） */}
       <SwipeArea enabled={isMobile} onPrevious={goPreviousMonth} onNext={goNextMonth}>
         <Stack gap="md">
@@ -224,11 +224,6 @@ export function DashboardContent() {
           <HistoryPartialNotice partial={history.partial} />
         </Stack>
       </SwipeArea>
-
-      <PageControls>
-        <MonthNav />
-        <BackToCurrentMonth />
-      </PageControls>
 
       {/* ============================================================
           各種モーダル

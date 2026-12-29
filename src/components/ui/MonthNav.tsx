@@ -3,13 +3,15 @@
 /**
  * 月ナビゲーション（‹ 2026年8月 ›）
  *
- * ホームと履歴で共用し、デスクトップは共通ヘッダー（AppHeader）、モバイルは画面の下（PageControls）に置く。表示月は URL クエリに持つので、このコンポーネントは
- * useSelectedMonth を直接使い、親から値を受け取らない。
+ * デスクトップは共通ヘッダー（AppHeader）、モバイルの履歴は画面の下（PageControls）に置く。
+ * モバイルのホームでは、大きな見出しにした MonthHeading を画面の上に置く。
+ * 表示月は URL クエリに持つので、useSelectedMonth を直接使い、親から値を受け取らない。
  *
  * スワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
  * 両方に持たせると、この上でスワイプしたときに月が2つ進む。
  */
 import { ActionIcon, Group, Select } from '@mantine/core';
+import { BackToCurrentMonth } from '@/components/ui/BackToCurrentMonth';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { IconChevronLeft, IconChevronRight } from '@/components/icons';
 import { useMemo } from 'react';
@@ -22,9 +24,9 @@ import { useTransactions } from '@/contexts/TransactionsContext';
 const DEFAULT_YEARS_BACK = 2;
 const DEFAULT_YEARS_FORWARD = 1;
 
-export const MonthNav = () => {
+const MonthSelect = ({ heading = false }: { heading?: boolean }) => {
   const isMobile = useIsMobile();
-  const { selectedMonth, setMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const { selectedMonth, setMonth } = useSelectedMonth();
   const { transactions, ensureHistory } = useTransactions();
 
   // 選択肢は「今月の前後」に加えて、記録のある最古〜最新の月と表示中の月を必ず含める。
@@ -41,7 +43,7 @@ export const MonthNav = () => {
     return monthOptionsBetween(from, to);
   }, [transactions, selectedMonth]);
 
-  const monthSelector = (
+  return (
     <Select
       data={monthOptions}
       value={selectedMonth}
@@ -51,20 +53,21 @@ export const MonthNav = () => {
       onDropdownOpen={ensureHistory}
       searchable={!isMobile}
       // 320px 幅でも、履歴の検索などのボタンが同じ行に収まる幅にする
-      w={isMobile ? 'clamp(88px, 28vw, 112px)' : 130}
+      w={heading ? '5.4em' : isMobile ? 'clamp(88px, 28vw, 112px)' : 130}
+      className={heading ? 'month-heading-select' : undefined}
       rightSection={null}
       rightSectionWidth={0}
       withCheckIcon={false}
       // 欄の幅のままだと「2026年10月」が折り返すので、一覧は少し広くする
-      comboboxProps={{ width: 132, position: isMobile ? 'top' : 'bottom', keepMounted: false }}
+      comboboxProps={{ width: 132, position: isMobile && !heading ? 'top' : 'bottom', keepMounted: false }}
       size="sm"
       variant="unstyled"
       aria-label="表示する年月"
       styles={{
         input: {
-          fontSize: 18,
+          fontSize: heading ? 'inherit' : 18,
           fontWeight: 600,
-          textAlign: 'center',
+          textAlign: heading ? 'left' : 'center',
           padding: 0,
           letterSpacing: '-0.02em',
           cursor: 'pointer',
@@ -74,30 +77,39 @@ export const MonthNav = () => {
       }}
     />
   );
+};
 
+/** 前の月・次の月へ送る矢印。指で押すので 44px を確保する（#111） */
+const MonthStep = ({ direction, size = 20 }: { direction: 'previous' | 'next'; size?: number }) => {
+  const { goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const previous = direction === 'previous';
+  const Icon = previous ? IconChevronLeft : IconChevronRight;
   return (
-    <Group className="month-nav" gap={0} wrap="nowrap" justify="center">
-      <ActionIcon
-        variant="subtle"
-        // 指で押すので 44px を確保する（#111）
-        size={44}
-        onClick={goPreviousMonth}
-        aria-label="前の月へ"
-      >
-        <IconChevronLeft size={20} />
-      </ActionIcon>
-
-      {monthSelector}
-
-      <ActionIcon
-        variant="subtle"
-        // 指で押すので 44px を確保する（#111）
-        size={44}
-        onClick={goNextMonth}
-        aria-label="次の月へ"
-      >
-        <IconChevronRight size={20} />
-      </ActionIcon>
-    </Group>
+    <ActionIcon
+      variant="subtle"
+      size={44}
+      onClick={previous ? goPreviousMonth : goNextMonth}
+      aria-label={previous ? '前の月へ' : '次の月へ'}
+    >
+      <Icon size={size} />
+    </ActionIcon>
   );
 };
+
+export const MonthNav = () => (
+  <Group className="month-nav" gap={0} wrap="nowrap" justify="center">
+    <MonthStep direction="previous" />
+    <MonthSelect />
+    <MonthStep direction="next" />
+  </Group>
+);
+
+/** 見ている月を画面の見出しにしたもの。押すと月を選べ、右の矢印で前後に送れる */
+export const MonthHeading = () => (
+  <div className="month-heading" role="group" aria-label="見ている月">
+    <MonthSelect heading />
+    <BackToCurrentMonth px={8} style={{ flexShrink: 0 }} />
+    <MonthStep direction="previous" size={24} />
+    <MonthStep direction="next" size={24} />
+  </div>
+);

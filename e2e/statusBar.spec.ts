@@ -35,9 +35,21 @@ test('上端に余白のある端末でも、ログイン画面の文字が帯�
   expect(title!.y).toBeGreaterThanOrEqual(strip!.y + strip!.height);
 });
 
-test('ホームでは、上端の帯が予算の帯（Hero）と同じ色になる', async ({ page, account, isMobile }) => {
+test('上端の帯が、ホームでは地と、振り返りでは色の帯（Hero）と同じ色になる', async ({ page, account, isMobile }) => {
   test.skip(!isMobile, 'デスクトップは上の帯（AppHeader）がある');
   await signUp(page, account);
+  await expect(page.locator('.lead-figure')).toBeVisible();
+  const stripColor = () =>
+    page.evaluate(() => getComputedStyle(document.querySelector('.status-strip')!).backgroundColor);
+  expect(await stripColor()).toBe(await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+
+  // 振り返りは、取引が1件あると帯が出る
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await page.locator('.category-chip').first().click();
+  await page.locator('.keypad').getByRole('button', { name: '5', exact: true }).click();
+  await page.getByRole('button', { name: '記録する' }).click();
+  await expect(page.locator('.bar-row').first()).toBeVisible();
+  await page.getByRole('link', { name: '振り返り' }).click();
   await expect(page.locator('.hero')).toBeVisible();
   const colors = await page.evaluate(() => ({
     strip: getComputedStyle(document.querySelector('.status-strip')!).backgroundColor,

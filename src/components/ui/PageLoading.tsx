@@ -11,9 +11,11 @@ interface PageLoadingProps {
   message?: string;
   /** 読み込みが長引いたときに添える説明 */
   slowHint?: string;
+  /** 灰色の地の画面（.grouped）を待つあいだも、地の色を同じにする */
+  grouped?: boolean;
 }
 
-export const PageLoading = ({ message = 'データを読み込み中...', slowHint }: PageLoadingProps) => {
+export const PageLoading = ({ message = 'データを読み込み中...', slowHint, grouped }: PageLoadingProps) => {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!slowHint) return;
@@ -22,7 +24,7 @@ export const PageLoading = ({ message = 'データを読み込み中...', slowHi
   }, [slowHint]);
 
   return (
-    <Container size="lg" py={80}>
+    <Container size="lg" py={80} className={grouped ? 'grouped' : undefined}>
       <Stack align="center" gap="sm" role="status">
         <Loader size="sm" />
         <Text size="sm" c="dimmed">{message}</Text>

@@ -26,6 +26,7 @@ export const ExpenseBreakdown = ({ categories, onSelect }: ExpenseBreakdownProps
           note: outsideBudget ? '予算の外' : undefined,
         }))}
         onSelect={onSelect}
+        bars
       />
     )}
   </Section>
