@@ -123,7 +123,7 @@ test('スマホではテンキーで金額を入れ、記録したあとの残�
   await expect(page.getByRole('button', { name: '食費 -1,230円を編集' })).toBeVisible();
 });
 
-test('スマホでは月の切り替えと絞り込みを画面の下で操作できる', async ({ page, account, isMobile }) => {
+test('スマホでは、ホームの見出しで月を切り替え、履歴は画面の下で操作できる', async ({ page, account, isMobile }) => {
   test.skip(!isMobile, 'デスクトップでは同じ操作が上の帯とページの中にある');
   await signUp(page, account);
 
@@ -134,17 +134,23 @@ test('スマホでは月の切り替えと絞り込みを画面の下で操作�
   await form.getByRole('button', { name: '食費に記録する' }).click();
   await expect(form).toBeHidden();
 
-  // 押すものは画面の下半分に収まっている
+  // ホームは、画面の見出しになっている月から切り替える
+  const heading = page.getByRole('group', { name: '見ている月' });
+  await heading.getByRole('button', { name: '前の月へ' }).click();
+  await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
+  await heading.getByRole('button', { name: '今月に戻る' }).click();
+  await expect(heading.getByRole('button', { name: '今月に戻る' })).toHaveCount(0);
+
+  // 履歴の押すものは画面の下半分に収まっている
+  await page.getByRole('link', { name: '履歴' }).click();
   const controls = page.getByRole('group', { name: 'この画面の操作' });
+  await expect(controls).toBeVisible();
   const box = await controls.boundingBox();
   expect(box!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
-
   await controls.getByRole('button', { name: '前の月へ' }).click();
   await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
-  await controls.getByRole('button', { name: '今月に戻る' }).click();
-  await expect(controls.getByRole('button', { name: '今月に戻る' })).toHaveCount(0);
+  await controls.getByRole('button', { name: '次の月へ' }).click();
 
-  await page.getByRole('link', { name: '履歴' }).click();
   await controls.getByRole('button', { name: '絞り込み' }).click();
   await page.getByRole('dialog', { name: '絞り込み' }).getByRole('button', { name: '食費' }).click();
   await expect(page.getByText('「食費」だけを表示中')).toBeVisible();

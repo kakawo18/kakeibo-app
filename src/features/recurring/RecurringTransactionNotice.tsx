@@ -17,7 +17,7 @@ export const RecurringTransactionNotice: React.FC<RecurringTransactionNoticeProp
   if (recurringTransactions.length === 0) return null;
 
   return (
-    <section aria-label="まだ記録していない定期取引">
+    <section aria-label="まだ記録していない定期取引" className="section-body">
       {recurringTransactions.map((transaction) => (
         <Group key={transaction.id} justify="space-between" wrap="nowrap" py={6}>
           <Box style={{ minWidth: 0, flex: 1 }}>

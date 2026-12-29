@@ -11,16 +11,18 @@ export interface StatLink {
 }
 
 export const StatLinks = ({ items }: { items: StatLink[] }) => (
-  <Figures columns={2}>
-    {items.map(({ label, period, value, onOpen }) => (
-      <Figure
-        key={label}
-        label={label}
-        note={period}
-        value={value}
-        onPress={onOpen}
-        pressLabel={`${label} ${period} ${value}。詳しく見る`}
-      />
-    ))}
-  </Figures>
+  <div className="section-body">
+    <Figures columns={2}>
+      {items.map(({ label, period, value, onOpen }) => (
+        <Figure
+          key={label}
+          label={label}
+          note={period}
+          value={value}
+          onPress={onOpen}
+          pressLabel={`${label} ${period} ${value}。詳しく見る`}
+        />
+      ))}
+    </Figures>
+  </div>
 );

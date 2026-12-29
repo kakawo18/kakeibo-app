@@ -13,7 +13,7 @@ import { DashboardContent } from '@/features/dashboard';
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<PageLoading />}>
+    <Suspense fallback={<PageLoading grouped />}>
       <DashboardContent />
     </Suspense>
   );

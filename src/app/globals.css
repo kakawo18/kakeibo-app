@@ -521,7 +521,7 @@ body:has(.page-controls) .app-tabbar {
   color: var(--ink-1);
 }
 
-/* 見ている月は画面の下の MonthNav にいつも出ているので、ホームと履歴の見出しは読み上げだけに使う */
+/* 見ている月は MonthNav（履歴）か MonthHeading（ホーム）に出ているので、ホームと履歴の見出しは読み上げだけに使う */
 .page-heading[data-month] {
   height: calc(12px + env(safe-area-inset-top));
   padding: 0;
@@ -1119,6 +1119,47 @@ body:has(.page-controls) .app-tabbar {
   }
 }
 
+/* 白い面に載せた主役の数字（ホームの予算の残り）。帯と違い、左にそろえる */
+.lead-figure .hero-label {
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.lead-figure .hero-value {
+  font-size: clamp(38px, 11.5vw, 46px);
+  text-align: left;
+}
+
+.lead-figure[data-over] .hero-value {
+  color: var(--expense);
+}
+
+.lead-figure .hero-notes {
+  justify-content: flex-start;
+}
+
+/* 見ている月を画面の見出しにしたもの（MonthHeading） */
+.month-heading {
+  display: flex;
+  align-items: center;
+  /* 押せる範囲ではなく、矢印の印の右端を面の端にそろえる */
+  margin-right: -10px;
+  font-size: clamp(21px, 7vw, 28px);
+  color: var(--ink-1);
+}
+
+.month-heading .mantine-ActionIcon-root {
+  color: var(--accent);
+}
+
+.month-heading-select {
+  margin-right: auto;
+}
+
+.month-heading-select input {
+  font-size: inherit !important;
+}
+
 /* 名前と数字の組を横に並べた列（Figures）。列のあいだは縦の細い線で分ける */
 .figures {
   display: grid;
@@ -1239,6 +1280,46 @@ body:has(.page-controls) .app-tabbar {
   color: var(--ink-2);
 }
 
+/* カテゴリごとの額を、額の長さの横棒で比べる一覧（ホームの支出の内訳） */
+.bar-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) minmax(72px, auto);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 48px;
+  padding: 5px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.bar-row:first-child {
+  border-top-color: transparent;
+}
+
+.bar-row[role='button'] {
+  cursor: pointer;
+}
+
+.bar-name {
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* 淡い色の棒も白い面から見分けられるよう、細い縁を付ける */
+.bar-fill {
+  display: block;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+
+.bar-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
 /* カテゴリ・支払方法の色の印。大きさはどの画面でも同じにする */
 .amount-swatch {
   width: 10px;
@@ -1263,7 +1344,8 @@ body:has(.page-controls) .app-tabbar {
 }
 
 /* 広げた分は、ボタンのあった下のほうから順に出る */
-.amount-cell[data-burst] {
+.amount-cell[data-burst],
+.bar-row[data-burst] {
   animation: burst-in 420ms var(--spring) calc(var(--burst-order) * 30ms) backwards;
 }
 
@@ -1326,6 +1408,12 @@ body:has(.page-controls) .app-tabbar {
 .area-figure {
   position: relative;
   margin-bottom: 12px;
+}
+
+/* 白い面の丸みに合わせる */
+.grouped .area-figure {
+  border-radius: 12px;
+  overflow: hidden;
 }
 
 .area-tile {
@@ -1645,7 +1733,8 @@ mark.search-hit {
     transition: none;
   }
 
-  .amount-cell[data-burst] {
+  .amount-cell[data-burst],
+  .bar-row[data-burst] {
     animation: none;
   }
 }
