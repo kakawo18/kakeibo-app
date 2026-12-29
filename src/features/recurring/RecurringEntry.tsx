@@ -146,29 +146,31 @@ export const RecurringEntry = ({
       <AmountField value={amount} onChange={changeAmount} isMobile={isMobile} error={errors.amount ?? undefined} />
 
       <div className="entry-form-scroll">
-        <div className="entry-row" style={{ marginBottom: 12 }}>
-          <label className="entry-row-label" htmlFor={textId}>{textLabel}</label>
-          <input
-            id={textId}
-            value={text}
-            onChange={(event) => {
-              setText(event.currentTarget.value);
-              setErrors((current) => ({ ...current, text: null }));
-            }}
-            placeholder={textPlaceholder}
-            autoComplete="off"
-            enterKeyHint="done"
-            onKeyDown={(event) => {
-              // キーボードの「完了」で保存せず、キーボードを閉じて続きを入れられるようにする
-              if (event.key !== 'Enter' || event.nativeEvent.isComposing || !isMobile) return;
-              event.preventDefault();
-              event.currentTarget.blur();
-            }}
-            onFocus={() => setTyping(true)}
-            onBlur={() => setTyping(false)}
-          />
+        <div className="entry-face" style={{ margin: '0 0 12px' }}>
+          <div className="entry-row">
+            <label className="entry-row-label" htmlFor={textId}>{textLabel}</label>
+            <input
+              id={textId}
+              value={text}
+              onChange={(event) => {
+                setText(event.currentTarget.value);
+                setErrors((current) => ({ ...current, text: null }));
+              }}
+              placeholder={textPlaceholder}
+              autoComplete="off"
+              enterKeyHint="done"
+              onKeyDown={(event) => {
+                // キーボードの「完了」で保存せず、キーボードを閉じて続きを入れられるようにする
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing || !isMobile) return;
+                event.preventDefault();
+                event.currentTarget.blur();
+              }}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+            />
+          </div>
+          <ErrorNote>{errors.text}</ErrorNote>
         </div>
-        <ErrorNote>{errors.text}</ErrorNote>
 
         <CategoryGrid
           names={categoryNames}
@@ -181,15 +183,15 @@ export const RecurringEntry = ({
           error={errors.category ?? undefined}
         />
 
-        <div style={{ borderTop: '1px solid var(--hairline)', marginTop: 12 }}>
+        <div className="entry-face">
           {subcategoryNames.length > 0 && (
             <RowSelect label="サブカテゴリ" value={subcategory} options={subcategoryNames} onChange={setSubcategory} />
           )}
           <RowSelect label="支払方法" value={paymentMethod} options={paymentNames} onChange={setPaymentMethod} />
           {dateRow}
           <ErrorNote>{errors.date}</ErrorNote>
-          {extra}
         </div>
+        {extra}
       </div>
 
       {/* 名前を打っている間は OS のキーボードが出るので、テンキーは隠す */}

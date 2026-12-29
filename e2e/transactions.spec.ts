@@ -104,15 +104,15 @@ test('スマホではテンキーで金額を入れ、記録したあとの残�
   await page.getByRole('button', { name: '追加', exact: true }).click();
   const form = page.getByRole('dialog');
   const keypad = form.getByRole('group', { name: '金額のテンキー' });
+  await expect(form.getByRole('button', { name: '金額を入れる' })).toBeDisabled();
   for (const key of ['1', '2', '3', '00']) await keypad.getByRole('button', { name: key, exact: true }).click();
   await keypad.getByRole('button', { name: '消す' }).click();
   await expect(form.getByLabel('金額', { exact: true })).toHaveValue('1,230');
   // 既定の予算は10万円
   await expect(form.getByText('記録すると、今月はあと ¥98,770')).toBeVisible();
 
-  // カテゴリを選ばずに保存しようとすると、選ぶよう促す
-  await form.getByRole('button', { name: '記録する' }).click();
-  await expect(form.getByText('カテゴリを選択してください')).toBeVisible();
+  // カテゴリを選ぶまでは保存できず、ボタンに次にすることが出る
+  await expect(form.getByRole('button', { name: 'カテゴリを選ぶ' })).toBeDisabled();
   await form.getByRole('radio', { name: '食費' }).click();
   await form.getByRole('button', { name: '食費に記録する' }).click();
   await expect(form).toBeHidden();
@@ -270,4 +270,44 @@ test('スマホの履歴は、左右のスワイプで一覧とカレンダー�
   await expect(empty).toBeVisible();
   // 月は変わらない
   await expect(page).toHaveURL(/month=2026-05/);
+});
+
+test('途中で閉じた内容は次に開いたときに残り、記録した直後なら取り消せる', async ({ page, account }) => {
+  await signUp(page, account);
+  const open = () => page.getByRole('button', { name: '追加', exact: true }).click();
+  const form = page.getByRole('dialog');
+
+  await open();
+  await form.getByLabel('金額', { exact: true }).fill('2580');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByLabel('メモ').fill('続きのテスト');
+  await form.getByRole('button', { name: '閉じる' }).click();
+  await expect(form).toBeHidden();
+
+  // ほかのタブへ移っても残っている
+  await page.getByRole('link', { name: '履歴' }).click();
+  await open();
+  await expect(form.getByLabel('金額', { exact: true })).toHaveValue('2,580');
+  await expect(form.getByLabel('メモ')).toHaveValue('続きのテスト');
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+
+  const row = page.getByRole('button', { name: '食費 -2,580円を編集' });
+  await expect(row).toBeVisible();
+  await page.getByRole('button', { name: '取り消す' }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText('取引を取り消しました')).toBeVisible();
+
+  // 記録したら、途中の内容は残らない
+  await open();
+  await expect(form.getByLabel('金額', { exact: true })).toHaveValue('');
+  await expect(form.getByText('前に閉じた内容の続き')).toHaveCount(0);
+
+  // 続きが要らなければ、まとめて消せる
+  await form.getByLabel('金額', { exact: true }).fill('999');
+  await form.getByRole('button', { name: '閉じる' }).click();
+  await expect(form).toBeHidden();
+  await open();
+  await form.getByRole('button', { name: '消して新しく入れる' }).click();
+  await expect(form.getByLabel('金額', { exact: true })).toHaveValue('');
 });

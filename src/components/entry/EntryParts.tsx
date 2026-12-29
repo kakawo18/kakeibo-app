@@ -144,10 +144,7 @@ export const CategoryGrid = ({ names, value, onChange, error }: CategoryGridProp
             className="category-chip"
             onClick={() => onChange(name)}
           >
-            <span
-              aria-hidden
-              style={{ width: 8, height: 8, background: getColor(name, isDark), flexShrink: 0 }}
-            />
+            <span aria-hidden className="category-swatch" style={{ background: getColor(name, isDark) }} />
             <span>{name}</span>
           </button>
         ))}
@@ -188,15 +185,17 @@ export const RowSelect = ({ label, value, options, onChange }: RowSelectProps) =
 interface EntryFooterProps {
   label: string;
   saving: boolean;
+  /** まだ保存できない。label には、次にすることを渡す */
+  disabled?: boolean;
   isMobile: boolean;
   onClose: () => void;
 }
 
 /** 保存のボタン。モバイルでは閉じるボタンも並べる（デスクトップの閉じるは上端に置く） */
-export const EntryFooter = ({ label, saving, isMobile, onClose }: EntryFooterProps) => (
-  <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginTop: isMobile ? 10 : 16 }}>
+export const EntryFooter = ({ label, saving, disabled, isMobile, onClose }: EntryFooterProps) => (
+  <div className="entry-footer" style={{ marginTop: isMobile ? 8 : 16 }}>
     {isMobile && (
-      <ActionIcon variant="default" w={52} h={52} onClick={onClose} aria-label="閉じる">
+      <ActionIcon variant="default" w={52} h={52} radius="xl" onClick={onClose} aria-label="閉じる">
         <IconX size={22} />
       </ActionIcon>
     )}
@@ -204,7 +203,9 @@ export const EntryFooter = ({ label, saving, isMobile, onClose }: EntryFooterPro
       type="submit"
       h={52}
       fz={16}
+      radius="xl"
       loading={saving}
+      disabled={disabled}
       style={{ flex: 1, minWidth: 0 }}
       // メモなどから直接押したとき、フォーカスが外れてテンキーが戻る動きで押し損ねないように
       onMouseDown={(event) => event.preventDefault()}
