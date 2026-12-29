@@ -40,13 +40,19 @@ test('画面・パネル・シート・入力フォームの左右の端が同�
   expect((await edges(page.locator('.half-sheet .mantine-Modal-title'), width)).left).toBe(GUTTER);
 });
 
-test('設定の白い面と、下に浮かせたタブバーの左右の端がそろう', async ({ page, account, isMobile }) => {
+test('履歴と設定の白い面と、下に浮かせたタブバーの左右の端がそろう', async ({ page, account, isMobile }) => {
   test.skip(!isMobile, 'スマホの余白の確認');
   await signUp(page, account);
   const width = page.viewportSize()!.width;
+  const outer = { left: 16, right: 16 };
+  await page.goto('/history?view=calendar');
+  await expect(page.locator('.spending-calendar')).toBeVisible();
+  expect(await edges(page.locator('.spending-calendar'), width)).toEqual(outer);
+  expect(await edges(page.locator('.view-switch'), width)).toEqual(outer);
+
   await page.getByRole('link', { name: '設定' }).click();
   const face = page.getByRole('region', { name: '月間予算' }).locator('.section-body');
   await expect(face).toBeVisible();
-  expect(await edges(face, width)).toEqual({ left: 16, right: 16 });
-  expect(await edges(page.locator('.app-tabbar-bar'), width)).toEqual({ left: 16, right: 16 });
+  expect(await edges(face, width)).toEqual(outer);
+  expect(await edges(page.locator('.app-tabbar-bar'), width)).toEqual(outer);
 });

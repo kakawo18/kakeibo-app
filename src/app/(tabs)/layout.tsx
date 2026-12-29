@@ -28,7 +28,7 @@ import { SyncStatusBanner } from '@/components/ui/SyncStatusBanner';
 const TransactionForm = lazyModal(() => import('@/features/transactions').then((m) => m.TransactionForm));
 
 /** 灰色の地（.grouped）の画面。読み込み中も同じ地の色にして、開いたときに色が変わらないようにする */
-const GROUPED_PATHS = ['/', '/settings'];
+const GROUPED_PATHS = ['/', '/history', '/settings'];
 
 /** Firebase のエラーコード（permission-denied など）。取引の中身は含まないので表示してよい */
 const errorCode = (error: Error): string | null =>

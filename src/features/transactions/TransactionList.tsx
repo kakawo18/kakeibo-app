@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * 取引の一覧。通帳のように、日付の帯と行だけで並べる
+ * 取引の一覧。日付ごとに区切って並べる。灰色の地の画面（.grouped）では、日ごとに白い面でまとめる
  *
  * 絞り込みは CategoryFilterChips、行の描画は TransactionRow（カレンダーの日別内訳と共用）。
  */
@@ -13,6 +13,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { WEEKDAYS } from '@/utils/dateUtils';
 import { summarizeListTotals } from '@/domain/listTotals';
 import { formatSignedYen, formatYen } from '@/utils/money';
+import { ListTotalsLine } from './ListTotalsLine';
 import { TransactionRow } from './TransactionRow';
 import { matchesFilter, type TransactionFilter } from './CategoryFilterChips';
 
@@ -88,7 +89,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
   return (
     <div>
-      <Group justify="space-between" gap="xs" mih={32} mb={8}>
+      <Group className="list-totals" justify="space-between" gap="xs">
         {(title || filter) && (
           <Text fz={14} fw={600}>
             {title && `${title} `}
@@ -102,15 +103,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </Group>
         ) : (
           <Group gap="md">
-            {totals.expense > 0 && (
-              <Text fz={14}>支出 <Text component="span" fz={15} fw={600} className="tabular-nums">{formatYen(totals.expense)}</Text></Text>
-            )}
-            {totals.income > 0 && (
-              <Text fz={14}>収入 <Text component="span" fz={15} fw={600} className="tabular-nums amount-income">{formatYen(totals.income)}</Text></Text>
-            )}
-            {totals.excluded > 0 && (
-              <Text fz={14}>合計 <Text component="span" fz={15} fw={600} className="tabular-nums">{formatYen(totals.excluded)}</Text></Text>
-            )}
+            <ListTotalsLine totals={totals} />
           </Group>
         )}
       </Group>
@@ -130,15 +123,17 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                   </Group>
                 )}
               </div>
-              {items.map((transaction, index) => (
-                <TransactionRow
-                  key={transaction.id}
-                  transaction={transaction}
-                  onEdit={onEditTransaction}
-                  highlightTerms={highlightTerms}
-                  divided={index > 0}
-                />
-              ))}
+              <div className="day-rows">
+                {items.map((transaction, index) => (
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    onEdit={onEditTransaction}
+                    highlightTerms={highlightTerms}
+                    divided={index > 0}
+                  />
+                ))}
+              </div>
             </section>
           );
         })}

@@ -379,6 +379,19 @@ body:has(.grouped) {
   --key: var(--app-surface);
 }
 
+/* 地に直接置く切り替えとチップは、地と見分けのつく面にする */
+.grouped .view-switch {
+  --key: var(--key-hover);
+}
+
+.view-switch label {
+  padding-block: 8px;
+}
+
+.grouped .filter-chips {
+  --key: var(--app-surface);
+}
+
 .grouped .section-body {
   padding: 16px;
   border-radius: var(--radius-card);
@@ -544,25 +557,6 @@ body:has(.page-controls) .app-tabbar {
   gap: 8px;
   background: var(--app-surface);
   border-top: 1px solid var(--hairline);
-}
-
-/* 面の無いボタンは、押せる範囲ではなく中の印や文字を左右の線にそろえる */
-.page-controls > .month-nav {
-  margin-left: -18px;
-}
-
-.page-control-icons {
-  display: flex;
-  margin-right: -15px;
-}
-
-.page-controls > .back-to-month {
-  margin-right: -12px;
-}
-
-.page-control-icon {
-  width: clamp(40px, 12vw, 48px);
-  height: 44px;
 }
 
 .app-tabbar-add {
@@ -1148,7 +1142,7 @@ body:has(.page-controls) .app-tabbar {
   color: var(--ink-1);
 }
 
-.month-heading .mantine-ActionIcon-root {
+.month-heading .mantine-ActionIcon-root[data-variant='subtle'] {
   color: var(--accent);
 }
 
@@ -1356,45 +1350,49 @@ body:has(.page-controls) .app-tabbar {
   }
 }
 
-/* 取引の行（TransactionRow）。カテゴリ、メモ、額の3列 */
+/* 取引の行（TransactionRow）。名前とその下のカテゴリ、右に額 */
 .transaction-row {
+  position: relative;
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 12px;
-  min-height: 56px;
+  column-gap: 16px;
+  min-height: 58px;
   padding: 7px var(--page-gutter);
   cursor: pointer;
 }
 
-.transaction-row[data-divided] {
+/* 行のあいだの線は、面の端ではなく文字の左端から引く */
+.transaction-row[data-divided]::before,
+.calendar-add[data-divided]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--page-gutter);
+  right: 0;
   border-top: 1px solid var(--hairline);
 }
 
-.transaction-category {
+.transaction-line {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 6px;
   font-size: 13px;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--ink-2);
 }
 
-.transaction-category > span:last-child {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+.transaction-line[data-main] {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink-1);
 }
 
-/* 中央に出すものが無い取引は、カテゴリを広く使う */
-.transaction-category[data-wide] {
-  grid-column: span 2;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink-1);
+.transaction-line > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 設定のカテゴリと支払方法。名前が短いので2列で並べる */
@@ -1445,6 +1443,178 @@ body:has(.page-controls) .app-tabbar {
   font-weight: 600;
   color: var(--ink-2);
 }
+
+/* 一覧の上に添える合計 */
+.list-totals {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 32px;
+  margin-bottom: 8px;
+  white-space: nowrap;
+}
+
+/* 幅320px でも、残りの額と1日の目安が1行に収まるようにする */
+@media (max-width: 359px) {
+  .spending-summary {
+    gap: 2px;
+    letter-spacing: -0.03em;
+  }
+
+  .spending-summary p {
+    font-size: 13px;
+  }
+}
+
+/* 灰色の地の画面では、日ごとに白い面でまとめる。見出しは地に置き、面の中の文字と左端をそろえる */
+.grouped .list-totals {
+  padding-inline: 16px;
+}
+
+.grouped .day-head {
+  padding-inline: 16px;
+  background: none;
+  font-size: 15px;
+}
+
+.grouped .full-bleed {
+  margin-inline: 0;
+}
+
+.grouped .full-bleed > section + section {
+  margin-top: 12px;
+}
+
+.grouped .day-rows,
+.calendar-detail {
+  border-radius: var(--radius-card);
+  background: var(--app-surface);
+  overflow: hidden;
+}
+
+/* 履歴のカレンダー（SpendingCalendar） */
+.spending-calendar {
+  padding: 8px 10px 10px;
+  border-radius: var(--radius-card);
+  background: var(--app-surface);
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar-weekdays {
+  margin-bottom: 2px;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.calendar-weekdays > :first-child {
+  color: var(--sunday);
+}
+
+.calendar-weekdays > :last-child {
+  color: var(--saturday);
+}
+
+.calendar-day {
+  position: relative;
+  height: 60px;
+  padding: 4px 0 0;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--app-surface-2);
+  color: var(--ink-1);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.calendar-day[data-future] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+
+.calendar-day[aria-current] {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 棒より手前に枠を出すので、box-shadow ではなく重ねて描く */
+.calendar-day[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink-1);
+  border-radius: inherit;
+}
+
+.calendar-day:focus-visible {
+  border-radius: 10px;
+}
+
+.calendar-bar,
+.calendar-allowance {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--accent);
+}
+
+.calendar-allowance {
+  border-top: 2px dashed var(--ink-3);
+  background: color-mix(in srgb, var(--ink-3) 14%, transparent);
+}
+
+.calendar-dot {
+  position: absolute;
+  bottom: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink-3);
+}
+
+.calendar-detail {
+  margin-top: 12px;
+}
+
+.calendar-detail .day-head {
+  padding-top: 8px;
+  color: var(--ink-1);
+}
+
+.calendar-note {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.calendar-add {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.amount-over { color: var(--expense); }
 
 /* 画面の端まで使う一覧 */
 .full-bleed {

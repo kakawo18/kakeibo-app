@@ -4,7 +4,6 @@
  * カレンダーのフルスクリーンモーダル
  *
  * 中身は CalendarView。取引フォームの日付選択から使う。
- * 履歴タブでは CalendarView を直接ページに埋め込んでいる。
  */
 import { AppModal } from '@/components/ui/AppModal';
 import { CalendarView } from './CalendarView';
@@ -38,7 +37,6 @@ export const MobileCalendar: React.FC<MobileCalendarProps> = ({
       onSelectDate={onSelectDate}
       transactions={transactions}
       onClose={onClose}
-      fillHeight
     />
   </AppModal>
 );

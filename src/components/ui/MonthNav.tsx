@@ -3,8 +3,8 @@
 /**
  * 月ナビゲーション（‹ 2026年8月 ›）
  *
- * デスクトップは共通ヘッダー（AppHeader）、モバイルの履歴は画面の下（PageControls）に置く。
- * モバイルのホームでは、大きな見出しにした MonthHeading を画面の上に置く。
+ * デスクトップは共通ヘッダー（AppHeader）に置く。
+ * モバイルのホームと履歴では、大きな見出しにした MonthHeading を画面の上に置く。
  * 表示月は URL クエリに持つので、useSelectedMonth を直接使い、親から値を受け取らない。
  *
  * スワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
@@ -52,14 +52,13 @@ const MonthSelect = ({ heading = false }: { heading?: boolean }) => {
       // 記録のある最古の月まで選べるようにする（#125）
       onDropdownOpen={ensureHistory}
       searchable={!isMobile}
-      // 320px 幅でも、履歴の検索などのボタンが同じ行に収まる幅にする
-      w={heading ? '5.4em' : isMobile ? 'clamp(88px, 28vw, 112px)' : 130}
+      w={heading ? '5.4em' : 130}
       className={heading ? 'month-heading-select' : undefined}
       rightSection={null}
       rightSectionWidth={0}
       withCheckIcon={false}
       // 欄の幅のままだと「2026年10月」が折り返すので、一覧は少し広くする
-      comboboxProps={{ width: 132, position: isMobile && !heading ? 'top' : 'bottom', keepMounted: false }}
+      comboboxProps={{ width: 132, position: 'bottom', keepMounted: false }}
       size="sm"
       variant="unstyled"
       aria-label="表示する年月"
@@ -104,11 +103,15 @@ export const MonthNav = () => (
   </Group>
 );
 
-/** 見ている月を画面の見出しにしたもの。押すと月を選べ、右の矢印で前後に送れる */
-export const MonthHeading = () => (
+/**
+ * 見ている月を画面の見出しにしたもの。押すと月を選べ、右の矢印で前後に送れる
+ *
+ * children は矢印の左に並べるアイコンのボタン。渡すと「今月に戻る」は幅が足りないので出さない
+ */
+export const MonthHeading = ({ children }: { children?: React.ReactNode }) => (
   <div className="month-heading" role="group" aria-label="見ている月">
     <MonthSelect heading />
-    <BackToCurrentMonth px={8} style={{ flexShrink: 0 }} />
+    {children ?? <BackToCurrentMonth px={8} style={{ flexShrink: 0 }} />}
     <MonthStep direction="previous" size={24} />
     <MonthStep direction="next" size={24} />
   </div>

@@ -43,7 +43,7 @@ test('取引を追加し、履歴で編集・削除できる', async ({ page, ac
   await expect(page.getByText('E2E のテスト')).toBeVisible();
 
   // 検索欄でメモから探せる（全期間の検索）。一致しない語では出ない
-  // モバイルでは画面の下の検索ボタンで欄を開き、そのまま入力できる
+  // モバイルでは見出しの検索ボタンで欄を開き、そのまま入力できる
   if (isMobile) await page.getByRole('button', { name: '検索', exact: true }).click();
   const search = page.getByRole('searchbox', { name: '取引を検索' });
   if (isMobile) await expect(search).toBeFocused();
@@ -123,7 +123,7 @@ test('スマホではテンキーで金額を入れ、記録したあとの残�
   await expect(page.getByRole('button', { name: '食費 -1,230円を編集' })).toBeVisible();
 });
 
-test('スマホでは、ホームの見出しで月を切り替え、履歴は画面の下で操作できる', async ({ page, account, isMobile }) => {
+test('スマホでは、ホームも履歴も見出しで月を切り替え、履歴は見出しから絞り込める', async ({ page, account, isMobile }) => {
   test.skip(!isMobile, 'デスクトップでは同じ操作が上の帯とページの中にある');
   await signUp(page, account);
 
@@ -141,17 +141,12 @@ test('スマホでは、ホームの見出しで月を切り替え、履歴は�
   await heading.getByRole('button', { name: '今月に戻る' }).click();
   await expect(heading.getByRole('button', { name: '今月に戻る' })).toHaveCount(0);
 
-  // 履歴の押すものは画面の下半分に収まっている
   await page.getByRole('link', { name: '履歴' }).click();
-  const controls = page.getByRole('group', { name: 'この画面の操作' });
-  await expect(controls).toBeVisible();
-  const box = await controls.boundingBox();
-  expect(box!.y).toBeGreaterThan(page.viewportSize()!.height / 2);
-  await controls.getByRole('button', { name: '前の月へ' }).click();
-  await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
-  await controls.getByRole('button', { name: '次の月へ' }).click();
+  await heading.getByRole('button', { name: '前の月へ' }).click();
+  await expect(page).toHaveURL(/history\?month=\d{4}-\d{2}/);
+  await heading.getByRole('button', { name: '次の月へ' }).click();
 
-  await controls.getByRole('button', { name: '絞り込み' }).click();
+  await heading.getByRole('button', { name: '絞り込み' }).click();
   await page.getByRole('dialog', { name: '絞り込み' }).getByRole('button', { name: '食費' }).click();
   await expect(page.getByText('「食費」だけを表示中')).toBeVisible();
   await expect(page.getByRole('button', { name: '食費 -780円を編集' })).toBeVisible();
@@ -213,4 +208,34 @@ test('支出の内訳を押すと、画面を移らずに取引を見て直せ�
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('button', { name: '食費 ¥4,000。取引を見る' })).toBeVisible();
   expect(page.url()).toBe(home);
+});
+
+test('履歴のカレンダーで日を選んで、その日に記録できる', async ({ page, account }) => {
+  // 前後の日が必ず今月にある日にする。時刻は止めずに進める（理由は history.spec.ts）
+  await page.clock.install({ time: new Date('2026-06-15T12:00:00+09:00') });
+  await signUp(page, account);
+  await page.getByRole('link', { name: '履歴' }).click();
+
+  // 最初は一覧で、切り替えは URL に残る
+  await expect(page.getByRole('radio', { name: '一覧' })).toBeChecked();
+  await page.locator('.view-switch label').filter({ hasText: 'カレンダー' }).click();
+  await expect(page).toHaveURL(/view=calendar/);
+
+  // 今日が開いていて、先の日には使える目安（10万円 ÷ 残り16日）が出る
+  await expect(page.getByRole('button', { name: '15日に記録する' })).toBeVisible();
+  await page.getByRole('button', { name: '6月20日、使える目安6,250円' }).click();
+  await expect(page.getByText('使える目安は ¥6,250')).toBeVisible();
+
+  // 選んだ日の日付で記録され、その日の下に出る
+  await page.getByRole('button', { name: '6月3日、取引なし' }).click();
+  await page.getByRole('button', { name: '3日に記録する' }).click();
+  const form = page.getByRole('dialog');
+  await expect(form.getByRole('button', { name: '日付 6月3日。選び直す' })).toBeVisible();
+  await form.getByLabel('金額', { exact: true }).fill('4320');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByRole('button', { name: '6月3日、支出4,320円' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '食費 -4,320円を編集' }).click();
+  await expect(form.getByRole('button', { name: '日付 6月3日。選び直す' })).toBeVisible();
 });
