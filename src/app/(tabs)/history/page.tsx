@@ -5,6 +5,7 @@
  *
  * 選択中の月の取引を「一覧」と「カレンダー」の2つの見せ方で確認する。
  * どちらも同じ取引を見る目的なので、タブを分けずにこの画面の中で切り替える。
+ * スマホでは左右のスワイプでも切り替わる（月は見出しの矢印で移る）。
  *
  * 検索欄に入力すると、月に関係なく全期間の取引から探して一覧にする
  * （一致の規則は domain/transactionSearch.ts。Claude 連携の検索と同じ）。
@@ -12,7 +13,7 @@
  *
  * useSearchParams（表示月）を使うため Suspense で包む。
  */
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -66,7 +67,7 @@ function HistoryContent() {
   const isMobile = useIsMobile();
   const { transactions, recentFrom } = useTransactions();
   const { rules } = useSettings();
-  const { selectedMonth, goPreviousMonth, goNextMonth } = useSelectedMonth();
+  const { selectedMonth } = useSelectedMonth();
   const [query, setQuery] = useState('');
   // モバイルでは検索欄を畳んでおき、見出しの検索ボタンで開く（デスクトップではいつも出す）
   const [searchOpened, setSearchOpened] = useState(false);
@@ -80,6 +81,15 @@ function HistoryContent() {
   // 表示の種類は URL に持つ（?view=calendar）
   const searchParams = useSearchParams();
   const isCalendar = searchParams.get('view') === 'calendar';
+  // 切り替えたときだけ、新しいほうを来た側から滑り込ませる（開いた直後は動かさない）
+  const [viewSwitched, setViewSwitched] = useState(false);
+  // 長い一覧の途中から切り替えても、切り替えた先は先頭から見せる
+  const shownCalendar = useRef(isCalendar);
+  useLayoutEffect(() => {
+    if (shownCalendar.current === isCalendar) return;
+    shownCalendar.current = isCalendar;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [isCalendar]);
   // 絞り込みも URL に持つ（?category= / ?kind=）
   const filter = readFilter(searchParams);
   const [formOpened, setFormOpened] = useState(false);
@@ -142,11 +152,13 @@ function HistoryContent() {
     change(next);
     router.replace(`/history?${next.toString()}`, { scroll: false });
   };
-  const switchView = (view: string) =>
+  const switchView = (view: string) => {
+    setViewSwitched(true);
     replaceParams((params) => {
       if (view === 'calendar') params.set('view', 'calendar');
       else params.delete('view');
     });
+  };
   const setFilter = (next: TransactionFilter) =>
     replaceParams((params) => {
       params.delete('category');
@@ -237,10 +249,21 @@ function HistoryContent() {
         )}
       </Stack>
 
-      {/* 一覧とカレンダーの上を左右にスワイプすると月が変わる。
-          検索中は月の切り替えが意味を持たないので止める */}
-      <SwipeArea enabled={isMobile && !searching} onPrevious={goPreviousMonth} onNext={goNextMonth}>
-        <Stack gap="md">
+      {/* 左へスワイプするとカレンダー、右へスワイプすると一覧。切り替えのボタンの並びと同じ向き。
+          検索の結果はいつも一覧なので、検索中は止める */}
+      <SwipeArea
+        enabled={isMobile && !searchShown}
+        onPrevious={isCalendar ? () => switchView('list') : undefined}
+        onNext={isCalendar ? undefined : () => switchView('calendar')}
+        // 取引の少ない月でも、下の空いた所で払える
+        style={{ minHeight: '50dvh' }}
+      >
+        <Stack
+          key={isCalendar ? 'calendar' : 'list'}
+          className={viewSwitched ? 'view-slide' : undefined}
+          data-from={isCalendar ? 'right' : 'left'}
+          gap="md"
+        >
           <HistoryPartialNotice partial={history.partial} />
 
           {!history.ready && !searching ? (

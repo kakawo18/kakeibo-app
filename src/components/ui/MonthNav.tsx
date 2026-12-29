@@ -7,7 +7,7 @@
  * モバイルのホームと履歴では、大きな見出しにした MonthHeading を画面の上に置く。
  * 表示月は URL クエリに持つので、useSelectedMonth を直接使い、親から値を受け取らない。
  *
- * スワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
+ * ホームのスワイプでの月移動はここには持たない。ページ全体を包む SwipeArea が担当する。
  * 両方に持たせると、この上でスワイプしたときに月が2つ進む。
  */
 import { ActionIcon, Group, Select } from '@mantine/core';

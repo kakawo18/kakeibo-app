@@ -239,3 +239,35 @@ test('履歴のカレンダーで日を選んで、その日に記録できる',
   await page.getByRole('button', { name: '食費 -4,320円を編集' }).click();
   await expect(form.getByRole('button', { name: '日付 6月3日。選び直す' })).toBeVisible();
 });
+
+test('スマホの履歴は、左右のスワイプで一覧とカレンダーが切り替わる', async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, 'スワイプはスマホの幅だけ');
+  await signUp(page, account);
+  await page.goto('/history?month=2026-05');
+  const list = page.getByRole('radio', { name: '一覧' });
+  const calendar = page.getByRole('radio', { name: 'カレンダー' });
+  await expect(list).toBeChecked();
+
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (locator: Locator, distance: number) => {
+    const box = (await locator.boundingBox())!;
+    const x = page.viewportSize()!.width / 2 - distance / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 6; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (distance * step) / 6, y }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+
+  const empty = page.getByText('この月の取引はまだありません');
+  // 一覧より左には何も無いので、右へ払っても動かない
+  await swipe(empty, 160);
+  await swipe(empty, -160);
+  await expect(calendar).toBeChecked();
+  await swipe(page.locator('.spending-calendar'), 160);
+  await expect(list).toBeChecked();
+  await expect(empty).toBeVisible();
+  // 月は変わらない
+  await expect(page).toHaveURL(/month=2026-05/);
+});

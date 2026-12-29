@@ -3,7 +3,7 @@
 /**
  * 履歴の絞り込み。横に流れる1行のチップ
  *
- * SwipeArea の外に置くこと。中に入れると、チップを横に送る動きで月が変わる。
+ * SwipeArea の外に置くこと。中に入れると、チップを横に送る動きで一覧とカレンダーが切り替わる。
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { Transaction, TransactionKind } from '@/types';
