@@ -43,6 +43,8 @@ interface TransactionFormProps {
   opened: boolean;
   onClose: () => void;
   editingTransaction?: Transaction | null;
+  /** 追加のときの日付の初期値。省くと今日 */
+  initialDate?: Date | null;
 }
 
 /** これより長いメモは左寄せにする（右寄せのまま折り返すと行頭がそろわない） */
@@ -52,10 +54,12 @@ const LONG_MEMO_LENGTH = 16;
 const EntryForm = ({
   onClose,
   editing,
+  initialDate,
   isMobile,
 }: {
   onClose: () => void;
   editing: Transaction | null;
+  initialDate: Date | null;
   isMobile: boolean;
 }) => {
   const { addTransaction, updateTransaction, deleteTransaction, transactions } = useTransactions();
@@ -72,7 +76,7 @@ const EntryForm = ({
   const [paymentMethod, setPaymentMethod] = useState(editing?.paymentMethod ?? '');
   // 自分で選んだ（または編集中の）支払方法は、カテゴリを変えても上書きしない
   const [paymentTouched, setPaymentTouched] = useState(Boolean(editing));
-  const [date, setDate] = useState(() => editing?.date ?? new Date());
+  const [date, setDate] = useState(() => editing?.date ?? initialDate ?? new Date());
   // メモは React に値を持たせない。1文字ごとにフォーム全体を描き直すと、
   // 描画の遅い端末（PWA）で入力に追いつかず文字が重複することがあったため
   const memoRef = useRef<HTMLTextAreaElement>(null);
@@ -338,7 +342,12 @@ const EntryForm = ({
   );
 };
 
-export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClose, editingTransaction }) => {
+export const TransactionForm: React.FC<TransactionFormProps> = ({
+  opened,
+  onClose,
+  editingTransaction,
+  initialDate = null,
+}) => {
   const isMobile = useIsMobile();
 
   return (
@@ -353,6 +362,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({ opened, onClos
         key={editingTransaction?.id ?? 'new'}
         onClose={onClose}
         editing={editingTransaction ?? null}
+        initialDate={initialDate}
         isMobile={isMobile}
       />
     </EntryModal>
