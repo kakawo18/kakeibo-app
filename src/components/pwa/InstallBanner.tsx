@@ -49,7 +49,7 @@ export const InstallBanner = () => {
         pl="md"
         pr={4}
         py={4}
-        style={{ borderRadius: 'var(--radius-control)', background: 'var(--app-surface-2)' }}
+        style={{ borderRadius: 'var(--radius-control)', background: 'var(--key)' }}
       >
         <Text fz={13} style={{ flex: 1, minWidth: 0 }}>
           インストールすると、ホーム画面からすぐに開けます

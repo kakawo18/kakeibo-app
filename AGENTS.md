@@ -53,7 +53,7 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **関数コンポーネント + フック**のみ。クライアントコンポーネントは先頭に `'use client'`。
 - **状態管理**: グローバルは 4 つの Context（`AuthContext` / `SettingsContext` / `TransactionsContext` / `RecurringTransactionsContext`、`src/app/layout.tsx` でラップ）。Firestore の購読（`onSnapshot`）はコレクションごとに Context の1か所だけに置き、画面やモーダルでは購読しない。取引は起動時に直近13か月だけを読む（#125）。それより前の月・年や全期間を使う画面は `useHistoryFor(needed)`（`src/components/ui/HistoryGate.tsx`）で過去の分を読み、そろうまで金額を出さない（未取得を0円に見せない）。削除の可否など欠けていると困る判断は `historyComplete` を見る。表示中の年月は **URL クエリ `?month=YYYY-MM`** で持ち、`useSearchParams` で読む（専用の state は作らない）。
 - **集計はカテゴリ名ではなく「役割」（`CategoryRole`）で判定する**。投資・立替金・カード引き落とし等の除外判定は `src/domain/transactionRules.ts` の `createTransactionRules` が生成する関数群を使う。カテゴリ名で `if` 分岐しないこと。取引をカテゴリで分類・表示するときは `t.category` ではなく `rules.categoryName(t)` / `rules.chartKey(t)` を使う（改名前の名前を今の名前に読み替える。#97）。
-- **色**: セマンティック色（収入=`--income` / 支出・エラー=`--expense` / 主の操作と選択=`--accent`（墨）。主のボタンの塗りは `--accent-fill`、ほかのボタンの面は `--key`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
+- **色**: セマンティック色（収入=`--income` / 支出・エラー=`--expense` / 主の操作と選択=`--accent`（青。操作だけに使い、カテゴリや状態には使わない）。主のボタンの塗りは `--accent-fill`、ほかのボタンの面は `--key`）とデザイントークンは `src/app/globals.css` の CSS 変数。カテゴリ/カードの色はユーザー設定（`getColor`）とパレット `src/config/colorPalette.ts` から解決する。コンポーネントに 16 進数の色を直書きしない。
 - **入力フォーム**: 金額を入れる画面は `src/components/entry/` の部品（`EntryModal` / `AmountField` / `Keypad` / `CategoryGrid` / `RowSelect` / `EntryFooter`）で組む。
 - **CSS の読み込み順**: `globals.css` は Mantine の CSS より後（`src/app/layout.tsx`）。順番を変えると `.section-title` などの指定が Mantine に負ける。Mantine のテーマ（ボタンの塗り・入力欄の高さ・灰色）は `src/app/ThemeProvider.tsx`。
 - **書体**は Arimo（数字と英語。Arial とほぼ同じ形）と Noto Sans JP（日本語）。どこでも `var(--font-latin), var(--font-jp)` の順に指定し、数字だけ別の書体にしない。日本語の書体には `preload: false` を付ける（無いと、分割された数百のファイルを起動のたびに全部読む）。
@@ -61,12 +61,13 @@ npm run test:e2e            # Playwright で画面の主要な流れを検証（
 - **アイコン**は `@/components/icons` から import する（Phosphor。ESLint で検査している）。
 - **デザインシステム "Quiet Ledger"**: 白い地に、見出し・行・ヘアラインだけで組む（v7.2.0 から）。迷ったら足さずに消す。詳しくは `docs/architecture.md` の同じ節。
   - 画面の主役の数字は `Hero`（`src/components/ui/Hero.tsx`）の色の帯に載せる（ホームと振り返り）。色は状態を示す（収まっていれば緑、予算超え・赤字なら赤）。帯の縁に重ねる `panel` だけは面で囲ってよい。1画面に1つ。
+  - 設定は、灰色の地に節ごとの白い面を敷く（入れ物に `.grouped` を付けると、`Section` の中身に面が付く）。ホームと履歴も順にこの形へ移す。**振り返りは白い地のまま変えない**。
   - それ以外にカード（枠や影で囲った面）を作らない。まとまりは `Section`（`src/components/ui/Section.tsx`）の見出しと余白で示し、数字は `Figures`（`src/components/ui/Figures.tsx`）の列、表は `.ledger-table`。
   - 名前を左端、額を右端に置いて間を空けた行を作らない。名前のすぐ下に額を置いて2〜3列で並べるか、間に中身を置く（`TransactionRow`）。画面の左右の余白は `--page-gutter`。
   - **余白と揃え**: 画面もモーダルも、中身の左端と右端は `--page-gutter` の線に乗せる（`Container` と `AppModal` はテーマが付けるので `px` を書かない）。節と節のあいだは `--section-gap`、並べた列のあいだは `--col-gap`。面の無いアイコンボタンを端に置くときは、押せる範囲ではなく印の端を線に合わせる。色の印は `.amount-swatch`。
   - グラデーション・グラスモーフィズム・飾りのアイコン・色付きの左枠・バッジ・KPI のタイルは使わない。色はカテゴリ・収入・エラーなど意味のある所だけに付ける。
   - 説明の文を画面に並べない。無くても操作できる説明は見出しの横の `HelpTip`（「?」）に入れ、要らないものは消す。同じ事実を1画面に2回書かない。`·` `|` `/` で項目をつながず「、」か括弧にする。
-  - 墨で塗る主のボタンは1画面に1つ。ボタンの文は「変更を保存」「カテゴリを追加」のように、することを書く。
+  - 青で塗る主のボタンは1画面に1つ。ボタンの文は「変更を保存」「カテゴリを追加」のように、することを書く。
   - 弾む動き（`--spring`）は、押したものと、押して出てきたものだけに付ける。勝手に動くものは作らない。
   - 削除は `DeleteAction`（その場で確かめる）。モーダルの上にモーダルを重ねない。
 - **レスポンシブ**: モバイル判定は `useIsMobile()`（`src/hooks/useIsMobile.ts`。`(max-width: 768px)`）、ダーク表示の判定は `useIsDark()`。この 768px ブレークポイントが全体で共通。

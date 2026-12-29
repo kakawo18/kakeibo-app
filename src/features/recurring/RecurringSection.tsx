@@ -68,7 +68,7 @@ const RecurringRow = ({ transaction, onEdit }: { transaction: RecurringTransacti
   };
 
   return (
-    <Group gap={0} wrap="nowrap" style={{ borderTop: '1px solid var(--hairline)' }}>
+    <Group className="ruled" gap={0} wrap="nowrap">
       <Group
         className="ledger-row"
         gap={12}

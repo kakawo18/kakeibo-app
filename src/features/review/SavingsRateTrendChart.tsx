@@ -28,7 +28,7 @@ export const SavingsRateTrendChart: React.FC<SavingsRateTrendChartProps> = ({ su
       <ChartReadout title={`${current.year}年`} items={[{ label: '貯蓄率', value: rate }]} />
       <LineChart
         labels={chartData.map(({ year }) => `${year}年`)}
-        series={[{ label: '貯蓄率', color: 'var(--accent)', values: chartData.map((entry) => entry.rate) }]}
+        series={[{ label: '貯蓄率', color: 'var(--ink-1)', values: chartData.map((entry) => entry.rate) }]}
         formatTick={(value) => `${value}%`}
         selected={selected}
         onSelect={setPicked}

@@ -26,7 +26,7 @@ import {
 const comboboxProps = { keepMounted: false };
 
 const BORDER = '1px solid transparent';
-const CONTROL_RADIUS = 6;
+const CONTROL_RADIUS = 12;
 
 /** 浮いた面（候補の一覧・メニュー・説明の吹き出し）の見た目 */
 const floating = {
@@ -41,19 +41,19 @@ const floatingList = {
 };
 
 /**
- * ボタンの色。主の操作は黒の塗り、ほかは淡い面、軽い操作は文字だけの3段階にする。
+ * ボタンの色。主の操作は青の塗り、ほかは淡い面、軽い操作は文字だけの3段階にする。
  * 色を付けるのは削除（red）だけ
  */
-const inkVariants: VariantColorsResolver = (input) => {
+const buttonVariants: VariantColorsResolver = (input) => {
   const color = input.color ?? input.theme.primaryColor;
-  const ink = color === 'ink' || color === 'gray';
-  if (input.variant === 'default' || (ink && input.variant === 'light')) {
+  const plain = color === 'accent' || color === 'gray';
+  if (input.variant === 'default' || (plain && input.variant === 'light')) {
     return { background: 'var(--key)', hover: 'var(--key-hover)', color: 'var(--ink-1)', border: BORDER };
   }
-  if (ink && input.variant === 'filled') {
+  if (plain && input.variant === 'filled') {
     return { background: 'var(--accent-fill)', hover: 'var(--accent-fill-hover)', color: 'var(--accent-on)', border: BORDER };
   }
-  if (ink && input.variant === 'subtle') {
+  if (plain && input.variant === 'subtle') {
     return { background: 'transparent', hover: 'var(--key)', color: 'var(--ink-1)', border: BORDER };
   }
   if (color === 'red' && (input.variant === 'subtle' || input.variant === 'light')) {
@@ -69,8 +69,8 @@ const inkVariants: VariantColorsResolver = (input) => {
 };
 
 const theme = createTheme({
-  primaryColor: 'ink',
-  variantColorResolver: inkVariants,
+  primaryColor: 'accent',
+  variantColorResolver: buttonVariants,
   defaultRadius: CONTROL_RADIUS,
   fontFamily: 'var(--font-latin), var(--font-jp), system-ui, sans-serif',
   headings: {
@@ -88,7 +88,7 @@ const theme = createTheme({
       defaultProps: {
         // 画面と同じ左右の余白（globals.css）
         padding: 'var(--page-gutter)',
-        radius: 10,
+        radius: 22,
         overlayProps: { backgroundOpacity: 0.4 },
         transitionProps: { transition: 'fade-up', duration: 180 },
       },
@@ -139,9 +139,9 @@ const theme = createTheme({
       '#a9a9a3', '#83837d', '#575754', '#3a3a37', '#262624',
     ],
     // 主の色。画面に出る色は globals.css の --accent-* なので、Mantine が内側で使う分だけ
-    ink: [
-      '#f5f5f4', '#e9e9e6', '#d2d2ce', '#b0b0ab', '#8b8b86',
-      '#6f6f6b', '#575754', '#3a3a37', '#262624', '#1a1a19',
+    accent: [
+      '#e7eefb', '#d0ddf7', '#a9c4f1', '#7db0ff', '#5a93ee',
+      '#3b7be4', '#1a63db', '#1553ba', '#114498', '#0d3677',
     ],
     // ダーク表示の面と文字をデザイントークンにそろえる
     dark: [

@@ -36,3 +36,13 @@ test('画面・パネル・シート・入力フォームの左右の端が同�
   await expect(total).toBeVisible();
   expect((await edges(page.locator('.half-sheet .mantine-Modal-title'), width)).left).toBe(GUTTER);
 });
+
+test('設定の白い面と、下に浮かせたタブバーの左右の端がそろう', async ({ page, account, isMobile }) => {
+  test.skip(!isMobile, 'スマホの余白の確認');
+  await signUp(page, account);
+  const width = page.viewportSize()!.width;
+  await page.getByRole('link', { name: '設定' }).click();
+  await expect(page.locator('.section-body').first()).toBeVisible();
+  expect(await edges(page.locator('.section-body').first(), width)).toEqual({ left: 16, right: 16 });
+  expect(await edges(page.locator('.app-tabbar-bar'), width)).toEqual({ left: 16, right: 16 });
+});

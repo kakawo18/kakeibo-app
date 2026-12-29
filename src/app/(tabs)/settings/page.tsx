@@ -27,7 +27,7 @@ export default function SettingsPage() {
   const [dataOpened, setDataOpened] = useState(false);
 
   return (
-    <Container size="sm">
+    <Container size="sm" className="grouped">
       <Stack gap="var(--section-gap)">
         <BudgetSection />
         <RecurringSection />
