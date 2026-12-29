@@ -3,7 +3,7 @@
 /**
  * 左右スワイプで「前へ / 次へ」を発火する領域
  *
- * ホームと履歴では月の移動に、取引フォームでは支出／収入の切り替えに、日付選びのカレンダーでは
+ * ホームでは月の移動に、履歴では一覧とカレンダーの切り替えに、取引フォームでは支出／収入の切り替えに、日付選びのカレンダーでは
  * 月の移動に使う。画面（またはフォーム）全体を包んで使うこと。
  *
  * グラフのように自分で横の動きを受け取るものは data-own-swipe を付ける。その上から始めた動きは受け取らない。
@@ -24,10 +24,10 @@ const SETTLE = 'transform 260ms cubic-bezier(0.32, 0.72, 0, 1)';
 interface SwipeAreaProps {
   /** false のときはスワイプを受け取らない（デスクトップ用） */
   enabled?: boolean;
-  /** 右へスワイプ（＝左のものへ戻る） */
-  onPrevious: () => void;
-  /** 左へスワイプ（＝右のものへ進む） */
-  onNext: () => void;
+  /** 右へスワイプ（＝左のものへ戻る）。省くと、その向きには動かない */
+  onPrevious?: () => void;
+  /** 左へスワイプ（＝右のものへ進む）。省くと、その向きには動かない */
+  onNext?: () => void;
   style?: React.CSSProperties;
   children: React.ReactNode;
 }
@@ -87,15 +87,16 @@ export const SwipeArea: React.FC<SwipeAreaProps> = ({
         horizontal = true;
         area.style.transition = 'none';
       }
-      area.style.transform = `translateX(${dx * FOLLOW}px)`;
+      const movable = dx > 0 ? latest.current.onPrevious : latest.current.onNext;
+      area.style.transform = movable ? `translateX(${dx * FOLLOW}px)` : '';
     };
 
     const handleEnd = () => {
       const swiped = horizontal && Math.abs(dx) > SWIPE_THRESHOLD;
       settle();
       if (!swiped) return;
-      if (dx > 0) latest.current.onPrevious();
-      else latest.current.onNext();
+      if (dx > 0) latest.current.onPrevious?.();
+      else latest.current.onNext?.();
     };
 
     area.addEventListener('touchstart', handleStart, { passive: true });

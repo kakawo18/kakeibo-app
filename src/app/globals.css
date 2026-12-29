@@ -1492,6 +1492,34 @@ body:has(.page-controls) .app-tabbar {
   overflow: hidden;
 }
 
+/* 履歴の一覧とカレンダーを切り替えたとき、新しいほうを来た側から滑り込ませる */
+.view-slide {
+  --slide-from: -64px;
+  animation: view-slide 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.view-slide[data-from='right'] {
+  --slide-from: 64px;
+}
+
+/* 滑り込むあいだ、はみ出した分で画面が横に動かないようにする */
+.tab-page:has(.view-slide) {
+  overflow-x: clip;
+}
+
+@keyframes view-slide {
+  from {
+    transform: translateX(var(--slide-from));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-slide {
+    animation: none;
+  }
+}
+
 /* 履歴のカレンダー（SpendingCalendar） */
 .spending-calendar {
   padding: 8px 10px 10px;
