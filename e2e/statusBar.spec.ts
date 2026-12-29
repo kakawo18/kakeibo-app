@@ -48,7 +48,7 @@ test('上端の帯が、ホームでは地と、振り返りでは色の帯（He
   await page.locator('.category-chip').first().click();
   await page.locator('.keypad').getByRole('button', { name: '5', exact: true }).click();
   await page.getByRole('button', { name: '記録する' }).click();
-  await expect(page.locator('.bar-row').first()).toBeVisible();
+  await expect(page.locator('.area-tile').first()).toBeVisible();
   await page.getByRole('link', { name: '振り返り' }).click();
   await expect(page.locator('.hero')).toBeVisible();
   const colors = await page.evaluate(() => ({

@@ -200,8 +200,6 @@ export function DashboardContent() {
         </Stack>
         <Stack gap={12}>
           <ExpenseBreakdown
-            // 月を変えたら「残りも表示」を畳み直す
-            key={selectedMonth}
             categories={overview.categories}
             onSelect={openCategory}
           />

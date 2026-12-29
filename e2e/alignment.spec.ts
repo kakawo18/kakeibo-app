@@ -35,7 +35,9 @@ test('画面・パネル・シート・入力フォームの左右の端が同�
   await expect(totals).toBeVisible();
   expect(await edges(totals, width)).toEqual(inside);
 
-  await page.locator('.bar-row').first().click();
+  const figure = page.getByRole('region', { name: '支出の内訳' }).locator('.area-figure');
+  expect(await edges(figure, width)).toEqual(inside);
+  await figure.locator('.area-tile').first().click();
   const total = page.locator('.half-sheet .day-head').first();
   await expect(total).toBeVisible();
   expect((await edges(page.locator('.half-sheet .mantine-Modal-title'), width)).left).toBe(GUTTER);
