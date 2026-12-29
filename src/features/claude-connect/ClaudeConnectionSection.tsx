@@ -139,11 +139,11 @@ export const ClaudeConnectionSection = () => {
       {connections.map((connection) => (
         <Group
           key={connection.id}
+          className="ruled"
           justify="space-between"
           wrap="nowrap"
           gap="sm"
           py={6}
-          style={{ borderTop: '1px solid var(--hairline)' }}
         >
           <Box style={{ minWidth: 0 }}>
             <Text fz={14}>{formatDateTime(connection.connectedAt)} に許可</Text>

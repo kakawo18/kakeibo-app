@@ -95,13 +95,13 @@
   /* 帯に重ねるパネルの面 */
   --panel: #ffffff;
 
-  /* 押すもの・選んでいるもの。色は付けず、インクの濃さで示す。
-     --accent は線と枠、--accent-fill は塗り、--accent-on は塗りの上の文字 */
-  --accent: #1a1a19;
-  --accent-fill: #1a1a19;
-  --accent-fill-hover: #3a3a37;
+  /* 押すもの・選んでいるもの。青は操作だけに使い、カテゴリと状態の色には使わない。
+     --accent は線と枠と文字、--accent-fill は塗り、--accent-on は塗りの上の文字、--accent-soft は選んだタブの面 */
+  --accent: #1a63db;
+  --accent-fill: #1a63db;
+  --accent-fill-hover: #1553ba;
   --accent-on: #ffffff;
-  --accent-soft: #e9e9e6;
+  --accent-soft: #e7eefb;
 
   /* 主でないボタン・カテゴリの選択肢など、押せるものの淡い面 */
   --key: #f0f0ee;
@@ -126,14 +126,16 @@
   --series-investment: #81559b;
   --series-expense: #83837d;
 
-  /* 下部タブバー。アイコン行の高さと、その下に確保する余白を分けて持つ。
-     iOS のホームインジケータ（画面下端のバー）にタップ領域が近すぎると
-     スワイプ操作を誤爆するため、ラベルの下に余白を空ける。
+  /* 下部タブバー。画面の下に浮かせる。バーの行の高さ（「＋」が上へはみ出す分を含む）と、
+     その下に確保する余白を分けて持つ。iOS のホームインジケータ（画面下端のバー）に
+     タップ領域が近すぎるとスワイプ操作を誤爆するため、下に余白を空ける。
      --tabbar-height はバー全体の高さで、操作の列の位置と本文の下余白がこれを参照する。
      バーはモバイルにしか出ないので、既定は 0 にして下のメディアクエリで与える */
-  --tabbar-content-height: 60px;
-  /* ホームインジケータのある端末ではその高さ（34px）、無い端末では 8px */
-  --tabbar-bottom-gap: max(8px, env(safe-area-inset-bottom));
+  --tabbar-content-height: 72px;
+  /* ホームインジケータのある端末（34px）では 24px、無い端末では 12px */
+  --tabbar-bottom-gap: max(12px, env(safe-area-inset-bottom) - 10px);
+  --tabbar-face: #ffffff;
+  --tabbar-shadow: 0 4px 20px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);
   /* タブバーの上に置く操作の列（PageControls） */
   --page-controls-height: 52px;
   --tabbar-height: 0px;
@@ -144,9 +146,11 @@
   --col-gap: 24px;
   --section-gap: 48px;
 
-  /* 角丸はボタンと入力欄、浮いた面だけに付ける */
-  --radius-control: 6px;
-  --radius-float: 10px;
+  /* 角丸。ボタンと入力欄、浮いた面、中身を載せる面（.grouped）、帯のパネル（Hero） */
+  --radius-control: 12px;
+  --radius-float: 16px;
+  --radius-card: 22px;
+  --radius-panel: 10px;
 
   /* 影は、画面の上に浮いているもの（メニューや説明の吹き出し）だけ */
   --shadow-raised: 0 6px 20px rgba(20, 20, 18, 0.14);
@@ -172,17 +176,20 @@
   --sunday: #ee7470;
   --saturday: #84aee6;
 
+  --tabbar-face: #26262b;
+  --tabbar-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+
   --hero: #23644e;
   --hero-over: #9c4237;
   --hero-ink-2: rgba(255, 255, 255, 0.84);
   --hero-line: rgba(255, 255, 255, 0.45);
   --panel: #242422;
 
-  --accent: #f1f1ee;
-  --accent-fill: #f1f1ee;
-  --accent-fill-hover: #d5d5d0;
-  --accent-on: #161615;
-  --accent-soft: #35352f;
+  --accent: #7db0ff;
+  --accent-fill: #7db0ff;
+  --accent-fill-hover: #9dc3ff;
+  --accent-on: #0e0e11;
+  --accent-soft: #33415c;
 
   --key: #2a2a28;
   --key-hover: #353532;
@@ -334,11 +341,65 @@ html .mantine-Modal-header {
    アプリ共通ユーティリティ
    ============================================================ */
 
-/* モーダルの中身も画面と同じ線にそろえる（padding はテーマで --page-gutter を渡している） */
-@media (min-width: 769px) {
+/* モーダルの左右の余白（padding はテーマで --page-gutter を渡している）。
+   灰色の地の画面（.grouped）から開いても変わらないよう、ここで決める */
+.mantine-Modal-root {
+  --page-gutter: 24px;
+}
+
+@media (max-width: 359px) {
   .mantine-Modal-root {
-    --page-gutter: 24px;
+    --page-gutter: 20px;
   }
+}
+
+/* 灰色の地に、節ごとに白い面を敷く画面。中身の入れ物に .grouped を付ける。
+   地の色は時計の下の帯（.status-strip）にも要るので、body で差し替える */
+body:has(.grouped) {
+  --app-page: #f2f2f7;
+  --app-surface-2: #f2f2f7;
+  --key: #ececf1;
+  --key-hover: #e3e3e8;
+  --page-gutter: 16px;
+  --section-gap: 32px;
+}
+
+[data-mantine-color-scheme="dark"] body:has(.grouped) {
+  --app-page: #0e0e11;
+  --app-surface: #1c1c1f;
+  --app-surface-2: #26262b;
+  --key: #2b2b30;
+  --key-hover: #35353b;
+  --segment: #55555e;
+}
+
+.grouped .section-head {
+  margin-bottom: 14px;
+  /* 地の上に置くボタンは白い面にする */
+  --key: var(--app-surface);
+}
+
+.grouped .section-body {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--app-surface);
+}
+
+/* 一覧の行のあいだの線 */
+.ruled {
+  border-top: 1px solid var(--hairline);
+}
+
+/* 面の上の端が区切りになるので、最初の行の線は消す */
+.grouped .section-body > .ruled:first-child,
+.grouped .section-body > .setting-grid:first-child > .ruled:nth-child(-n + 2) {
+  border-top-color: transparent;
+}
+
+/* 行の一覧は、行の高さが余白を持っている */
+.grouped .section-body:has(> .ruled:first-child),
+.grouped .section-body:has(> .setting-grid:first-child) {
+  padding-block: 6px;
 }
 
 .mantine-Modal-header {
@@ -396,18 +457,57 @@ html .mantine-Modal-header {
 
 /* モバイルの下部タブバー
    z-index はヘッダーと同格の 100。モーダル(200)より下にする理由は上と同じ。
-   下の文字が透けて読みにくくなるので、面は不透明にする。
-   safe-area の分だけ内側に余白を足し、iOS のホームインジケータにラベルが被らないようにする */
+   バーは画面の下に浮かせ、まわりには中身が通る。文字が透けて読みにくくならないよう、バーの面は不透明にする。
+   外側（.app-tabbar）は位置を決めるだけで、バーの横を押したときは下の中身が受け取る */
 .app-tabbar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 100;
+  height: var(--tabbar-height);
+  padding: 8px 16px var(--tabbar-bottom-gap);
+  pointer-events: none;
+}
+
+/* すぐ上に操作の列（PageControls）がある画面では、列とバーのすき間に中身をのぞかせない */
+body:has(.page-controls) .app-tabbar {
   background: var(--app-surface);
-  border-top: 1px solid var(--hairline);
-  /* ホームインジケータからタップ領域を離す */
-  padding-bottom: var(--tabbar-bottom-gap);
+}
+
+.app-tabbar-bar {
+  display: flex;
+  align-items: center;
+  max-width: 480px;
+  height: 64px;
+  margin-inline: auto;
+  padding: 4px;
+  border-radius: 32px;
+  background: var(--tabbar-face);
+  box-shadow: var(--tabbar-shadow);
+  pointer-events: auto;
+}
+
+.app-tabbar-tab {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 28px;
+  color: var(--ink-2);
+}
+
+.app-tabbar-tab[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.app-tabbar-tab:focus-visible {
+  border-radius: 28px;
 }
 
 /* モバイルの見出し（画面の名前）。固定しないので、読み進めると流れて画面が広く使える */
@@ -466,14 +566,21 @@ html .mantine-Modal-header {
 }
 
 .app-tabbar-add {
-  width: 56px;
-  height: 44px;
-  border-radius: var(--radius-control);
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  margin: -12px 6px 0;
+  border-radius: 32px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.24);
   background: var(--accent-fill);
   color: var(--accent-on);
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.app-tabbar-add:focus-visible {
+  border-radius: 32px;
 }
 
 /* タブ配下ページの下余白。モバイルは固定タブバーの分だけ余分に空ける
@@ -526,7 +633,7 @@ html .mantine-Modal-header {
   .mantine-Modal-root:not([data-full-screen]) .mantine-Modal-content {
     flex: 0 0 100%;
     max-height: calc(92dvh - env(safe-area-inset-top));
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -935,7 +1042,7 @@ html .mantine-Modal-header {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--radius-float);
+  border-radius: var(--radius-panel);
   background: var(--hero-face);
 }
 
@@ -983,7 +1090,7 @@ html .mantine-Modal-header {
   /* 広げた分と内側の余白を同じにして、中の文字を帯のグラフの左端にそろえる */
   margin: -44px 12px 0;
   padding: 16px 12px 12px;
-  border-radius: var(--radius-float);
+  border-radius: var(--radius-panel);
   background: var(--panel);
   box-shadow: 0 0 0 1px var(--hairline);
 }

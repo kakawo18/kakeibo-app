@@ -14,12 +14,12 @@ interface SettingRowProps {
 /** 設定の一覧の1件（`.setting-grid` の中に並べる）。押すと編集を開く（削除は編集画面の中に置く） */
 export const SettingRow = ({ name, color, onEdit, detail, actions }: SettingRowProps) => (
   <Group
-    className={actions ? undefined : 'ledger-row'}
+    className={actions ? 'ruled' : 'ruled ledger-row'}
     gap={8}
     wrap="nowrap"
     mih={52}
     py={actions ? 0 : 8}
-    style={{ borderTop: '1px solid var(--hairline)', cursor: actions ? undefined : 'pointer' }}
+    style={{ cursor: actions ? undefined : 'pointer' }}
     {...(actions ? {} : pressable(onEdit, `${name}を編集`))}
   >
     <span className="amount-swatch" style={{ background: color }} />

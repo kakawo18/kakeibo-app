@@ -6,7 +6,7 @@
  * 中央に取引の追加ボタンを置く。どのタブからでも同じ場所で押せる。
  *
  * z-index はヘッダーと同じ 100。Mantine のモーダル(200)より必ず下にする（AGENTS.md）。
- * 高さは globals.css の --tabbar-content-height（アイコン行）と --tabbar-bottom-gap
+ * 高さは globals.css の --tabbar-content-height（バーの行）と --tabbar-bottom-gap
  * （ホームインジケータ避けの余白）。合計が --tabbar-height で、本文の下余白がこれを参照する。
  *
  * ホームと履歴のあいだでは、見ている月(?month=)を引き継ぐ（tabHref を参照）。
@@ -14,7 +14,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Box, Group, Text, UnstyledButton } from '@mantine/core';
+import { Box, Text, UnstyledButton } from '@mantine/core';
 import { IconPlus } from '@/components/icons';
 import { TABS, TabDefinition, findActiveTab, tabHref } from '@/components/nav/tabs';
 
@@ -38,14 +38,7 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
         component={Link}
         href={tabHref(tab, month)}
         aria-current={active ? 'page' : undefined}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 4,
-          color: active ? 'var(--ink-1)' : 'var(--ink-2)',
-        }}
+        className="app-tabbar-tab"
       >
         <Icon size={22} weight={active ? 'fill' : 'regular'} />
         <Text fz={11} fw={600} style={{ color: 'inherit', lineHeight: 1 }}>
@@ -57,19 +50,13 @@ const TabBarView = ({ month, onAddTransaction }: AppTabBarProps & { month: strin
 
   return (
     <Box className="app-tabbar" component="nav" aria-label="メインナビゲーション" hiddenFrom="sm">
-      <Group gap={0} grow h="var(--tabbar-content-height)" align="stretch">
+      <div className="app-tabbar-bar">
         {TABS.slice(0, TABS_BEFORE_ADD).map(renderTab)}
-        <UnstyledButton
-          onClick={onAddTransaction}
-          aria-label="追加"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
-          <span className="app-tabbar-add">
-            <IconPlus size={24} weight="bold" />
-          </span>
+        <UnstyledButton onClick={onAddTransaction} aria-label="追加" className="app-tabbar-add">
+          <IconPlus size={28} weight="bold" />
         </UnstyledButton>
         {TABS.slice(TABS_BEFORE_ADD).map(renderTab)}
-      </Group>
+      </div>
     </Box>
   );
 };

@@ -54,7 +54,7 @@ export const SyncStatusBanner = () => {
         aria-live="polite"
         px="sm"
         py={8}
-        style={{ borderRadius: 'var(--radius-control)', background: 'var(--app-surface-2)' }}
+        style={{ borderRadius: 'var(--radius-control)', background: 'var(--key)' }}
       >
         <Icon size={16} style={{ flexShrink: 0, color: 'var(--ink-2)' }} aria-hidden />
         <Text fz={13}>

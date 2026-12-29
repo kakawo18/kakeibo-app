@@ -263,10 +263,10 @@ export const CategorySection = () => {
           {archivedList.map((category) => (
             <Group
               key={category.id}
+              className="ruled"
               gap={8}
               wrap="nowrap"
               mih={48}
-              style={{ borderTop: '1px solid var(--hairline)' }}
             >
               <span
                 className="amount-swatch"
