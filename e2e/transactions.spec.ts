@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect, signUp } from './fixtures';
+import { composeText, test, expect, signUp } from './fixtures';
 
 /** 指で from を押さえたまま下へ引く */
 const dragDown = async (page: Page, from: Locator, distance: number) => {
@@ -310,4 +310,15 @@ test('途中で閉じた内容は次に開いたときに残り、記録した�
   await open();
   await form.getByRole('button', { name: '消して新しく入れる' }).click();
   await expect(form.getByLabel('金額', { exact: true })).toHaveValue('');
+});
+
+test('取引の金額は、日本語入力でも数字が重ならない', async ({ page, account }) => {
+  await signUp(page, account);
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  const amount = page.getByRole('dialog').getByLabel('金額', { exact: true });
+  await amount.click();
+  await composeText(page, ['1', '11', '115', '1150']);
+  await expect(amount).toHaveValue('1,150');
+  await amount.press('5');
+  await expect(amount).toHaveValue('11,505');
 });

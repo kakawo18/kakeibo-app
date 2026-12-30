@@ -5,7 +5,7 @@
  *
  * 見た目は globals.css の「取引の入力フォーム」。
  */
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { ActionIcon, Button, Text } from '@mantine/core';
 import { useIsDark } from '@/hooks/useIsDark';
 import { IconX } from '@/components/icons';
@@ -62,19 +62,25 @@ interface AmountFieldProps {
 /** 大きな金額の欄 */
 export const AmountField = ({ value, onChange, isMobile, error, hint }: AmountFieldProps) => {
   const id = useId();
+  // 変換の確定前の文字。「,」を付けて書き換えると同じ数字が重なって入るので、確定するまではそのまま見せる
+  const [composing, setComposing] = useState<string | null>(null);
+  const shown = composing ?? formatAmount(value);
   return (
     <>
       <div className="entry-amount" onClick={() => document.getElementById(id)?.focus()}>
         <span aria-hidden style={{ fontSize: 34 }}>¥</span>
         <span className="entry-amount-field">
-          <span aria-hidden>{formatAmount(value) || '0'}</span>
+          <span aria-hidden>{shown || '0'}</span>
           <input
             id={id}
             aria-label="金額"
             aria-invalid={Boolean(error)}
             aria-describedby={`${id}-note`}
-            value={formatAmount(value)}
+            value={shown}
+            onCompositionStart={(event) => setComposing(event.currentTarget.value)}
+            onCompositionEnd={() => setComposing(null)}
             onChange={(event) => {
+              if (composing !== null) setComposing(event.currentTarget.value);
               const next = parseAmountText(event.currentTarget.value);
               onChange(() => next);
             }}

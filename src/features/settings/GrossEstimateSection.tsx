@@ -21,6 +21,7 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconTrash } from '@/components/icons';
+import { MoneyInput } from '@/components/ui/MoneyInput';
 import { HelpTip } from '@/components/ui/HelpTip';
 import { Section } from '@/components/ui/Section';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -141,15 +142,11 @@ export const GrossEstimateSection = () => {
             {years.map((year) => (
               <Group key={year} gap="xs" wrap="nowrap" align="flex-start">
                 <Text size="sm" w={64} pt={12} className="tabular-nums">{year}年</Text>
-                <NumberInput
+                <MoneyInput
                   aria-label={`${year}年の支払金額`}
                   value={draft.actual[year]}
                   onChange={(value) => update({ actual: { ...draft.actual, [year]: value } })}
                   error={checked && amountErrors[year]}
-                  prefix="¥"
-                  thousandSeparator=","
-                  allowDecimal={false}
-                  allowNegative={false}
                   style={{ flex: 1 }}
                 />
                 <ActionIcon
