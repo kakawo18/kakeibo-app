@@ -76,3 +76,13 @@ export const signUp = async (page: Page, account: TestAccount) => {
   await page.getByRole('button', { name: '登録する' }).click();
   await expectSignedIn(page);
 };
+
+/** 日本語入力のように、確定前の文字を1文字ずつ伸ばしてから確定する */
+export const composeText = async (page: Page, steps: string[]) => {
+  const session = await page.context().newCDPSession(page);
+  for (const text of steps) {
+    await session.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length });
+    await page.waitForTimeout(50);
+  }
+  await session.send('Input.insertText', { text: steps[steps.length - 1] });
+};

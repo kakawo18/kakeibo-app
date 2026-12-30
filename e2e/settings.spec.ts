@@ -1,4 +1,4 @@
-import { expect, signUp, test } from './fixtures';
+import { composeText, expect, signUp, test } from './fixtures';
 
 test('カテゴリを追加し、サブカテゴリを足して、削除できる', async ({ page, account }) => {
   await signUp(page, account);
@@ -36,4 +36,49 @@ test('カテゴリを追加し、サブカテゴリを足して、削除でき�
   await editForm.getByRole('button', { name: '削除する' }).click();
   await expect(editForm).toBeHidden();
   await expect(row).toHaveCount(0);
+});
+
+test('予算は、日本語入力でも数字が重ならず、打っている途中の額を保存しない', async ({ page, account }) => {
+  await signUp(page, account);
+  await page.goto('/settings');
+  const budget = page.getByRole('textbox', { name: '月間予算', exact: true });
+  await expect(budget).toHaveValue('100,000');
+
+  await budget.fill('');
+  await composeText(page, ['1', '11', '115']);
+  // 途中で止まっても保存しない（以前は 600ms で保存していた）
+  await page.waitForTimeout(1000);
+  await expect(page.getByText('保存しました')).toHaveCount(0);
+  await budget.pressSequentially('000');
+  await expect(budget).toHaveValue('115000');
+  await budget.press('Enter');
+  await expect(page.getByText('保存しました')).toBeVisible();
+  await expect(budget).toHaveValue('115,000');
+
+  // 空欄のまま離れると、保存済みの額に戻る
+  await budget.fill('');
+  await budget.blur();
+  await expect(budget).toHaveValue('115,000');
+
+  // 入力欄からほかの画面へ直接移っても保存する
+  await budget.fill('120000');
+  await page.getByRole('link', { name: 'ホーム' }).click();
+  await expect(page.getByText('予算 12万円')).toBeVisible();
+  await page.goto('/settings');
+  await expect(budget).toHaveValue('120,000');
+});
+
+test('源泉徴収票の支払金額は、日本語入力でも数字が重ならない', async ({ page, account }) => {
+  await signUp(page, account);
+  await page.goto('/settings');
+  await page.getByRole('textbox', { name: '支払金額を入力する年' }).click();
+  await page.getByRole('option').first().click();
+  const amount = page.getByRole('textbox', { name: /年の支払金額$/ });
+  await amount.click();
+  await composeText(page, ['4', '43', '432', '4321', '43210', '432100', '4321000']);
+  await expect(amount).toHaveValue('4321000');
+  await amount.blur();
+  await expect(amount).toHaveValue('4,321,000');
+  await page.getByRole('button', { name: '変更を保存' }).click();
+  await expect(page.getByText('振り返りの額面に反映しました')).toBeVisible();
 });
