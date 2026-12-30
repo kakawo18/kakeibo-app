@@ -87,6 +87,8 @@ export interface PaymentMethodSetting {
   isCash: boolean;           // true=現金扱い(カード支払い判定に使用)
   rewardRate: number;        // 還元率(0.01 = 1%)。現金は0
   color: string;             // カード還元表示用の単色
+  /** 以前の名前。旧名で記録した取引も今の名前で扱う（domain/paymentMethods.ts） */
+  aliases?: string[];
 }
 
 /**

@@ -35,12 +35,13 @@ const searchableTexts = (t: Transaction, rules: TransactionRules): string[] =>
     rules.subcategoryName(t),
     t.category,
     t.subcategory,
+    rules.paymentMethodName(t),
     t.paymentMethod,
   ].filter((value): value is string => Boolean(value));
 
 /**
  * メモ・カテゴリ・サブカテゴリ・支払方法のどれかに、正規化済みのキーワードを含むか。
- * カテゴリは今の名前と、改名前の名前（取引に記録された名前）の両方で引ける（#97）
+ * カテゴリと支払方法は、今の名前と、改名前の名前（取引に記録された名前）の両方で引ける（#97）
  */
 export const matchesSearchText = (
   t: Transaction,

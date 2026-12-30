@@ -5,6 +5,7 @@
  * このファイルは純関数のみを提供し、設定の取得はコンポーネント側で行う。
  */
 import { Transaction, PaymentMethodSetting } from '@/types';
+import { paymentMethodsByName } from './paymentMethods';
 
 /**
  * 1件分のポイント（1ポイント未満は切り捨て）
@@ -20,30 +21,28 @@ export const calculateMonthlyCardRewards = (
   transactions: Pick<Transaction, 'type' | 'paymentMethod' | 'amount'>[],
   paymentMethods: PaymentMethodSetting[]
 ) => {
-  // 還元対象(現金以外かつ還元率>0)の支払方法名 → 還元率
-  const rateByName = new Map(
-    paymentMethods
-      .filter((m) => !m.isCash && m.rewardRate > 0)
-      .map((m) => [m.name, m.rewardRate])
-  );
+  // 以前の名前で記録された取引も、今の名前のカードに数える
+  const byName = paymentMethodsByName(paymentMethods);
 
   const cardRewards: Record<string, { amount: number; points: number }> = {};
   let totalPoints = 0;
 
-  transactions
-    .filter((t) => t.type === 'expense' && t.paymentMethod && rateByName.has(t.paymentMethod))
-    .forEach((transaction) => {
-      const cardType = transaction.paymentMethod!; // 上のfilterで既にチェック済み
-      const points = calculateCardRewards(transaction.amount, rateByName.get(cardType)!);
+  transactions.forEach((transaction) => {
+    if (transaction.type !== 'expense' || !transaction.paymentMethod) return;
+    const method = byName.get(transaction.paymentMethod);
+    // 還元対象は現金以外かつ還元率>0
+    if (!method || method.isCash || method.rewardRate <= 0) return;
+    const cardType = method.name;
+    const points = calculateCardRewards(transaction.amount, method.rewardRate);
 
-      if (!cardRewards[cardType]) {
-        cardRewards[cardType] = { amount: 0, points: 0 };
-      }
+    if (!cardRewards[cardType]) {
+      cardRewards[cardType] = { amount: 0, points: 0 };
+    }
 
-      cardRewards[cardType].amount += transaction.amount;
-      cardRewards[cardType].points += points;
-      totalPoints += points;
-    });
+    cardRewards[cardType].amount += transaction.amount;
+    cardRewards[cardType].points += points;
+    totalPoints += points;
+  });
 
   return {
     cardRewards,

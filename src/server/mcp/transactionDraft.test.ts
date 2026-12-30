@@ -166,6 +166,17 @@ describe('draftTransactionChange', () => {
     expect(result.changedFields).toEqual([]);
   });
 
+  it('支払方法も今の名前で比べ、改名前の名前を指定したら今の名前を案内する', () => {
+    const settings = settingsWith((s) => ({
+      ...s,
+      paymentMethods: s.paymentMethods.map((m) => (m.id === 'card' ? { ...m, name: '新カード', aliases: ['楽天カード'] } : m)),
+    }));
+    const result = draftTransactionChange(existing, { paymentMethod: '新カード' }, settings, TODAY);
+    expect(result.changedFields).toEqual([]);
+    expect(result.before.paymentMethod).toBe('新カード');
+    rejects(() => draftTransactionChange(existing, { paymentMethod: '楽天カード' }, settings, TODAY), /「新カード」に改名されています/);
+  });
+
   it('改名前の名前で記録された取引に今の名前を渡しても、変更なしになる', () => {
     const old = tx('2026-10-20', 'expense', 500, '食費', { id: 'old' });
     const result = draftTransactionChange(old, { category: '食料品' }, renamedFood, TODAY);

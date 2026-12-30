@@ -241,6 +241,7 @@ const parsePaymentMethod = (value: unknown): PaymentMethodSetting => {
     isCash: value.isCash === true,
     rewardRate: rewardRate as number,
     color: typeof value.color === 'string' ? value.color : fail('支払方法の色が不正です'),
+    ...parseAliases(value.aliases),
   };
 };
 

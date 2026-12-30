@@ -16,7 +16,7 @@ import { CategorySetting, SubcategorySetting } from '@/types';
 export type UsageCheck = (categoryNames: string[], subcategoryNames?: string[]) => boolean;
 
 /** 以前の名前に oldName を足す。今の名前と同じものは外す（元の名前に戻したとき） */
-const nextAliases = (
+export const nextAliases = (
   aliases: string[] | undefined,
   oldName: string | undefined,
   newName: string

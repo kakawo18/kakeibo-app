@@ -75,6 +75,22 @@ describe('serializeSettings / deserializeSettings', () => {
   });
 });
 
+describe('支払方法の以前の名前', () => {
+  it('往復で内容が変わらず、持っていない支払方法には書かない', () => {
+    const [cash, card, ...rest] = testSettings.paymentMethods;
+    const settings = {
+      ...testSettings,
+      paymentMethods: [cash, { ...card, aliases: ['旧カード'] }, ...rest],
+      createdAt: at,
+      updatedAt: at,
+    };
+    const serialized = serializeSettings(settings);
+    expect('aliases' in serialized.paymentMethods[0]).toBe(false);
+    expect(deserializeSettings(serialized)).toEqual(settings);
+    expect(toSettingsPatchData({ paymentMethods: settings.paymentMethods }, at).paymentMethods[1].aliases).toEqual(['旧カード']);
+  });
+});
+
 describe('カテゴリの色（v7.2.5 で配色を替えた）', () => {
   it('前の配色で保存されたカテゴリとサブカテゴリは今の色で読み、支払方法の色は変えない', () => {
     const saved = deserializeSettings({

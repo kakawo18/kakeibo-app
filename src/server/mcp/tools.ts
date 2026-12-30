@@ -20,6 +20,7 @@ import { isMcpWriteEnabled } from '../config';
 import { UserFacingError } from '../errors';
 import { runTool } from './result';
 import { registerWriteTools } from './writeTools';
+import { createTransactionRules } from '@/domain/transactionRules';
 import {
   DAY_PATTERN,
   MONTH_PATTERN,
@@ -227,11 +228,12 @@ export const registerKakeiboTools = (server: McpServer): void => {
     async (ctx) =>
       runTool('list_recurring_transactions', ctx, async (uid) => {
         const thisMonth = getCurrentMonth();
-        const [recurring, transactions] = await Promise.all([
+        const [settings, recurring, transactions] = await Promise.all([
+          readSettings(uid),
           readRecurringTransactions(uid),
           readTransactions(uid, { from: monthStart(thisMonth), before: nextMonthStart(thisMonth) }),
         ]);
-        return buildRecurringList(recurring, transactions, thisMonth);
+        return buildRecurringList(recurring, transactions, thisMonth, createTransactionRules(settings));
       })
   );
 

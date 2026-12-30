@@ -11,6 +11,7 @@
  * 自由に追加・変更しても集計が壊れない。
  */
 import { Transaction, TransactionType, UserSettings, CategoryRole } from '@/types';
+import { paymentMethodsByName } from './paymentMethods';
 
 /** カテゴリ判定に必要な最小限のフィールド */
 export type CategoryLike = Pick<Transaction, 'category'> & Partial<Pick<Transaction, 'subcategory' | 'affectsExpense'>>;
@@ -35,6 +36,8 @@ export interface TransactionRules {
   subcategoryName(t: CategoryLike): string | undefined;
   /** 内訳・年間集計の分類キー（サブカテゴリ優先、今の名前） */
   chartKey(t: CategoryLike): string;
+  /** 取引の支払方法の今の名前（改名前の名前も今の名前にする）。無ければ undefined */
+  paymentMethodName(t: Pick<Transaction, 'paymentMethod'>): string | undefined;
 }
 
 /** サブカテゴリ役割マップのキー(区切りにNUL文字を使いカテゴリ名との衝突を防ぐ) */
@@ -97,10 +100,8 @@ export const createTransactionRules = (
     }
   }
 
-  // 現金扱いの支払方法名
-  const cashMethods = new Set(
-    settings.paymentMethods.filter((m) => m.isCash).map((m) => m.name)
-  );
+  // 今の名前・以前の名前 → 支払方法
+  const methodsByName = paymentMethodsByName(settings.paymentMethods);
 
   const hasRole = (t: CategoryLike, role: CategoryRole): boolean => {
     if (categoryRoles.get(t.category)?.has(role)) return true;
@@ -133,7 +134,7 @@ export const createTransactionRules = (
     deriveTransactionFlags: (category, paymentMethod) => {
       // 設定に未登録の支払方法もカード扱い(旧「'現金'以外は全てカード」互換。
       // CSVインポート等で未知の名前が来ても取引タイプの判定を変えないため)
-      if (paymentMethod && !cashMethods.has(paymentMethod)) {
+      if (paymentMethod && !methodsByName.get(paymentMethod)?.isCash) {
         return { transactionType: 'card_payment', affectsExpense: true };
       }
       return { transactionType: 'normal', affectsExpense: true };
@@ -141,11 +142,14 @@ export const createTransactionRules = (
     categoryName,
     subcategoryName,
     chartKey: (t) => subcategoryName(t) || categoryName(t),
+    paymentMethodName: (t) =>
+      t.paymentMethod ? methodsByName.get(t.paymentMethod)?.name ?? t.paymentMethod : undefined,
   };
 };
 
-/** 支払方法の「未設定」と空文字を同じに扱う */
-const normalizeMethod = (method: string | undefined): string => method?.trim() ?? '';
+/** 比べるための支払方法の名前。「未設定」と空文字、以前の名前と今の名前を同じに扱う */
+const normalizeMethod = (method: string | undefined, rules: TransactionRules): string =>
+  rules.paymentMethodName({ paymentMethod: method?.trim() }) ?? '';
 
 /**
  * 既存の取引を編集して保存するときの集計フラグ（#99）
@@ -171,7 +175,7 @@ export const resolveFlagsOnEdit = (
     };
   }
 
-  if (normalizeMethod(existing.paymentMethod) === normalizeMethod(next.paymentMethod)) {
+  if (normalizeMethod(existing.paymentMethod, rules) === normalizeMethod(next.paymentMethod, rules)) {
     return {
       transactionType: existing.transactionType ?? derived.transactionType,
       affectsExpense: true,

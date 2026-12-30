@@ -74,6 +74,7 @@ const EntryForm = ({
   // 改名前の名前で記録された取引は今の名前で開く（#97）
   const editingCategory = editing ? rules.categoryName(editing) : undefined;
   const editingSubcategory = (editing && rules.subcategoryName(editing)) || undefined;
+  const editingPayment = editing ? rules.paymentMethodName(editing) : undefined;
 
   // 途中で閉じた内容があれば、続きから始める
   const [draft] = useState(() => {
@@ -93,7 +94,7 @@ const EntryForm = ({
   const [amount, setAmount] = useState(editing ? parseAmountText(String(editing.amount)) : draft?.amount ?? '');
   const [category, setCategory] = useState(editingCategory ?? draft?.category ?? '');
   const [subcategory, setSubcategory] = useState(editingSubcategory ?? draft?.subcategory ?? '');
-  const [paymentMethod, setPaymentMethod] = useState(editing?.paymentMethod ?? draft?.paymentMethod ?? '');
+  const [paymentMethod, setPaymentMethod] = useState(editingPayment ?? draft?.paymentMethod ?? '');
   // 自分で選んだ（または編集中の）支払方法は、カテゴリを変えても上書きしない
   const [paymentTouched, setPaymentTouched] = useState(Boolean(editing) || Boolean(draft?.paymentTouched));
   const [date, setDate] = useState(() => editing?.date ?? initialDate ?? draft?.date ?? new Date());
@@ -155,7 +156,7 @@ const EntryForm = ({
   );
   const paymentNames = withCurrent(
     paymentMethods.map((method) => method.name),
-    editing?.paymentMethod
+    editingPayment
   );
 
   const budget = settings?.monthlyBudget ?? DEFAULT_MONTHLY_BUDGET;

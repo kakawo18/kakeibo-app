@@ -3,6 +3,7 @@ import { testRules, testSettings, tx } from '@/test/fixtures';
 import { RecurringTransaction, UserSettings } from '@/types';
 import { calculateAnnualSummaries, calculateMonthlyDetail } from '@/domain/annualSummary';
 import { calculateMonthlyData } from '@/domain/calculations';
+import { createTransactionRules } from '@/domain/transactionRules';
 import {
   buildAnnualReview,
   buildMonthlySummary,
@@ -222,6 +223,33 @@ describe('buildAnnualReview', () => {
   });
 });
 
+describe('支払方法の改名', () => {
+  const settings: UserSettings = {
+    ...testSettings,
+    paymentMethods: testSettings.paymentMethods.map((m) => (m.id === 'card' ? { ...m, name: '新カード', aliases: ['楽天カード'] } : m)),
+  };
+  const old = tx('2026-03-05', 'expense', 1_000, '食費', { paymentMethod: '楽天カード' });
+
+  it('以前の名前で記録した取引と定期取引も、今の名前で返す', () => {
+    expect(buildOverview(settings, null, new Date(2026, 9, 22)).paymentMethods).toContainEqual({
+      name: '新カード', isCash: false, rewardRate: 0.01, formerNames: ['楽天カード'],
+    });
+    const found = buildSearchResult([old], settings, {
+      from: new Date(2026, 2, 1), to: new Date(2026, 2, 31), sort: 'date_desc', limit: 50, paymentMethods: ['新カード'],
+    });
+    expect(found.transactions.map((t) => t.paymentMethod)).toEqual(['新カード']);
+
+    const recurring: RecurringTransaction = {
+      id: 'r', userId: 'test-user', name: 'サブスク', amount: 1_000, category: '食料品', paymentMethod: '楽天カード',
+      dayOfMonth: 1, isEnabled: true, createdAt: new Date(0), updatedAt: new Date(0),
+    };
+    const rules = createTransactionRules({ ...renamedSettings, paymentMethods: settings.paymentMethods });
+    expect(buildRecurringList([recurring], [], '2026-03', rules).recurring[0]).toMatchObject({
+      category: '食費', paymentMethod: '新カード',
+    });
+  });
+});
+
 describe('buildRecurringList', () => {
   const rent: RecurringTransaction = {
     id: 'rent', userId: 'test-user', name: '家賃', amount: 80_000, category: '固定費',
@@ -234,7 +262,7 @@ describe('buildRecurringList', () => {
       recurringTransactionId: 'rent', recurringMonth: '2026-10',
     });
 
-    const list = buildRecurringList([rent, gym], [recorded], '2026-10');
+    const list = buildRecurringList([rent, gym], [recorded], '2026-10', testRules);
 
     expect(list.recurring.map((r) => [r.name, r.recordedThisMonth])).toEqual([
       ['家賃', true],
