@@ -14,6 +14,9 @@ const settings: UserSettings = {
   categories: testSettings.categories.map((c) =>
     c.name === '食費' ? { ...c, aliases: ['食料品'] } : c
   ),
+  paymentMethods: testSettings.paymentMethods.map((m) =>
+    m.name === '楽天カード' ? { ...m, aliases: ['旧カード'] } : m
+  ),
   chartPreferences: { categoryTrendCategories: ['食費'] },
   grossEstimate: { birthYear: 1990, actualGrossByYear: { '2025': 4_700_000 } },
 };

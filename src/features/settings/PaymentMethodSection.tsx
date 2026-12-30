@@ -27,6 +27,8 @@ import { useTransactions } from '@/contexts/TransactionsContext';
 import { PaymentMethodSetting } from '@/types';
 import { PAYMENT_METHOD_SWATCHES, colorName } from '@/config/colorPalette';
 import { validateName } from '@/utils/validation';
+import { namesOf } from '@/domain/categorySettings';
+import { applyPaymentMethodEdit } from '@/domain/paymentMethods';
 import { useHistoryFor } from '@/components/ui/HistoryGate';
 import { ColorPicker } from './ColorPicker';
 import { SettingRow } from './SettingRow';
@@ -102,7 +104,7 @@ const PaymentMethodEditor: React.FC<Omit<PaymentMethodEditModalProps, 'opened'>>
       return;
     }
     if (existingNames.includes(trimmedName)) {
-      setError('同じ名前の支払方法が既にあります');
+      setError('同じ名前の支払方法が既にあります（以前の名前を含む）');
       return;
     }
 
@@ -191,8 +193,11 @@ export const PaymentMethodSection = () => {
     }
   };
 
-  const countUsage = (methodName: string) =>
-    transactions.filter((t) => t.paymentMethod === methodName).length;
+  /** 使っている取引の件数（今の名前・以前の名前のどちらで記録されていても数える） */
+  const countUsage = (method: PaymentMethodSetting) => {
+    const names = namesOf(method);
+    return transactions.filter((t) => t.paymentMethod && names.includes(t.paymentMethod)).length;
+  };
 
   const handleAdd = () => {
     setEditingMethod(null);
@@ -206,11 +211,11 @@ export const PaymentMethodSection = () => {
 
   /** 編集画面の「削除」で出す確認 */
   const deletionOf = (method: PaymentMethodSetting) => {
-    const count = countUsage(method.name);
+    const count = countUsage(method);
     return {
       question:
         history.complete && count > 0
-          ? `この支払方法の取引が${count}件あります。取引は消えず、「${method.name}」のまま残ります。`
+          ? `この支払方法の取引が${count}件あります。取引は消えず、記録したときの名前で残ります。`
           : '削除しても、この支払方法で記録した取引は残ります。',
       onConfirm: () => {
         setEditorOpened(false);
@@ -219,11 +224,25 @@ export const PaymentMethodSection = () => {
     };
   };
 
-  const handleSave = (method: PaymentMethodSetting) => {
-    const exists = paymentMethods.some((m) => m.id === method.id);
-    const newList = exists
+  const handleSave = (edited: PaymentMethodSetting) => {
+    const previous = paymentMethods.find((m) => m.id === edited.id);
+    const method = applyPaymentMethodEdit(previous, edited);
+    const newList = previous
       ? paymentMethods.map((m) => (m.id === method.id ? method : m))
       : [...paymentMethods, method];
+
+    // 名前を変えても、過去の取引は同じ支払方法として扱うことを知らせる
+    if (previous && previous.name !== method.name) {
+      const count = countUsage(previous);
+      if (count > 0 || !history.complete) {
+        notifications.show({
+          title: '支払方法の名前を変更しました',
+          // 過去の取引を確認できていないときは件数が少なく出るので、件数は出さない
+          message: `「${previous.name}」で記録した${history.complete ? `${count}件の` : ''}取引も「${method.name}」として扱います`,
+          color: 'blue',
+        });
+      }
+    }
     void saveList(newList);
   };
 
@@ -261,7 +280,7 @@ export const PaymentMethodSection = () => {
         method={editingMethod}
         existingNames={paymentMethods
           .filter((m) => m.id !== editingMethod?.id)
-          .map((m) => m.name)}
+          .flatMap(namesOf)}
         onSave={handleSave}
         deletion={editingMethod ? deletionOf(editingMethod) : null}
       />

@@ -15,7 +15,8 @@ export const suggestPaymentMethod = (
   const available = new Set(availableMethods);
   let latest: Transaction | null = null;
   for (const t of transactions) {
-    if (t.type !== 'expense' || !t.paymentMethod || !available.has(t.paymentMethod)) continue;
+    const method = rules.paymentMethodName(t);
+    if (t.type !== 'expense' || !method || !available.has(method)) continue;
     if (rules.categoryName(t) !== category) continue;
     const newer =
       !latest ||
@@ -23,5 +24,5 @@ export const suggestPaymentMethod = (
       (t.date.getTime() === latest.date.getTime() && t.createdAt.getTime() > latest.createdAt.getTime());
     if (newer) latest = t;
   }
-  return latest?.paymentMethod ?? '';
+  return (latest && rules.paymentMethodName(latest)) ?? '';
 };

@@ -77,12 +77,13 @@ export const RecurringEntry = ({
   // 改名前の名前で登録した定期取引は今の名前で開く（#97）
   const currentCategory = recurring ? rules.categoryName(recurring) : undefined;
   const currentSubcategory = (recurring && rules.subcategoryName(recurring)) || undefined;
+  const currentPayment = recurring ? rules.paymentMethodName(recurring) : undefined;
 
   const [amount, setAmount] = useState(recurring ? parseAmountText(String(recurring.amount)) : '');
   const [text, setText] = useState(recurring?.name ?? '');
   const [category, setCategory] = useState(currentCategory ?? '');
   const [subcategory, setSubcategory] = useState(currentSubcategory ?? '');
-  const [paymentMethod, setPaymentMethod] = useState(recurring?.paymentMethod ?? '');
+  const [paymentMethod, setPaymentMethod] = useState(currentPayment ?? '');
   const [errors, setErrors] = useState<{
     amount?: string | null;
     text?: string | null;
@@ -102,7 +103,7 @@ export const RecurringEntry = ({
   );
   const paymentNames = withCurrent(
     paymentMethods.map((method) => method.name),
-    recurring?.paymentMethod
+    currentPayment
   );
 
   const changeAmount = (update: (current: string) => string) => {

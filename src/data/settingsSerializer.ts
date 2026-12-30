@@ -34,6 +34,12 @@ const readMeta = (data: DocumentData): { aliases?: string[]; archived?: boolean 
   };
 };
 
+/** 支払方法はアーカイブを持たないので、以前の名前だけを読む */
+const readAliases = (data: DocumentData): { aliases?: string[] } => {
+  const { aliases } = readMeta(data);
+  return aliases ? { aliases } : {};
+};
+
 const serializeCategories = (categories: CategorySetting[]) =>
   categories.map((category) => ({
     id: category.id,
@@ -58,6 +64,7 @@ const serializePaymentMethods = (methods: PaymentMethodSetting[]) =>
     isCash: method.isCash,
     rewardRate: method.rewardRate,
     color: method.color,
+    ...optionalMeta({ aliases: method.aliases }),
   }));
 
 /** 額面推定の設定。値のある項目だけ書く（空なら空の map） */
@@ -170,6 +177,7 @@ export const deserializeSettings = (data: DocumentData): UserSettings => ({
           isCash: Boolean(method.isCash),
           rewardRate: Number(method.rewardRate) || 0,
           color: method.color ?? DEFAULT_PAYMENT_COLOR,
+          ...readAliases(method),
         })
       )
     : [],

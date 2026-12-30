@@ -64,7 +64,8 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({
   const category = rules.categoryName(transaction);
   const subcategory = rules.subcategoryName(transaction);
   const categoryLabel = subcategory ? `${category}（${subcategory}）` : category;
-  const { description, paymentMethod } = transaction;
+  const { description } = transaction;
+  const paymentMethod = rules.paymentMethodName(transaction);
   const isIncome = transaction.type === 'income';
   // 役割を廃止したので新規には付かない。過去の取引を説明するために残している
   const isWithdrawal = transaction.transactionType === 'card_withdrawal';

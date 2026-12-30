@@ -93,7 +93,7 @@ export const toTransactionView = (t: ViewSource, rules: TransactionRules): Trans
   type: t.type,
   category: rules.categoryName(t),
   subcategory: rules.subcategoryName(t) ?? null,
-  paymentMethod: t.paymentMethod || null,
+  paymentMethod: rules.paymentMethodName(t) ?? null,
   amount: t.amount,
   description: t.description || null,
   accounting: describeAccounting(t, rules),
@@ -161,6 +161,10 @@ const resolvePaymentMethod = (settings: UserSettings, type: TransactionKind, nam
   const trimmed = name.trim();
   if (type === 'income') throw new UserFacingError('収入には支払方法を付けません');
   if (!settings.paymentMethods.some((m) => m.name === trimmed)) {
+    const renamed = settings.paymentMethods.find((m) => m.aliases?.includes(trimmed));
+    if (renamed) {
+      throw new UserFacingError(`支払方法「${trimmed}」は「${renamed.name}」に改名されています。今の名前で指定してください`);
+    }
     throw new UserFacingError(`支払方法「${trimmed}」はありません。get_kakeibo_overview が返す支払方法の名前で指定してください`);
   }
   return trimmed;
@@ -259,7 +263,7 @@ const applyChanges = (existing: Transaction, changes: TransactionChanges, rules:
 /**
  * 編集の内容を検査し、今と違う項目だけを changes にする
  *
- * 今と同じ値は変更なしとして扱う（カテゴリ・サブカテゴリは今の名前で比べる）。
+ * 今と同じ値は変更なしとして扱う（カテゴリ・サブカテゴリ・支払方法は今の名前で比べる）。
  * カテゴリを変えてサブカテゴリを指定しなければ、サブカテゴリを消す（新しいカテゴリに属さないため）。
  * changedFields が空なら変えるものは無い（記録のツールでは、同じトークンの2回目がこれになる）。
  */
@@ -308,7 +312,7 @@ export const draftTransactionChange = (
 
   if (request.paymentMethod !== undefined) {
     const method = request.paymentMethod.trim();
-    if (method && method !== existing.paymentMethod) {
+    if (method && method !== rules.paymentMethodName(existing)) {
       changes.paymentMethod = resolvePaymentMethod(settings, existing.type, method);
     } else if (!method && existing.paymentMethod) {
       changes.paymentMethod = '';

@@ -51,7 +51,7 @@ const RecurringRow = ({ transaction, onEdit }: { transaction: RecurringTransacti
   const details = [
     `毎月${transaction.dayOfMonth}日`,
     rules.chartKey(transaction),
-    transaction.paymentMethod,
+    rules.paymentMethodName(transaction),
   ].filter(Boolean);
 
   const toggle = async () => {

@@ -87,6 +87,7 @@ export const buildOverview = (
     name: method.name,
     isCash: method.isCash,
     rewardRate: method.rewardRate,
+    ...settingMeta(method),
   })),
   roleDescriptions: ROLE_DESCRIPTIONS,
 });
@@ -131,7 +132,8 @@ export const buildSearchResult = (
     if (params.type && t.type !== params.type) return false;
     if (params.minAmount !== undefined && t.amount < params.minAmount) return false;
     if (params.maxAmount !== undefined && t.amount > params.maxAmount) return false;
-    if (paymentMethods && !(t.paymentMethod && paymentMethods.has(t.paymentMethod))) return false;
+    const paymentMethod = rules.paymentMethodName(t);
+    if (paymentMethods && !(paymentMethod && paymentMethods.has(paymentMethod))) return false;
     const category = rules.categoryName(t);
     const subcategory = rules.subcategoryName(t);
     if (categories && !categories.has(category) && !(subcategory && categories.has(subcategory))) {
@@ -174,7 +176,7 @@ export const buildSearchResult = (
       category: rules.categoryName(t),
       subcategory: rules.subcategoryName(t),
       amount: t.amount,
-      paymentMethod: t.paymentMethod,
+      paymentMethod: rules.paymentMethodName(t),
       description: t.description || undefined,
       countedInTotals: isCounted(t, rules),
     })),
@@ -372,15 +374,16 @@ export const buildAnnualReview = (
 export const buildRecurringList = (
   recurring: RecurringTransaction[],
   transactionsThisMonth: Transaction[],
-  month: string
+  month: string,
+  rules: TransactionRules
 ) => ({
   month,
   recurring: recurring.map((r) => ({
     name: r.name,
     amount: r.amount,
-    category: r.category,
-    subcategory: r.subcategory,
-    paymentMethod: r.paymentMethod,
+    category: rules.categoryName(r),
+    subcategory: rules.subcategoryName(r),
+    paymentMethod: rules.paymentMethodName(r),
     dayOfMonth: r.dayOfMonth,
     isEnabled: r.isEnabled,
     recordedThisMonth: isRecurringRecorded(r, transactionsThisMonth, month),

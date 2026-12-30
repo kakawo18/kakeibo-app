@@ -85,6 +85,7 @@ E2E テスト（`.github/workflows/e2e.yml`）は、PR に `e2e` ラベルを付
 | Claude 連携の接続の解除・掃除 | 解除は本人のリフレッシュトークンだけを消す。使用済みのトークンは24時間で期限切れ、期限切れのコードとトークンは発行のたびに消す | `docs/claude-connector/仕様書.md` 5.9・5.10 | `src/server/oauth/oauth.emulator.test.ts` |
 | Claude 連携のツールの数値 | ホーム・振り返りと同じ domain の関数で集計し、改名前のカテゴリも今の名前で数える | `docs/claude-connector/仕様書.md` 6章 | `src/server/mcp/summaries.test.ts` |
 | カテゴリの改名・削除 | 過去の取引の集計は変わらない（以前の名前・アーカイブ） | §3.1 | `categorySettings.test.ts` |
+| 支払方法の改名 | 以前の名前の取引も今の名前で表示し、ポイントに数える | §4.1 | `paymentMethods.test.ts`、`e2e/settings.spec.ts` |
 | 編集 | メモだけ直しても取引タイプ・支出に含めるかは変わらない | §2.3、#99 | `transactionRules.test.ts` resolveFlagsOnEdit |
 | 定期取引の記録 | 定期取引 ID と対象月で記録済みを判定し、同じ月は1件にまとまる | §8、#101 | `recurring.test.ts` |
 | 定期取引の毎月の合計 | 有効なものだけを足し、役割で支出・投資・立替などに分ける | §8.4 | `recurring.test.ts` summarizeRecurring |

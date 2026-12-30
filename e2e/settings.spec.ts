@@ -82,3 +82,43 @@ test('源泉徴収票の支払金額は、日本語入力でも数字が重な�
   await page.getByRole('button', { name: '変更を保存' }).click();
   await expect(page.getByText('振り返りの額面に反映しました')).toBeVisible();
 });
+
+test('カードの名前を変えても、過去の取引とポイントがつながったままになる', async ({ page, account }) => {
+  await signUp(page, account);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: '支払方法を追加' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByRole('textbox', { name: '名前', exact: true }).fill('旧カード');
+  await form.getByLabel('ポイント還元率（%）').fill('2');
+  await form.getByRole('button', { name: '支払方法を追加', exact: true }).click();
+  await expect(page.getByRole('button', { name: '旧カードを編集' })).toContainText('還元率 2%');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await form.getByLabel('金額', { exact: true }).fill('10000');
+  await form.getByRole('radio', { name: '食費' }).click();
+  await form.getByLabel('支払方法').selectOption('旧カード');
+  await form.getByRole('button', { name: '食費に記録する' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.getByText('200pt')).toBeVisible();
+
+  await page.goto('/settings');
+  await page.getByRole('button', { name: '旧カードを編集' }).click();
+  await form.getByRole('textbox', { name: '名前', exact: true }).fill('新カード');
+  await form.getByRole('button', { name: '変更を保存' }).click();
+  await expect(page.getByText(/「旧カード」で記録した.*取引も「新カード」として扱います/)).toBeVisible();
+  await expect(page.getByRole('button', { name: '新カードを編集' })).toBeVisible();
+
+  await page.goto('/');
+  await expect(page.getByText('200pt')).toBeVisible();
+  await page.getByRole('button', { name: '追加', exact: true }).click();
+  await form.getByRole('radio', { name: '食費' }).click();
+  await expect(form.getByLabel('支払方法')).toHaveValue('新カード');
+
+  await page.goto('/history');
+  const row = page.getByRole('button', { name: '食費 -10,000円を編集' });
+  await expect(row).toContainText('新カード');
+  await row.click();
+  await expect(form.getByLabel('支払方法')).toHaveValue('新カード');
+  await expect(form.getByLabel('支払方法').locator('option', { hasText: '旧カード' })).toHaveCount(0);
+});
