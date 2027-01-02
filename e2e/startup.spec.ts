@@ -66,7 +66,7 @@ test('設定を作った知らせが届かなくても、新規登録のあと�
   // 変更の知らせ（Listen）だけを止める。設定の作成と確認は別の通信なので成功する。
   // 以前は知らせが届くまで待っていたので、「データを読み込み中...」のまま開かなかった
   await page.route(/\/google\.firestore\.v1\.Firestore\/Listen\//, (route) => route.abort());
-  const created = page.waitForResponse((response) => response.url().endsWith('/documents:commit') && response.ok());
+  const created = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith('/documents:commit') && response.ok());
   await signUp(page, account);
   await created;
 
