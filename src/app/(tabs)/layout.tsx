@@ -70,7 +70,7 @@ const LoadErrorState = ({
 
 export default function TabsLayout({ children }: { children: React.ReactNode }) {
   const grouped = GROUPED_PATHS.includes(usePathname() ?? '/');
-  const { user, loading: authLoading, logout } = useAuth();
+  const { user, loading: authLoading, logout, accountDeletion } = useAuth();
   // 設定のロード前は rules が空になり、投資や給与収入の判定が全て false になる。
   // 集計が静かにずれるので、取引と設定の両方が揃うまで中身を描画しない。
   const { loading: settingsLoading, error: settingsError, retry: retrySettings } = useSettings();
@@ -84,6 +84,20 @@ export default function TabsLayout({ children }: { children: React.ReactNode }) 
 
   if (authLoading) {
     return <PageLoading message="読み込み中..." grouped={grouped} />;
+  }
+
+  if (accountDeletion === 'deleting') {
+    return <PageLoading message="アカウントを削除しています。この画面を閉じないでください" grouped={grouped} />;
+  }
+  if (accountDeletion === 'deleted') {
+    return (
+      <MessageScreen
+        title="アカウントを削除しました"
+        actions={<Button h={44} onClick={() => window.location.reload()}>ログイン画面へ</Button>}
+      >
+        記録したデータもすべて消えました。
+      </MessageScreen>
+    );
   }
 
   // 未ログインではタブもヘッダーも出さない

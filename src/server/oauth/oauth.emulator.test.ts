@@ -359,6 +359,16 @@ describe('接続の解除', () => {
     expect((await refresh(aliceTokens.refresh_token)).body).toMatchObject({ error: 'invalid_grant' });
     expect((await refresh(bobTokens.refresh_token)).status).toBe(200);
   });
+
+  it('まだトークンに替えていない認可コードも、その利用者の分だけ消す', async () => {
+    const aliceCode = await codeFor(alice);
+    const bobCode = await codeFor(bob);
+
+    expect(await revokeRefreshTokensForUid(alice)).toBe(0);
+
+    expect((await exchange(aliceCode)).body).toMatchObject({ error: 'invalid_grant' });
+    expect((await exchange(bobCode)).status).toBe(200);
+  });
 });
 
 describe('トークンのエンドポイントの入力', () => {

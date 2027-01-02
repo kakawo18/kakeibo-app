@@ -74,6 +74,9 @@ export const auth = initializeAuth(
     : { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] }
 );
 
+// パスワード再設定のメールと、その先の画面（Firebase が用意するもの）を日本語にする
+auth.languageCode = 'ja';
+
 /**
  * Firestore を端末の永続キャッシュ（IndexedDB）付きで作る（#126）
  *

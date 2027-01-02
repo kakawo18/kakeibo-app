@@ -46,6 +46,7 @@ import {
 import { patchSettings, seedSettingsIfMissing, subscribeSettings } from '@/data/settingsRepository';
 import { serializeSettings } from '@/data/settingsSerializer';
 import { testSettings } from '@/test/fixtures';
+import { deleteAccountData } from '@/data/accountRepository';
 import { buildBackup, parseBackup, planRestore } from '@/data/backup';
 import { writeTransactionsInBatches } from '@/data/transactionImport';
 
@@ -516,5 +517,35 @@ describe('Claude 連携の認可コード・リフレッシュトークン（fir
       await assertFails(getDocs(query(collection(db, path), where('uid', '==', UID))));
       await assertFails(setDoc(doc(db, path, 'h2'), { uid: UID }));
     }
+  });
+});
+
+describe('アカウントの削除', () => {
+  it('自分の取引・定期取引・設定をすべて消し、他人のデータは残す', async () => {
+    const input = { type: 'expense', amount: 100, category: '食費', date: new Date(2026, 5, 1) } as TransactionInput;
+    for (let i = 0; i < 5; i++) await createTransaction(db, UID, input);
+    await createTransaction(otherDb, 'bob', input);
+    const recurring = { name: '家賃', amount: 1000, category: '住居費', dayOfMonth: 1, isEnabled: true };
+    await createRecurringTransaction(db, UID, recurring);
+    await createRecurringTransaction(otherDb, 'bob', recurring);
+    await seedSettingsIfMissing(db, UID);
+    await seedSettingsIfMissing(otherDb, 'bob');
+
+    // 1回に消せる件数より多くても、残さない
+    await deleteAccountData(db, UID, 2);
+
+    await env.withSecurityRulesDisabled(async (context) => {
+      const admin = context.firestore() as unknown as Firestore;
+      const transactions = await getDocs(collection(admin, 'transactions'));
+      expect(transactions.docs.map((item) => item.data().userId)).toEqual(['bob']);
+      expect((await getDocs(collection(admin, 'users', UID, 'recurringTransactions'))).size).toBe(0);
+      expect((await getDoc(doc(admin, 'users', UID, 'settings', 'app'))).exists()).toBe(false);
+      expect((await getDocs(collection(admin, 'users', 'bob', 'recurringTransactions'))).size).toBe(1);
+      expect((await getDoc(doc(admin, 'users', 'bob', 'settings', 'app'))).exists()).toBe(true);
+    });
+  });
+
+  it('消すものが無くても失敗しない（途中で止まった後のやり直し）', async () => {
+    await assertSucceeds(deleteAccountData(db, UID));
   });
 });

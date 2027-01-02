@@ -217,14 +217,20 @@ export const deleteExpired = async (now: Date = new Date()): Promise<number> => 
   return snapshots.reduce((sum, snapshot) => sum + snapshot.size, 0);
 };
 
-/** uid のリフレッシュトークンをすべて消す（すべての接続の解除）。消した件数を返す */
+/**
+ * uid のリフレッシュトークンをすべて消す（すべての接続の解除）。消した件数を返す
+ *
+ * まだトークンに替えていない認可コードも消す（残すと、解除した後に新しい接続ができる）。件数には含めない
+ */
 export const revokeRefreshTokensForUid = async (uid: string): Promise<number> => {
   if (!uid) throw new Error('uid is required');
-  const snapshot = await adminDb().collection(REFRESH_TOKENS).where('uid', '==', uid).get();
+  const [tokens, codes] = await Promise.all(
+    [REFRESH_TOKENS, AUTHORIZATION_CODES].map((name) => adminDb().collection(name).where('uid', '==', uid).get())
+  );
   const writer = adminDb().bulkWriter();
-  snapshot.docs.forEach((doc) => writer.delete(doc.ref));
+  [...tokens.docs, ...codes.docs].forEach((doc) => writer.delete(doc.ref));
   await writer.close();
-  return snapshot.size;
+  return tokens.size;
 };
 
 /**

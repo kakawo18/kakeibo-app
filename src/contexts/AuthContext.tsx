@@ -1,11 +1,20 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { User, onAuthStateChanged, signOut } from 'firebase/auth';
+import {
+  EmailAuthProvider,
+  User,
+  deleteUser,
+  onAuthStateChanged,
+  reauthenticateWithCredential,
+  signOut,
+} from 'firebase/auth';
 import { waitForPendingWrites } from 'firebase/firestore';
 import { Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
+import { notifications } from '@mantine/notifications';
 import { auth, db, clearLocalFirestoreCache } from '@/lib/firebase';
+import { deleteAccountData, revokeClaudeConnections } from '@/data/accountRepository';
 import { allowStartupSnapshots, clearStartupSnapshots } from '@/data/startupSnapshot';
 
 /** 未送信の変更が送れるのを待つ時間。これを過ぎたら未送信があるとみなす */
@@ -35,10 +44,17 @@ const confirmDiscardPendingWrites = (): Promise<boolean> =>
     });
   });
 
+/** アカウントの削除の進み具合。deleted のあとは、ページを読み込み直すまで Firestore を使えない */
+type AccountDeletion = 'none' | 'deleting' | 'deleted';
+
 interface AuthContextType {
+  /** ログイン中の利用者。アカウントを削除しているあいだは null（データの購読を止めるため） */
   user: User | null;
   loading: boolean;
   logout: () => Promise<void>;
+  accountDeletion: AccountDeletion;
+  /** アカウントとデータを消す。パスワードを確かめられなければ例外（何も消さない） */
+  deleteAccount: (password: string) => Promise<void>;
 }
 
 // デフォルト値を持たせるとProvider外で使ってもエラーにならず気づけないため null にする
@@ -59,6 +75,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [accountDeletion, setAccountDeletion] = useState<AccountDeletion>('none');
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -87,13 +104,52 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.location.reload();
   }, []);
 
+  /**
+   * アカウントの削除
+   *
+   * 先にパスワードを確かめる（直近のログインが無いと、最後の deleteUser が拒否されるため）。
+   * Claude との接続とデータを消してから、アカウントを消す。逆にすると、データを消す権限が無くなる。
+   * 消しているあいだは user を null にして購読を止める。続けていると、設定が無くなったのを見て
+   * SettingsContext が初期設定を作り直してしまう。
+   */
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      if (!user?.email) throw new Error('User not authenticated');
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+
+      setAccountDeletion('deleting');
+      try {
+        await revokeClaudeConnections(await user.getIdToken());
+        await deleteAccountData(db, user.uid);
+        await deleteUser(user);
+      } catch (error) {
+        console.error('Failed to delete account:', error);
+        setAccountDeletion('none');
+        notifications.show({
+          title: 'アカウントを削除できませんでした',
+          message:
+            '途中で止まったため、データの一部がすでに消えていることがあります。通信状態を確認して、もう一度削除してください。',
+          color: 'red',
+          autoClose: false,
+        });
+        return;
+      }
+      setAccountDeletion('deleted');
+      clearStartupSnapshots();
+      await clearLocalFirestoreCache();
+    },
+    [user]
+  );
+
   const value = useMemo(
     () => ({
-      user,
+      user: accountDeletion === 'none' ? user : null,
       loading,
       logout,
+      accountDeletion,
+      deleteAccount,
     }),
-    [user, loading, logout]
+    [user, loading, logout, accountDeletion, deleteAccount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

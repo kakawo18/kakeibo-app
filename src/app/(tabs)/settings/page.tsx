@@ -22,9 +22,11 @@ import { RecurringSection } from '@/features/recurring';
 import { ClaudeConnectionSection } from '@/features/claude-connect';
 
 const DataTransferModal = lazyModal(() => import('@/features/import-export').then((m) => m.DataTransferModal));
+const DeleteAccountModal = lazyModal(() => import('@/features/settings').then((m) => m.DeleteAccountModal));
 
 export default function SettingsPage() {
   const [dataOpened, setDataOpened] = useState(false);
+  const [deleteOpened, setDeleteOpened] = useState(false);
 
   return (
     <Container size="sm" className="grouped">
@@ -35,10 +37,11 @@ export default function SettingsPage() {
         <PaymentMethodSection />
         <GrossEstimateSection />
         <ClaudeConnectionSection />
-        <AppSection onOpenData={() => setDataOpened(true)} />
+        <AppSection onOpenData={() => setDataOpened(true)} onDeleteAccount={() => setDeleteOpened(true)} />
         <VersionDisplay />
       </Stack>
       <DataTransferModal opened={dataOpened} onClose={() => setDataOpened(false)} />
+      <DeleteAccountModal opened={deleteOpened} onClose={() => setDeleteOpened(false)} />
     </Container>
   );
 }
