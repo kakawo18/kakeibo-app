@@ -51,6 +51,7 @@ Claude からの取引の記録と編集を使う場合は、さらに `MCP_WRIT
 
 ## Firebase 側の必須設定
 
+- **パスワード再設定のメール**: Console の Authentication → テンプレート → 「パスワードの再設定」で文面を確かめる。送れるのは無料プランで1日150通まで。デプロイ後に自分のアドレスへ送り、届くことを確かめる（迷惑メールに入ることがある）。
 - **Authorized domains**: Firebase Console → Authentication → Settings → Authorized domains に、Vercel が発行した本番ドメイン（例: `kakeibo-app-xxxx.vercel.app`）とカスタムドメインを追加する。追加しないとデプロイ先でログインできない。
 - **Firestore セキュリティルール**: ルールはリポジトリの `firestore.rules` で管理する。**このファイルを編集したら必ず反映すること**（反映しないと本番のルールは古いままになる）。
 

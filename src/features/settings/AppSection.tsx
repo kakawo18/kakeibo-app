@@ -1,13 +1,13 @@
 'use client';
 
-/** 表示の明るさ・データの書き出し・インストール・ログアウト */
+/** 表示の明るさ・データの書き出し・インストール・ログアウト・アカウントの削除 */
 import { Button, Group, SegmentedControl, Stack, Text, useMantineColorScheme } from '@mantine/core';
 import { useMounted } from '@mantine/hooks';
 import { useInstallPrompt } from '@/components/pwa/installPrompt';
 import { Section } from '@/components/ui/Section';
 import { useAuth } from '@/contexts/AuthContext';
 
-export const AppSection = ({ onOpenData }: { onOpenData: () => void }) => {
+export const AppSection = ({ onOpenData, onDeleteAccount }: { onOpenData: () => void; onDeleteAccount: () => void }) => {
   const { user, logout } = useAuth();
   const { canInstall, needsManualInstall, install } = useInstallPrompt();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
@@ -44,6 +44,9 @@ export const AppSection = ({ onOpenData }: { onOpenData: () => void }) => {
             ログアウト
           </Button>
         </Group>
+        <Button variant="subtle" color="red" h={44} px={0} style={{ alignSelf: 'flex-start' }} onClick={onDeleteAccount}>
+          アカウントを削除
+        </Button>
       </Stack>
     </Section>
   );
