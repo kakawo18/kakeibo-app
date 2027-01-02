@@ -6,7 +6,7 @@
 ## 技術スタック
 
 - **Next.js 16**（App Router, Turbopack）/ React 19 / TypeScript（strict）
-- **Mantine 8**（UI・フォーム・通知・モーダル）— レイアウトとスタイルは基本 Mantine プロパティで組む
+- **Mantine 9**（UI・フォーム・通知・モーダル）— レイアウトとスタイルは基本 Mantine プロパティで組む
 - **チャートは自前の SVG**（`src/components/charts`。`ColumnChart` / `LineChart` / `ChartReadout`。カテゴリ別の内訳は面積図の `CategoryBreakdown`）。グラフの部品集は入れない
 - **Firebase**（Auth: メール/パスワードのみ、Firestore）。サーバー側は Claude 連携だけが Admin SDK（`firebase-admin`）を使う
 - **mcp-handler 2.x**（Claude 連携の MCP サーバー。`docs/claude-connector/`）

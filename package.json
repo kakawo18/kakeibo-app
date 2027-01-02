@@ -1,6 +1,6 @@
 {
   "name": "kakeibo-app",
-  "version": "7.3.7",
+  "version": "7.3.8",
   "engines": {
     "node": "22.x"
   },
@@ -19,16 +19,16 @@
     "postinstall": "npm run type-check"
   },
   "dependencies": {
-    "@mantine/core": "^8.1.1",
-    "@mantine/dates": "^8.1.1",
-    "@mantine/form": "^8.1.1",
-    "@mantine/hooks": "^8.1.1",
-    "@mantine/modals": "^8.1.1",
-    "@mantine/notifications": "^8.1.1",
+    "@mantine/core": "^9.9.3",
+    "@mantine/dates": "^9.9.3",
+    "@mantine/form": "^9.9.3",
+    "@mantine/hooks": "^9.9.3",
+    "@mantine/modals": "^9.9.3",
+    "@mantine/notifications": "^9.9.3",
     "@modelcontextprotocol/server": "^2.6.0",
     "@phosphor-icons/react": "^2.1.10",
     "dayjs": "^1.11.23",
-    "firebase": "^11.9.1",
+    "firebase": "^12.19.0",
     "firebase-admin": "^14.7.0",
     "jose": "^6.3.1",
     "mcp-handler": "^2.6.0",
@@ -39,7 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^4.0.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@playwright/test": "^1.66.1",
     "@types/node": "^20",
     "@types/react": "^19.3.4",

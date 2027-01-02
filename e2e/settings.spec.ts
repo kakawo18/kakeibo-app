@@ -71,7 +71,7 @@ test('予算は、日本語入力でも数字が重ならず、打っている�
 test('源泉徴収票の支払金額は、日本語入力でも数字が重ならない', async ({ page, account }) => {
   await signUp(page, account);
   await page.goto('/settings');
-  await page.getByRole('textbox', { name: '支払金額を入力する年' }).click();
+  await page.getByRole('combobox', { name: '支払金額を入力する年' }).click();
   await page.getByRole('option').first().click();
   const amount = page.getByRole('textbox', { name: /年の支払金額$/ });
   await amount.click();
